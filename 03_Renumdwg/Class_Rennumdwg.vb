@@ -1,14 +1,14 @@
-Option Strict On
+﻿Option Strict On
 Option Explicit On
 
 ' ============================================================
 '  批量改图号（VB.NET 版，中望 ZWCAD 内部加载的 DLL）
 '
-'  命令：RENUMDWG
+'  命令：renum
 '  流程：
 '    1. 选图纸所在文件夹（只处理 .dwg）
 '    2. 选图号/图名对照表 Excel（A列图号，B列图名，.xls/.xlsx）
-'    3. 自动找同目录或桌面的 图框.txt；找不到则弹窗选
+'    3. 自动找程序目录或桌面的图框数据库 FRAME_DB_FILE；找不到则提示退出
 '    4. 用"侧数据库"后台打开每张图（不经编辑器），扫描图框块，
 '       按归一化坐标定位图名/图号文字，按 Excel 匹配后写入新图号
 '    5. 保存，输出 图号填写结果.csv
@@ -17,41 +17,46 @@ Option Explicit On
 Imports System
 Imports System.Collections.Generic
 Imports System.Data
+'Imports System.Data.Common
 Imports System.Data.OleDb
 Imports System.Diagnostics
+Imports System.Drawing
 Imports System.Globalization
 Imports System.IO
+
 Imports System.IO.Compression
 Imports System.Linq
+'Imports System.Net.Mime.MediaTypeNames
+'Imports System.Reflection
+
+Imports NPOI.SS.UserModel
+Imports NPOI.XSSF.UserModel
+Imports NPOI.HSSF.UserModel
+'Imports System.Reflection.Emit
 Imports System.Text
 Imports System.Text.RegularExpressions
 Imports System.Windows.Forms
-Imports System.Drawing
 Imports System.Xml.Linq
-
 Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.EditorInput
 Imports ZwSoft.ZwCAD.Geometry
 Imports ZwSoft.ZwCAD.Runtime
-
+Imports WinApp = System.Windows.Forms.Application
 ' 别名，避免 System.Windows.Forms.Application 与 ZwSoft 的 Application 重名
 Imports ZwApp = ZwSoft.ZwCAD.ApplicationServices.Application
-Imports WinApp = System.Windows.Forms.Application
-
-<Assembly: CommandClass(GetType(BatchRenumber.RenumberCommands))>
 
 Namespace BatchRenumber
 
     Public Class RenumberCommands
 
-        <CommandMethod("RENUMDWG")> _
+        <CommandMethod("renum")>
         Public Sub RunRenumber()
             Dim ed As Editor = ZwApp.DocumentManager.MdiActiveDocument.Editor
             Try
                 MainLoop(ed)
             Catch ex As System.Exception
                 Try
-                    MessageBox.Show("程序出错：" & ex.Message & vbCrLf & vbCrLf & ex.StackTrace, _
+                    MessageBox.Show("程序出错：" & ex.Message & vbCrLf & vbCrLf & ex.StackTrace,
                                     "批量改图号", MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Catch
                 End Try
@@ -64,13 +69,15 @@ Namespace BatchRenumber
         ' ======================================================
         Private Shared Sub MainLoop(ByVal ed As Editor)
             ed.WriteMessage(vbLf & "===== 批量改图号（.NET 版，中望 CAD 内部运行）=====")
-
+            ed.WriteMessage(vbLf & "=====作者:杜金龙 =====")
             ' ---- 第一步：选图纸文件夹 ----
             Dim folder As String = PickFolder(ed, "第一步：选择 DWG 图纸所在文件夹")
             If String.IsNullOrEmpty(folder) Then
                 ed.WriteMessage(vbLf & "未选择文件夹，退出。")
                 Return
             End If
+
+
 
             Dim dwgFiles As New List(Of String)()
             For Each f As String In Directory.GetFiles(folder, "*.dwg")
@@ -85,27 +92,28 @@ Namespace BatchRenumber
             End If
 
             ' ---- 第二步：选 Excel 对照表 ----
-            Dim xlsPath As String = PickOpenFile(ed, _
-                "第二步：选择图号图名对照表 Excel（A列图号，B列图名）", _
+            '支持 xls / xlsx 两种格式（由 NPOI 解析）
+            Dim xlsPath As String = PickOpenFile(ed,
+                "第二步：选择图号图名对照表 Excel（A列图号，B列图名）",
                 "Excel 文件|*.xls;*.xlsx|所有文件|*.*")
             If String.IsNullOrEmpty(xlsPath) Then
                 ed.WriteMessage(vbLf & "未选择对照表，退出。")
                 Return
             End If
 
-            ' ---- 第三步：图框.txt ----
+            ' ---- 第三步：图框数据库（固定文件名：程序目录 → 桌面，不再弹窗选择） ----
             Dim frameTxt As String = Nothing
             Dim dllDir As String = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location)
             Dim desktop As String = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
-            If File.Exists(Path.Combine(dllDir, "图框.txt")) Then
-                frameTxt = Path.Combine(dllDir, "图框.txt")
-            ElseIf File.Exists(Path.Combine(desktop, "图框.txt")) Then
-                frameTxt = Path.Combine(desktop, "图框.txt")
-            Else
-                frameTxt = PickOpenFile(ed, "第三步：选择图框配置文件 图框.txt", "文本文件|*.txt|所有文件|*.*")
-            End If
+            Dim frameCandidates As String() = {
+                Path.Combine(dllDir, FRAME_DB_FILE),
+                Path.Combine(desktop, FRAME_DB_FILE)
+            }
+            For Each c As String In frameCandidates
+                If File.Exists(c) Then frameTxt = c : Exit For
+            Next
             If String.IsNullOrEmpty(frameTxt) Then
-                ed.WriteMessage(vbLf & "未提供图框配置，退出。")
+                ed.WriteMessage(vbLf & "未找到图框数据库文件（" & FRAME_DB_FILE & "），请放到程序目录或桌面，退出。")
                 Return
             End If
 
@@ -117,7 +125,7 @@ Namespace BatchRenumber
             Dim mapping As Dictionary(Of String, String) = BuildMapping(rows, dups, totalRows)
 
             ed.WriteMessage(vbLf & "图框配置: " & Path.GetFileName(frameTxt) & "（" & frames.Count.ToString() & " 个图框块）")
-            ed.WriteMessage(vbLf & "对照表:   " & Path.GetFileName(xlsPath) & _
+            ed.WriteMessage(vbLf & "对照表:   " & Path.GetFileName(xlsPath) &
                             "（" & totalRows.ToString() & " 条图名，" & mapping.Count.ToString() & " 个可用键）")
             If dups.Count > 0 Then
                 ed.WriteMessage(vbLf & "  ! 警告：以下图名在 Excel 中重复，将只使用第一个图号：")
@@ -127,7 +135,7 @@ Namespace BatchRenumber
             End If
 
             If frames.Count = 0 Then
-                MessageBox.Show("图框.txt 里没有解析到任何图框配置！", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                MessageBox.Show(FRAME_DB_FILE & " 里没有解析到任何图框配置！", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error)
                 Return
             End If
             If mapping.Count = 0 Then
@@ -136,12 +144,12 @@ Namespace BatchRenumber
             End If
 
             ' ---- 确认 ----
-            Dim msg As String = _
-                "DWG 文件：" & dwgFiles.Count.ToString() & " 个" & vbCrLf & _
-                "对照表图名：" & mapping.Count.ToString() & " 条" & vbCrLf & _
-                "图框类型：" & frames.Count.ToString() & " 种" & vbCrLf & vbCrLf & _
-                "即将逐个后台打开图纸并修改图号。" & vbCrLf & _
-                "请先保存并关闭这些图纸（不要在 CAD 编辑器里同时打开它们）。" & vbCrLf & vbCrLf & _
+            Dim msg As String =
+                "DWG 文件：" & dwgFiles.Count.ToString() & " 个" & vbCrLf &
+                "对照表图名：" & mapping.Count.ToString() & " 条" & vbCrLf &
+                "图框类型：" & frames.Count.ToString() & " 种" & vbCrLf & vbCrLf &
+                "即将逐个后台打开图纸并修改图号。" & vbCrLf &
+                "请先保存并关闭这些图纸（不要在 CAD 编辑器里同时打开它们）。" & vbCrLf & vbCrLf &
                 "确认开始？"
             If MessageBox.Show(msg, "确认开始", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
                 ed.WriteMessage(vbLf & "用户取消。")
@@ -166,7 +174,7 @@ Namespace BatchRenumber
             prog.StartPosition = FormStartPosition.CenterScreen
             prog.TopMost = True
             prog.ControlBox = False
-            Dim lbl As New Label()
+            Dim lbl As New System.Windows.Forms.Label()
             lbl.SetBounds(10, 10, 522, 46)
             lbl.TextAlign = ContentAlignment.MiddleLeft
             lbl.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
@@ -213,19 +221,28 @@ Namespace BatchRenumber
                     changed = ProcessDatabase(db, fn, frames, mapping, results)
 
                     If changed Then
-                        ' 先关掉数据库对原文件的占用
+                        ' 1) 先把修改后的数据另存到临时文件（此时 db 还活着，修改数据还在内存里）
+                        db.SaveAs(tmpPath, DwgVersion.Current)
+
+                        ' 2) 关闭数据库，释放对原文件的占用（否则无法替换原文件）
                         db.Dispose()
                         db = Nothing
 
-                        ' 存到临时文件，避开对原路径的直接覆盖
-                        ' 注意：Dispose 后无法再 SaveAs，所以顺序改为“另存临时文件→替换原文件”
-                        Using dbSave As New Database(False, True)
-                            ' 重新用刚才保存前的数据 —— 这里不需要重读，直接用原 db 另存
-                        End Using
+                        ' 3) 用临时文件原子替换原文件，并自动生成 .bak 备份
+                        Dim bakPath As String = path & ".bak"
+                        If File.Exists(bakPath) Then File.Delete(bakPath)
+                        File.Replace(tmpPath, path, bakPath)
+                        ' 替换后临时文件已被系统消化，无需再删
 
                         nUpdatedFile += 1
                     End If
+
                 Catch ex As System.Exception
+                    Try
+                        ' 万一出错，把可能残留的临时文件删干净，避免下次冲突
+                        If File.Exists(tmpPath) Then File.Delete(tmpPath)
+                    Catch
+                    End Try
                     results.Add(New String() {fn, "", "", "", "", "", "处理失败：" & ex.Message})
                     errFiles.Add(fn)
                 Finally
@@ -235,8 +252,8 @@ Namespace BatchRenumber
                 End Try
 
                 swFile.Stop()
-                ed.WriteMessage(vbLf & "[{0}/{1}] {2}（{3:F1}秒）: {4}", _
-                                i, dwgFiles.Count, fn, swFile.Elapsed.TotalSeconds, _
+                ed.WriteMessage(vbLf & "[{0}/{1}] {2}（{3:F1}秒）: {4}",
+                                i, dwgFiles.Count, fn, swFile.Elapsed.TotalSeconds,
                                 If(changed, "√ 已更新并保存", "- 无需修改"))
                 nDone += 1
             Next
@@ -276,7 +293,7 @@ Namespace BatchRenumber
             Next
 
             ed.WriteMessage(vbLf & "============================================================")
-            ed.WriteMessage(vbLf & "完成！共处理 {0} 个文件，{1} 个文件被修改，{2} 个图框更新成功。总用时 {3}。", _
+            ed.WriteMessage(vbLf & "完成！共处理 {0} 个文件，{1} 个文件被修改，{2} 个图框更新成功。总用时 {3}。",
                             nDone, nUpdatedFile, nOk, FormatTime(swAll.Elapsed.TotalSeconds))
             If errFiles.Count > 0 Then
                 ed.WriteMessage(vbLf & "出错文件: " & String.Join(", ", errFiles.ToArray()))
@@ -290,13 +307,13 @@ Namespace BatchRenumber
             End If
             ed.WriteMessage(vbLf & "============================================================")
 
-            Dim fin As String = _
-                "处理完成！" & vbCrLf & vbCrLf & _
-                "文件：" & nDone.ToString() & " 个" & vbCrLf & _
-                "成功更新：" & nOk.ToString() & " 个图框" & vbCrLf & _
-                "被修改文件：" & nUpdatedFile.ToString() & " 个" & vbCrLf & _
-                "出错文件：" & errFiles.Count.ToString() & " 个" & vbCrLf & _
-                "总用时：" & FormatTime(swAll.Elapsed.TotalSeconds) & vbCrLf & vbCrLf & _
+            Dim fin As String =
+                "处理完成！" & vbCrLf & vbCrLf &
+                "文件：" & nDone.ToString() & " 个" & vbCrLf &
+                "成功更新：" & nOk.ToString() & " 个图框" & vbCrLf &
+                "被修改文件：" & nUpdatedFile.ToString() & " 个" & vbCrLf &
+                "出错文件：" & errFiles.Count.ToString() & " 个" & vbCrLf &
+                "总用时：" & FormatTime(swAll.Elapsed.TotalSeconds) & vbCrLf & vbCrLf &
                 "明细报告：" & vbCrLf & reportPath
             MessageBox.Show(fin, "完成", MessageBoxButtons.OK, MessageBoxIcon.Information)
         End Sub
@@ -304,9 +321,9 @@ Namespace BatchRenumber
         ' ======================================================
         ' 单张图处理（侧数据库，不经过编辑器）
         ' ======================================================
-        Private Shared Function ProcessDatabase(ByVal db As Database, ByVal fname As String, _
-                ByVal frames As Dictionary(Of String, List(Of FrameSeg)), _
-                ByVal mapping As Dictionary(Of String, String), _
+        Private Shared Function ProcessDatabase(ByVal db As Database, ByVal fname As String,
+                ByVal frames As Dictionary(Of String, List(Of FrameSeg)),
+                ByVal mapping As Dictionary(Of String, String),
                 ByVal results As List(Of String())) As Boolean
 
             Dim changed As Boolean = False
@@ -396,68 +413,81 @@ Namespace BatchRenumber
                         For Each seg As FrameSeg In fr.Segs
                             Dim w As Double = seg.Maxx - seg.Minx
                             Dim h As Double = seg.Maxy - seg.Miny
-                            regions.Add(New Double() { _
-                                fr.MinP.X + seg.Minx * fw - w * fw * 0.15, _
-                                fr.MinP.Y + seg.Miny * fh - h * fh * 0.15, _
-                                fr.MinP.X + seg.Maxx * fw + w * fw * 0.15, _
+                            regions.Add(New Double() {
+                                fr.MinP.X + seg.Minx * fw - w * fw * 0.15,
+                                fr.MinP.Y + seg.Miny * fh - h * fh * 0.15,
+                                fr.MinP.X + seg.Maxx * fw + w * fw * 0.15,
                                 fr.MinP.Y + seg.Maxy * fh + h * fh * 0.15})
                         Next
 
                         ' 每个区域找重叠面积最大的文字
+                        'Dim segText As New List(Of TextRec)()
+                        'For Each rg As Double() In regions
+                        '    Dim best As TextRec = Nothing
+                        '    Dim bestOv As Double = 0.0
+                        '    For Each rec As TextRec In textList
+                        '        If rec.Used Then Continue For
+                        '        Dim ov As Double = Overlap(rec.MinP, rec.MaxP, rg(0), rg(1), rg(2), rg(3))
+                        '        If ov > 0 AndAlso ov > bestOv Then
+                        '            bestOv = ov
+                        '            best = rec
+                        '        End If
+                        '    Next
+                        '    segText.Add(best)
+                        'Next
+                        ' 每个区域找包含率最高的文字（完全在框内的优先）
                         Dim segText As New List(Of TextRec)()
                         For Each rg As Double() In regions
                             Dim best As TextRec = Nothing
-                            Dim bestOv As Double = 0.0
+                            Dim bestContainment As Double = -1.0
                             For Each rec As TextRec In textList
                                 If rec.Used Then Continue For
                                 Dim ov As Double = Overlap(rec.MinP, rec.MaxP, rg(0), rg(1), rg(2), rg(3))
-                                If ov > 0 AndAlso ov > bestOv Then
-                                    bestOv = ov
+                                If ov <= 0 Then Continue For
+                                Dim tw As Double = rec.MaxP.X - rec.MinP.X
+                                Dim th As Double = rec.MaxP.Y - rec.MinP.Y
+                                Dim recArea As Double = tw * th
+                                If recArea < 0.001 Then Continue For
+                                Dim containment As Double = ov / recArea
+                                If containment < 0.8 Then Continue For
+                                If containment > bestContainment Then
+                                    bestContainment = containment
                                     best = rec
                                 End If
                             Next
                             segText.Add(best)
                         Next
 
-                        Dim t_a As TextRec = segText(0)
-                        Dim t_b As TextRec = segText(1)
-                        If t_a Is Nothing AndAlso t_b Is Nothing Then
-                            results.Add(New String() {fname, lname, fr.Name, "", "", "", "坐标区域内未找到文字"})
+                        ' ---- 固定角色：Segment0=图号(写入目标)，Segment1=图名(匹配Excel) ----
+                        ' 图框数据库中所有图框类型的 Segment0 都是下方小框(图号)，Segment1 都是上方大框(图名)
+                        ' 只用 Segment1 的文字去匹配 Excel，图号文字不参与匹配，杜绝角色反转
+                        Dim noRec As TextRec = segText(0)   ' Segment0 = 图号文字（待写入）
+                        Dim nameRec As TextRec = segText(1) ' Segment1 = 图名文字（匹配Excel）
+
+                        If nameRec Is Nothing AndAlso noRec Is Nothing Then
+                            results.Add(New String() {fname, lname, fr.Name, "", "", "", "图名和图号区域均未找到文字"})
                             Continue For
                         End If
 
-                        Dim ka As String = If(t_a Is Nothing, "", NormKey(t_a.Content))
-                        Dim kb As String = If(t_b Is Nothing, "", NormKey(t_b.Content))
-                        Dim ma As String = Nothing
-                        Dim mb As String = Nothing
-                        If ka.Length > 0 AndAlso mapping.ContainsKey(ka) Then ma = mapping(ka)
-                        If kb.Length > 0 AndAlso mapping.ContainsKey(kb) Then mb = mapping(kb)
-
-                        If ma IsNot Nothing AndAlso mb IsNot Nothing Then
-                            results.Add(New String() {fname, lname, fr.Name, _
-                                CleanText(t_a.Content), CleanText(t_b.Content), "", "两个字段都匹配到图名(Excel图名重复?)"})
+                        If nameRec Is Nothing Then
+                            Dim shown As String = If(noRec IsNot Nothing, CleanText(noRec.Content), "")
+                            results.Add(New String() {fname, lname, fr.Name, "", shown, "", "图名区域未找到文字，无法匹配"})
                             Continue For
                         End If
 
-                        Dim nameRec As TextRec
-                        Dim noRec As TextRec
-                        Dim newNo As String
-                        If ma IsNot Nothing Then
-                            nameRec = t_a
-                            noRec = t_b
-                            newNo = ma
-                        ElseIf mb IsNot Nothing Then
-                            nameRec = t_b
-                            noRec = t_a
-                            newNo = mb
-                        Else
-                            Dim shown As String = CleanText(If(t_a IsNot Nothing, t_a.Content, t_b.Content))
-                            results.Add(New String() {fname, lname, fr.Name, shown, "", "", "图名未在Excel对照表中找到"})
+                        ' 用图名文字匹配Excel
+                        Dim nameKey As String = NormKey(nameRec.Content)
+                        If nameKey.Length = 0 OrElse Not mapping.ContainsKey(nameKey) Then
+                            results.Add(New String() {fname, lname, fr.Name, CleanText(nameRec.Content), "", "", "图名未在Excel对照表中找到"})
+                            nameRec.Used = True
                             Continue For
                         End If
+
+                        Dim newNo As String = mapping(nameKey)
 
                         If noRec Is Nothing Then
                             results.Add(New String() {fname, lname, fr.Name, CleanText(nameRec.Content), "", newNo, "图号区域没有文字可写入"})
+                            nameRec.Used = True
                             Continue For
                         End If
 
@@ -465,6 +495,7 @@ Namespace BatchRenumber
                         If oldNo = newNo Then
                             results.Add(New String() {fname, lname, fr.Name, CleanText(nameRec.Content), oldNo, newNo, "已是该图号(未变)"})
                             noRec.Used = True
+                            nameRec.Used = True
                             Continue For
                         End If
 
@@ -478,6 +509,7 @@ Namespace BatchRenumber
                                 m.Contents = newNo
                             End If
                             noRec.Used = True
+                            nameRec.Used = True
                             changed = True
                             results.Add(New String() {fname, lname, fr.Name, CleanText(nameRec.Content), oldNo, newNo, "已更新"})
                         Catch ex As System.Exception
@@ -495,8 +527,8 @@ Namespace BatchRenumber
         ' ======================================================
         ' 几何辅助
         ' ======================================================
-        Private Shared Function Overlap(ByVal minp As Point3d, ByVal maxp As Point3d, _
-                                        ByVal x1 As Double, ByVal y1 As Double, _
+        Private Shared Function Overlap(ByVal minp As Point3d, ByVal maxp As Point3d,
+                                        ByVal x1 As Double, ByVal y1 As Double,
                                         ByVal x2 As Double, ByVal y2 As Double) As Double
             Dim ox As Double = Math.Min(maxp.X, x2) - Math.Max(minp.X, x1)
             Dim oy As Double = Math.Min(maxp.Y, y2) - Math.Max(minp.Y, y1)
@@ -531,7 +563,7 @@ Namespace BatchRenumber
         End Function
 
         ' ======================================================
-        ' 图框.txt 解析
+        ' 图框数据库解析
         ' ======================================================
         Private Shared Function ReadTextSmart(ByVal path As String) As String
             Dim bytes As Byte() = File.ReadAllBytes(path)
@@ -613,272 +645,111 @@ Namespace BatchRenumber
         End Function
 
         ' ======================================================
-        ' Excel 读取
+        ' Excel 读取（基于 NPOI，统一处理 .xls / .xlsx）
         ' ======================================================
         Private Shared Function LoadRows(ByVal path As String) As List(Of String())
+            Return ReadExcelRows(path)
+        End Function
+
+        ' 用 NPOI 读取 Excel（按文件内容自动识别 .xls / .xlsx），取第一个工作表的前 2 列
+        Private Shared Function ReadExcelRows(ByVal path As String) As List(Of String())
+            Dim rows As New List(Of String())()
+
             Dim ext As String = System.IO.Path.GetExtension(path).ToLowerInvariant()
-            If ext = ".xlsx" Then
-                Return ReadXlsxRows(path)
+            If ext <> ".xls" AndAlso ext <> ".xlsx" Then
+                Throw New System.Exception("不支持的 Excel 扩展名：" & ext & "（仅支持 .xls / .xlsx）")
             End If
-            Try
-                Return ReadXlsRows(path)
-            Catch ex As System.Exception
-                If ext = ".xls" Then
-                    Try
-                        Return ReadXlsxRows(path)
-                    Catch
-                    Throw New System.Exception("无法读取该 Excel 文件：" & ex.Message & vbCrLf & _
-                                           "建议：用 Excel/WPS 打开后另存为 .xlsx 再试。")
-                    End Try
-                End If
-                Throw
-            End Try
-        End Function
-
-        ' ---- .xls 经 OleDb（ACE / Jet）----
-        Private Shared Function ReadXlsRows(ByVal path As String) As List(Of String())
-            Dim rows As New List(Of String())()
-            Dim conn As OleDbConnection = Nothing
-            Try
-                conn = TryOpenOleDb(path)
-                If conn Is Nothing Then
-                    Throw New System.Exception("本机没有可用的 Excel 读取组件（Microsoft.ACE.OLEDB / Jet）")
-                End If
-                Dim schema As System.Data.DataTable = conn.GetOleDbSchemaTable(OleDbSchemaGuid.Tables, Nothing)
-                Dim sheetName As String = ""
-                For Each r As System.Data.DataRow In schema.Rows
-                    Dim nm As String = CStr(r("TABLE_NAME"))
-                    If nm.EndsWith("$") OrElse nm.EndsWith("$'") Then
-                        sheetName = nm
-                        Exit For
-                    End If
-                Next
-                If sheetName = "" AndAlso schema.Rows.Count > 0 Then
-                    sheetName = CStr(schema.Rows(0)("TABLE_NAME"))
-                End If
-                If String.IsNullOrEmpty(sheetName) Then
-                    Throw New System.Exception("未找到工作表")
-                End If
-                Using cmd As New OleDbCommand("SELECT * FROM [" & sheetName.Replace("]", "]]") & "]", conn)
-                    Using rdr As OleDbDataReader = cmd.ExecuteReader()
-                        Dim fc As Integer = rdr.FieldCount
-                        While rdr.Read()
-                            Dim a As String = If(fc > 0, NormCell(rdr.GetValue(0)), "")
-                            Dim b As String = If(fc > 1, NormCell(rdr.GetValue(1)), "")
-                            rows.Add(New String() {a, b})
-                        End While
-                    End Using
-                End Using
-            Finally
-                If conn IsNot Nothing Then conn.Dispose()
-            End Try
-            Return rows
-        End Function
-
-        Private Shared Function TryOpenOleDb(ByVal path As String) As OleDbConnection
-            Dim providers As String() = {"Microsoft.ACE.OLEDB.12.0", "Microsoft.Jet.OLEDB.4.0"}
-            Dim props As String() = {"Excel 12.0", "Excel 8.0"}
-            For i As Integer = 0 To providers.Length - 1
-                Try
-                    Dim cs As String = "Provider=" & providers(i) & ";Data Source=" & path & _
-                                       ";Extended Properties=""" & props(i) & ";HDR=NO;IMEX=1"""
-                    Dim c As New OleDbConnection(cs)
-                    c.Open()
-                    Return c
-                Catch
-                End Try
-            Next
-            Return Nothing
-        End Function
-
-        ' ---- .xlsx 直接解 zip 读 XML（无外部依赖）----
-        Private Shared Function ReadXlsxRows(ByVal path As String) As List(Of String())
-            Dim rows As New List(Of String())()
-            Dim NS As XNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-            Dim NSR As XNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-            Dim RELNS As XNamespace = "http://schemas.openxmlformats.org/package/2006/relationships"
 
             Using fs As FileStream = File.OpenRead(path)
-                Using zip As New ZipArchive(fs, ZipArchiveMode.Read)
-                    ' 共享字符串
-                    Dim sharedList As New List(Of String)()
-                    Dim ssEntry As ZipArchiveEntry = zip.GetEntry("xl/sharedStrings.xml")
-                    If ssEntry IsNot Nothing Then
-                        Using s As Stream = ssEntry.Open()
-                            Dim xd As XDocument = XDocument.Load(s)
-                            For Each si As XElement In xd.Root.Elements(NS + "si")
-                                Dim sb As New StringBuilder()
-                                For Each tt As XElement In si.Descendants(NS + "t")
-                                    sb.Append(tt.Value)
-                                Next
-                                sharedList.Add(sb.ToString())
-                            Next
-                        End Using
+                ' WorkbookFactory.Create 会按文件内容自动识别 .xls (HSSF) 或 .xlsx (XSSF)
+                Using workbook As IWorkbook = WorkbookFactory.Create(fs)
+                    If workbook Is Nothing Then
+                        Throw New System.Exception("无法识别该 Excel 文件（既不是 .xls 也不是 .xlsx）")
                     End If
 
-                    ' 找第一个工作表
-                    Dim sheetPath As String = "xl/worksheets/sheet1.xml"
-                    Dim wbEntry As ZipArchiveEntry = zip.GetEntry("xl/workbook.xml")
-                    If wbEntry IsNot Nothing Then
-                        Dim rid As String = ""
-                        Using s As Stream = wbEntry.Open()
-                            Dim wb As XDocument = XDocument.Load(s)
-                            Dim firstSheet As XElement = wb.Root.Element(NS + "sheets")
-                            If firstSheet IsNot Nothing Then
-                                Dim fs2 As XElement = firstSheet.Elements(NS + "sheet").FirstOrDefault()
-                                If fs2 IsNot Nothing Then
-                                    Dim idAttr As XAttribute = fs2.Attribute(NSR + "id")
-                                    If idAttr IsNot Nothing Then rid = idAttr.Value
-                                End If
-                            End If
-                        End Using
-                        If rid.Length > 0 Then
-                            Dim relsEntry As ZipArchiveEntry = zip.GetEntry("xl/_rels/workbook.xml.rels")
-                            If relsEntry IsNot Nothing Then
-                                Using s As Stream = relsEntry.Open()
-                                    Dim rels As XDocument = XDocument.Load(s)
-                                    Dim relEl As XElement = Nothing
-                                    For Each e As XElement In rels.Root.Elements(RELNS + "Relationship")
-                                        Dim idAttr As XAttribute = e.Attribute("Id")
-                                        If idAttr IsNot Nothing AndAlso idAttr.Value = rid Then
-                                            relEl = e
-                                            Exit For
-                                        End If
-                                    Next
-                                    If relEl IsNot Nothing Then
-                                        Dim tgtAttr As XAttribute = relEl.Attribute("Target")
-                                        If tgtAttr IsNot Nothing Then
-                                            Dim target As String = tgtAttr.Value
-                                            If target.StartsWith("/") Then
-                                                sheetPath = target.TrimStart("/"c)
-                                            Else
-                                                sheetPath = "xl/" & target
-                                            End If
-                                        End If
-                                    End If
-                                End Using
-                            End If
-                        End If
+                    If workbook.NumberOfSheets = 0 Then
+                        Throw New System.Exception("Excel 文件中没有工作表")
                     End If
 
-                    ' 处理路径里的 .. 
-                    sheetPath = NormalizePath(sheetPath)
-
-                    Dim sheetEntry As ZipArchiveEntry = zip.GetEntry(sheetPath)
-                    If sheetEntry Is Nothing Then
-                        ' 退化：尝试枚举 worksheets
-                        For Each ze As ZipArchiveEntry In zip.Entries
-                            If ze.FullName.Contains("worksheets/sheet") AndAlso ze.FullName.EndsWith(".xml") Then
-                                sheetEntry = ze
-                                Exit For
-                            End If
-                        Next
+                    Dim sheet As ISheet = workbook.GetSheetAt(0)
+                    If sheet Is Nothing Then
+                        Throw New System.Exception("第一个工作表为空")
                     End If
-                    If sheetEntry Is Nothing Then Throw New System.Exception("xlsx 内未找到工作表")
 
-                    Using s As Stream = sheetEntry.Open()
-                        Dim sheet As XDocument = XDocument.Load(s)
-                        Dim dataEl As XElement = sheet.Root.Element(NS + "sheetData")
-                        If dataEl Is Nothing Then Return rows
-                        For Each rowEl As XElement In dataEl.Elements(NS + "row")
-                            Dim a As String = ""
-                            Dim b As String = ""
-                            For Each c As XElement In rowEl.Elements(NS + "c")
-                                Dim colIdx As Integer = ColIndexFromRef(c.Attribute("r"))
-                                If colIdx = 1 Then
-                                    a = CellValue(c, sharedList, NS)
-                                ElseIf colIdx = 2 Then
-                                    b = CellValue(c, sharedList, NS)
-                                End If
-                            Next
-                            rows.Add(New String() {a, b})
-                        Next
-                    End Using
+                    For r As Integer = 0 To sheet.LastRowNum
+                        Dim row As IRow = sheet.GetRow(r)
+                        If row Is Nothing Then Continue For
+
+                        Dim a As String = GetCellString(row.GetCell(0))
+                        Dim b As String = GetCellString(row.GetCell(1))
+                        rows.Add(New String() {a, b})
+                    Next
                 End Using
             End Using
             Return rows
         End Function
 
-        Private Shared Function NormalizePath(ByVal p As String) As String
-            ' 把 "xl/../xxx" 之类的相对路径规范化
-            Dim parts As New List(Of String)(p.Split("/"c))
-            Dim stack As New List(Of String)()
-            For Each part As String In parts
-                If part = ".." Then
-                    If stack.Count > 0 Then stack.RemoveAt(stack.Count - 1)
-                ElseIf part = "." OrElse part = "" Then
-                    ' skip
-                Else
-                    stack.Add(part)
-                End If
-            Next
-            Return String.Join("/", stack.ToArray())
+        ' 任意类型单元格 → 字符串；整数去小数点；日期格式化为 yyyy-MM-dd
+        Private Shared Function GetCellString(ByVal cell As ICell) As String
+            If cell Is Nothing Then Return ""
+
+            Select Case cell.CellType
+                Case NPOI.SS.UserModel.CellType.String
+                    Dim s As String = cell.StringCellValue
+                    If s Is Nothing Then Return ""
+                    Return s.Trim()
+
+                Case NPOI.SS.UserModel.CellType.Numeric
+                    ' 日期单元格也走 Numeric 分支，用 DateUtil 区分
+                    If DateUtil.IsCellDateFormatted(cell) Then
+                        Try
+                            Dim dt As DateTime = If(cell.DateCellValue.HasValue, cell.DateCellValue.Value, DateTime.MinValue)
+                            Return dt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+                        Catch
+                            Return ""
+                        End Try
+                    End If
+                    Dim d As Double = cell.NumericCellValue
+                    If d = Math.Floor(d) AndAlso Math.Abs(d) < 1.0E+15 Then
+                        Return CLng(d).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    End If
+                    Return d.ToString(System.Globalization.CultureInfo.InvariantCulture)
+
+                Case NPOI.SS.UserModel.CellType.Boolean
+                    Return cell.BooleanCellValue.ToString()
+
+                Case NPOI.SS.UserModel.CellType.Formula
+                    Return GetCellStringFromCached(cell)
+
+                Case NPOI.SS.UserModel.CellType.Blank, NPOI.SS.UserModel.CellType.Error
+                    Return ""
+
+                Case Else
+                    Return ""
+            End Select
         End Function
 
-        Private Shared Function ColIndexFromRef(ByVal attr As XAttribute) As Integer
-            If attr Is Nothing Then Return -1
-            Dim ref As String = attr.Value
-            If String.IsNullOrEmpty(ref) Then Return -1
-            Dim n As Integer = 0
-            For Each ch As Char In ref
-                If ch >= "A"c AndAlso ch <= "Z"c Then
-                    n = n * 26 + (Asc(ch) - 64)
-                ElseIf ch >= "a"c AndAlso ch <= "z"c Then
-                    n = n * 26 + (Asc(ch) - 96)
-                Else
-                    Exit For
-                End If
-            Next
-            Return n
+        ' 公式单元格的缓存结果再走一次归一化
+        Private Shared Function GetCellStringFromCached(ByVal cell As ICell) As String
+            Select Case cell.CachedFormulaResultType
+                Case NPOI.SS.UserModel.CellType.String
+                    Dim s As String = cell.StringCellValue
+                    If s Is Nothing Then Return ""
+                    Return s.Trim()
+                Case NPOI.SS.UserModel.CellType.Numeric
+                    Dim d As Double = cell.NumericCellValue
+                    If d = Math.Floor(d) AndAlso Math.Abs(d) < 1.0E+15 Then
+                        Return CLng(d).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    End If
+                    Return d.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                Case NPOI.SS.UserModel.CellType.Boolean
+                    Return cell.BooleanCellValue.ToString()
+                Case Else
+                    Return ""
+            End Select
         End Function
 
-        Private Shared Function CellValue(ByVal c As XElement, ByVal sharedList As List(Of String), ByVal NS As XNamespace) As String
-            Dim tAttr As XAttribute = c.Attribute("t")
-            Dim tType As String = If(tAttr Is Nothing, "", tAttr.Value)
-            If tType = "s" Then
-                Dim v As XElement = c.Element(NS + "v")
-                If v Is Nothing Then Return ""
-                Dim idx As Integer
-                If Integer.TryParse(v.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, idx) AndAlso idx >= 0 AndAlso idx < sharedList.Count Then
-                    Return sharedList(idx)
-                End If
-                Return ""
-            ElseIf tType = "inlineStr" Then
-                Dim isEl As XElement = c.Element(NS + "is")
-                If isEl Is Nothing Then Return ""
-                Dim sb As New StringBuilder()
-                For Each tt As XElement In isEl.Descendants(NS + "t")
-                    sb.Append(tt.Value)
-                Next
-                Return sb.ToString()
-            Else
-                Dim v As XElement = c.Element(NS + "v")
-                If v Is Nothing Then Return ""
-                Return NormNumeric(v.Value)
-            End If
-        End Function
-
-        Private Shared Function NormNumeric(ByVal s As String) As String
-            If String.IsNullOrEmpty(s) Then Return ""
-            If Regex.IsMatch(s, "^\d+\.0+$") Then
-                Return s.Substring(0, s.IndexOf("."c))
-            End If
-            Return s
-        End Function
-
-        Private Shared Function NormCell(ByVal v As Object) As String
-            If v Is Nothing OrElse Convert.IsDBNull(v) Then Return ""
-            If TypeOf v Is Double OrElse TypeOf v Is Single OrElse TypeOf v Is Decimal Then
-                Dim d As Double = CDbl(v)
-                If d = Math.Floor(d) AndAlso Math.Abs(d) < 1.0E15 Then
-                    Return CLng(d).ToString(CultureInfo.InvariantCulture)
-                End If
-                Return d.ToString(CultureInfo.InvariantCulture)
-            End If
-            Return v.ToString().Trim()
-        End Function
-
-        Private Shared Function BuildMapping(ByVal rows As List(Of String()), _
+        Private Shared Function BuildMapping(ByVal rows As List(Of String()),
                 ByRef dups As List(Of String), ByRef totalRows As Integer) As Dictionary(Of String, String)
             Dim mapping As New Dictionary(Of String, String)()
             dups = New List(Of String)()
@@ -908,25 +779,59 @@ Namespace BatchRenumber
         ' ======================================================
         ' 弹窗（WinForms，失败退回命令行输入）
         ' ======================================================
+        'Private Shared Function PickFolder(ByVal ed As Editor, ByVal title As String) As String
+        '    Try
+        '        Using fbd As New FolderBrowserDialog()
+        '            fbd.Description = title
+        '            fbd.ShowNewFolderButton = False
+        '            If fbd.ShowDialog() = DialogResult.OK Then
+        '                Return fbd.SelectedPath
+        '            End If
+        '            Return Nothing
+        '        End Using
+        '    Catch
+        '        Dim res As PromptResult = ed.GetString(vbLf & title & "（对话框无法显示，请输入完整路径并回车）: ")
+        '        If res.Status = PromptStatus.OK Then
+        '            Return res.StringResult.Trim().Trim(""""c)
+        '        End If
+        '        Return Nothing
+        '    End Try
+        'End Function
         Private Shared Function PickFolder(ByVal ed As Editor, ByVal title As String) As String
             Try
-                Using fbd As New FolderBrowserDialog()
-                    fbd.Description = title
-                    fbd.ShowNewFolderButton = False
-                    If fbd.ShowDialog() = DialogResult.OK Then
-                        Return fbd.SelectedPath
+                Using dlg As New OpenFileDialog()
+                    dlg.Title = title
+                    dlg.FileName = "选择此文件夹"
+                    dlg.Filter = "文件夹|*.none"
+                    dlg.ValidateNames = False
+                    dlg.CheckFileExists = False
+                    dlg.CheckPathExists = True
+                    dlg.RestoreDirectory = True
+                    dlg.InitialDirectory = PathManager.LoadPath("")
+                    If dlg.ShowDialog() = DialogResult.OK Then
+                        '取目录部分，丢弃伪文件名
+                        Dim dirPath As String = System.IO.Path.GetDirectoryName(dlg.FileName)
+                        If System.IO.Directory.Exists(dirPath) Then
+                            PathManager.SavePath(dirPath) '保存到注册表，下次用
+                            Return dirPath
+                        End If
                     End If
-                    Return Nothing
                 End Using
+                Return Nothing
             Catch
-                Dim res As PromptResult = ed.GetString(vbLf & title & "（对话框无法显示，请输入完整路径并回车）: ")
+                '对话框无法弹出（CAD模态、无桌面会话等），退到命令行手动输入路径
+                Dim res As PromptResult = ed.GetString(vbLf & title & " 请输入完整文件夹路径回车: ")
                 If res.Status = PromptStatus.OK Then
-                    Return res.StringResult.Trim().Trim(""""c)
+                    Dim inputPath As String = res.StringResult.Trim().Trim(""""c)
+                    If System.IO.Directory.Exists(inputPath) Then
+                        Return inputPath
+                    Else
+                        ed.WriteMessage(vbLf & "输入路径不存在！")
+                    End If
                 End If
                 Return Nothing
             End Try
         End Function
-
         Private Shared Function PickOpenFile(ByVal ed As Editor, ByVal title As String, ByVal filter As String) As String
             Try
                 Using ofd As New OpenFileDialog()

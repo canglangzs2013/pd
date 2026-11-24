@@ -10,7 +10,7 @@ Imports ZwSoft.ZwCAD.EditorInput
 Imports ZwSoft.ZwCAD.Geometry
 Imports ZwSoft.ZwCAD.Runtime
 
-Public Class SlopeCommands
+Public Class Class_sloperatio
 
     ''' <summary>
     ''' 命令：DrawSlope
@@ -23,7 +23,9 @@ Public Class SlopeCommands
         Dim db As Database = doc.Database
         Dim ed As Editor = doc.Editor
 
+        ed.WriteMessage(vbLf & app_name)
         ' 1. 获取用户输入的坡率 (例如输入 2.5 代表 1:2.5)
+
         Dim slopeRatio As Double = 0.0
         Dim pso As New PromptDoubleOptions(vbLf & "请输入边坡坡率 (如 1:2 请输入 2): ")
         pso.AllowNone = True ' 允许用户直接回车
@@ -145,55 +147,139 @@ Public Class SlopeCommands
     ''' 命令：pdd
     ''' 功能：拾取2个点，计算连线的角度与边坡坡比1:N，输出到状态栏+命令行
     ''' </summary>
+    '<CommandMethod("gpd")>
+    'Public Sub getSlope()
+    '    Dim doc As Document = Application.DocumentManager.MdiActiveDocument
+    '    Dim db As Database = doc.Database
+    '    Dim ed As Editor = doc.Editor
+
+    '    '拾取第1点
+    '    Dim pprStart As PromptPointResult = ed.GetPoint(vbLf & "请选择第一个点：")
+    '    If pprStart.Status <> PromptStatus.OK Then Return
+    '    Dim pt1 As Point3d = pprStart.Value
+
+    '    '拾取第2点，橡皮筋预览
+    '    Dim opt2 As New PromptPointOptions(vbLf & "请选择第二个点：")
+    '    opt2.BasePoint = pt1
+    '    opt2.UseBasePoint = True
+    '    Dim pprEnd As PromptPointResult = ed.GetPoint(opt2)
+    '    If pprEnd.Status <> PromptStatus.OK Then Return
+    '    Dim pt2 As Point3d = pprEnd.Value
+
+    '    '投影XY平面二维计算，忽略Z
+    '    Dim p1_2d As New Point2d(pt1.X, pt1.Y)
+    '    Dim p2_2d As New Point2d(pt2.X, pt2.Y)
+
+    '    Dim dx As Double = p2_2d.X - p1_2d.X
+    '    Dim dy As Double = p2_2d.Y - p1_2d.Y
+
+    '    Dim horizDist As Double = Math.Sqrt(dx ^ 2 + dy ^ 2) '水平投影长度
+    '    Dim deltaY As Double = Math.Abs(dy) '竖向高差绝对值
+
+    '    Dim statusMsg As String
+
+    '    If Math.Abs(horizDist) < 0.00000001 Then
+    '        '竖直线
+    '        statusMsg = "【竖直】角度：90.00°，坡比：--（无水平分量）"
+    '    ElseIf Math.Abs(deltaY) < 0.00000001 Then
+    '        '水平线
+    '        statusMsg = "【水平】角度：0.00°，坡比：--（无高差）"
+    '    Else
+    '        Dim angleRad As Double = Math.Atan2(Math.Abs(dy), horizDist)
+    '        Dim angleDeg As Double = angleRad * 180.0 / Math.PI
+    '        Dim slopeM As Double = horizDist / deltaY '坡比1:M中的M
+
+    '        statusMsg = String.Format("角度:{0:F2}°   边坡坡比 1 : {1:F3}", angleDeg, slopeM)
+    '    End If
+
+    '    ' ==========中望CAD设置状态栏文字==========
+    '    'Application.ShowStatusBarText(statusMsg)
+    '    '命令行同时输出
+    '    ed.WriteMessage(vbLf & statusMsg)
+    'End Sub
+
+
     <CommandMethod("gpd")>
     Public Sub getSlope()
+        Const Eps As Double = 0.00000001
+        Const TextHeight As Double = 3.5     '文字高度，按需改
+        Const TextGap As Double = 0.5       '文字与坡线之间的净间距（垂直于坡线）
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         Dim db As Database = doc.Database
         Dim ed As Editor = doc.Editor
 
-        '拾取第1点
-        Dim pprStart As PromptPointResult = ed.GetPoint(vbLf & "请选择第一个点：")
+
+        ed.WriteMessage(vbLf & app_name)
+        '拾取两点
+        Dim pprStart As PromptPointResult = ed.GetPoint(vbLf & "请选择剖面线上第一个点：")
         If pprStart.Status <> PromptStatus.OK Then Return
         Dim pt1 As Point3d = pprStart.Value
 
-        '拾取第2点，橡皮筋预览
-        Dim opt2 As New PromptPointOptions(vbLf & "请选择第二个点：")
+        Dim opt2 As New PromptPointOptions(vbLf & "请选择剖面线上第二个点：")
         opt2.BasePoint = pt1
         opt2.UseBasePoint = True
         Dim pprEnd As PromptPointResult = ed.GetPoint(opt2)
         If pprEnd.Status <> PromptStatus.OK Then Return
         Dim pt2 As Point3d = pprEnd.Value
 
-        '投影XY平面二维计算，忽略Z
-        Dim p1_2d As New Point2d(pt1.X, pt1.Y)
-        Dim p2_2d As New Point2d(pt2.X, pt2.Y)
+        '剖面：X水平、Y高程；统一为从左到右，使文字侧别与拾取顺序无关
+        Dim ptA As Point3d = pt1
+        Dim ptB As Point3d = pt2
+        If ptB.X < ptA.X Then
+            Dim tmp As Point3d = ptA
+            ptA = ptB
+            ptB = tmp
+        End If
+        Dim dx As Double = ptB.X - ptA.X
+        Dim dy As Double = ptB.Y - ptA.Y
+        Dim horizLen As Double = Math.Abs(dx)
+        Dim dh As Double = Math.Abs(dy)
 
-        Dim dx As Double = p2_2d.X - p1_2d.X
-        Dim dy As Double = p2_2d.Y - p1_2d.Y
-
-        Dim horizDist As Double = Math.Sqrt(dx ^ 2 + dy ^ 2) '水平投影长度
-        Dim deltaY As Double = Math.Abs(dy) '竖向高差绝对值
-
+        Dim slopeText As String = ""
+        Dim angleRad As Double = 0.0
         Dim statusMsg As String
 
-        If Math.Abs(horizDist) < 0.00000001 Then
-            '竖直线
+        If horizLen < Eps Then
             statusMsg = "【竖直】角度：90.00°，坡比：--（无水平分量）"
-        ElseIf Math.Abs(deltaY) < 0.00000001 Then
-            '水平线
+        ElseIf dh < Eps Then
             statusMsg = "【水平】角度：0.00°，坡比：--（无高差）"
         Else
-            Dim angleRad As Double = Math.Atan2(Math.Abs(dy), horizDist)
-            Dim angleDeg As Double = angleRad * 180.0 / Math.PI
-            Dim slopeM As Double = horizDist / deltaY '坡比1:M中的M
-
-            statusMsg = String.Format("角度:{0:F2}°   边坡坡比 1 : {1:F3}", angleDeg, slopeM)
+            Dim angleDeg As Double = Math.Atan2(dh, horizLen) * 180.0 / Math.PI
+            Dim slopeM As Double = Math.Round(horizLen / dh, 3)
+            '最多三位小数，省略末尾的 0：2→2，1.25→1.25，1.256→1.256，不出现 1.250
+            slopeText = String.Format("1:{0:0.###}", slopeM)
+            angleRad = Math.Atan2(dy, dx) '坡线整体方向角（用于文字旋转）
+            statusMsg = String.Format("角度:{0:F2}°   边坡坡比 {1}", angleDeg, slopeText)
         End If
-
-        ' ==========中望CAD设置状态栏文字==========
-        'Application.ShowStatusBarText(statusMsg)
-        '命令行同时输出
         ed.WriteMessage(vbLf & statusMsg)
+
+        '===== 标注文字（非水平、非竖直才写文字）=====
+        If slopeText <> "" Then
+            Dim midPt As Point3d = New Point3d((ptA.X + ptB.X) / 2.0, (ptA.Y + ptB.Y) / 2.0, 0)
+            '左法线：方向已统一为从左到右，其 Y 分量恒为正，即文字恒位于线上侧
+            '偏移距离 = 半个字高（垂直方向）+ 净间距，保证文字不压在线上
+            Dim normalRad As Double = angleRad + Math.PI / 2.0
+            Dim normalDist As Double = TextHeight / 2.0 + TextGap
+            Dim offX As Double = Math.Cos(normalRad) * normalDist
+            Dim offY As Double = Math.Sin(normalRad) * normalDist
+            Dim textInsPt As Point3d = New Point3d(midPt.X + offX, midPt.Y + offY, 0)
+
+            Using tr As Transaction = db.TransactionManager.StartTransaction()
+                Dim btr As BlockTableRecord = tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite)
+                Using txt As New DBText()
+                    txt.Position = textInsPt
+                    txt.TextString = slopeText
+                    txt.Height = TextHeight
+                    txt.Rotation = angleRad
+                    txt.HorizontalMode = TextHorizontalMode.TextCenter
+                    txt.VerticalMode = TextVerticalMode.TextVerticalMid
+                    txt.AlignmentPoint = textInsPt
+                    btr.AppendEntity(txt)
+                    tr.AddNewlyCreatedDBObject(txt, True)
+                End Using
+                tr.Commit()
+            End Using
+        End If
     End Sub
 
 End Class
