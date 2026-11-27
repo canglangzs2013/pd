@@ -76,11 +76,15 @@ Public Class Class_walldesign
                                                            New String() {"1", "2", "3"}, 1)
             If modeStr = "" Then Return
             Dim anchorMode As AnchorMode = CType(Integer.Parse(modeStr, CultureInfo.InvariantCulture), AnchorMode)
-            Dim dsStart As Double = PromptHelper.GetDouble(ed, "起始锚杆距地面线/肋柱顶距离 dis_start（m）", 1.0)
-            If Double.IsNaN(dsStart) Then Return
+            ' 方式3 横平竖直按肋柱顶下推对齐排线，不使用起始距离；仅方式1/2 录入
+            Dim dsStart As Double = 0.0
+            If anchorMode <> AnchorMode.Aligned Then
+                dsStart = PromptHelper.GetDouble(ed, "起始锚杆距地面线/肋柱顶距离 dis_start（m）", 1.0)
+                If Double.IsNaN(dsStart) Then Return
+            End If
 
-            Dim bondM As Decimal = 0D, bondN As Decimal = 0D
-            If Not BondLengthHelper.PromptBondCoefficients(ed, 0.0, 0.5, bondM, bondN) Then Return
+            Dim lbDbl As Double = PromptHelper.GetDouble(ed, "基础埋深 lb（m）", 0.5)
+            If Double.IsNaN(lbDbl) Then Return
 
             Dim dPW As Decimal = CDec(pw)
             Dim dPD As Decimal = CDec(pd)
@@ -90,6 +94,7 @@ Public Class Class_walldesign
             Dim dBMin As Decimal = CDec(bMin)
             Dim dM As Decimal = CDec(mSlope)
             Dim dDisStart As Decimal = CDec(dsStart)
+            Dim dLb As Decimal = CDec(lbDbl)
             ' 斜面系数：立面长度/面积 × k = 斜面长度/面积
             Dim kSlope As Decimal = CDec(Math.Sqrt(1.0 + mSlope * mSlope))
 
@@ -125,14 +130,14 @@ Public Class Class_walldesign
             Dim yFirstAnchor As Decimal? = Nothing   ' 方式3 横平竖直：首柱首锚高程，跨肋柱共享
             While x <= xEnd.Value + CDec(Eps)
                 ribCount += AddRib(dtYt, dtYb, dtMgdq, x, dPW, dPD, dGH, dMD, dTMin, dBMin, dM,
-                                   bondM, bondN, anchorMode, dDisStart, yFirstAnchor)
+                                   dLb, anchorMode, dDisStart, yFirstAnchor)
                 lastX = x
                 x += dPD
             End While
             ' 末端不足一个间距时，补最后一根到终止位置
             If ribCount > 0 AndAlso xEnd.Value - lastX > CDec(Eps) Then
                 ribCount += AddRib(dtYt, dtYb, dtMgdq, xEnd.Value, dPW, dPD, dGH, dMD, dTMin, dBMin, dM,
-                                   bondM, bondN, anchorMode, dDisStart, yFirstAnchor)
+                                   dLb, anchorMode, dDisStart, yFirstAnchor)
             End If
 
             If ribCount = 0 Then
@@ -231,7 +236,7 @@ Public Class Class_walldesign
                              dtMgdq As System.Data.DataTable,
                              x As Decimal, PW As Decimal, PD As Decimal, GH As Decimal,
                              MD As Decimal, TMin As Decimal, BMin As Decimal, M As Decimal,
-                             bondM As Decimal, bondN As Decimal,
+                             lbFixed As Decimal,
                              mode As AnchorMode, disStart As Decimal,
                              ByRef yFirstAnchor As Decimal?) As Integer
         Dim yt As Decimal? = InterpHelper.Interp(dtYt, x)
@@ -241,7 +246,7 @@ Public Class Class_walldesign
         Dim yTop As Decimal = Math.Round(yt.Value - GH, 4)   ' 肋柱顶高程（与写表一致）
         Dim ybGround As Decimal = Math.Round(yb.Value, 4)    ' 嵌固/地面高程（与写表一致）
         Dim La As Decimal = yTop - ybGround                  ' 自由段长度
-        Dim Lb As Decimal = BondLengthHelper.CalcBondLength(La, bondM, bondN)   ' 锚固段长度
+        Dim Lb As Decimal = lbFixed   ' 基础埋深（直接录入值）
         Dim L As Decimal = La + Lb                            ' 肋柱长度
         Dim yBot As Decimal = Math.Round(yTop - L, 4)       ' 肋柱底高程
 

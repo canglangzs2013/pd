@@ -11,7 +11,7 @@ Imports DataTable = System.Data.DataTable
 ''' <summary>
 ''' 挡墙平面布置线导出命令：rwpm。
 ''' 选择一条多段线，提取顶点坐标与自起点累计里程（桩号），导出到 xlsx；
-''' 工作表「挡墙坐标」，默认文件名「挡墙平面数据」。
+''' 工作表「挡墙中心线坐标」，默认文件名「挡墙平面数据」。
 ''' </summary>
 Public Class Class_RetainPlane
 
@@ -41,10 +41,6 @@ Public Class Class_RetainPlane
             dt.Columns.Add("x", GetType(Decimal))
             dt.Columns.Add("y", GetType(Decimal))
             dt.Columns.Add("桩号", GetType(Decimal))
-            dt.Columns.Add("挡墙高度dh_dq", GetType(Decimal))
-            dt.Columns.Add("挡墙长度L", GetType(Decimal))
-            dt.Columns.Add("起始挡墙顶高程", GetType(Decimal))
-            dt.Columns.Add("终止挡墙顶高程", GetType(Decimal))
 
             Dim station As Decimal = 0D
             For i As Integer = 0 To pts.Count - 1

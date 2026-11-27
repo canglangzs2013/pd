@@ -13,8 +13,8 @@ Imports DataColumn = System.Data.DataColumn
 ''' </summary>
 Public Module Module_DqPlan
 
-    Public Const SHEET_PM As String = "挡墙坐标"
-    Public Const SHEET_ST As String = "桩号坐标"
+    Public Const SHEET_PM As String = "挡墙中心线坐标"
+    Public Const SHEET_ST As String = "挡墙设计坐标表"
     Public Const SHEET_FINAL As String = "挡墙成果"
     Public Const DT_PM As String = "dt_dq_pm"
     Public Const DT_ST As String = "dt_st"

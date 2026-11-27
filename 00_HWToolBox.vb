@@ -110,7 +110,7 @@ Public Class SlopeToolPanel
         gPz.Commands.Add(New ToolCommand("③ 导出桩纵断面数据到文件", "expyd", "expyd"))
         gPz.Commands.Add(New ToolCommand("④ 桩纵断面设计计算", "expjs", "expjs"))
         gPz.Commands.Add(New ToolCommand("⑤ 绘制桩立面布置图", "expdraw", "expdraw"))
-        gPz.Commands.Add(New ToolCommand("从文件导入桩平面布置（可选）", "impz", "impz"))
+        gPz.Commands.Add(New ToolCommand("  从文件导入桩平面布置（可选）", "impz", "impz"))
         groups.Add(gPz)
 
         Dim gTunnel As New ToolGroup("隧洞绘图")
@@ -132,14 +132,14 @@ Public Class SlopeToolPanel
         gDq.Commands.Add(New ToolCommand("① 导出挡墙纵断面数据到文件", "getdq", "getdq"))
         gDq.Commands.Add(New ToolCommand("② 挡墙纵断面设计计算", "rwjs", "rwjs"))
         gDq.Commands.Add(New ToolCommand("③ 绘制挡墙立面布置图", "rwdraw", "rwdraw"))
-        gDq.Commands.Add(New ToolCommand("修改挡墙高度列表", "rwcfg", "rwcfg"))
+        gDq.Commands.Add(New ToolCommand("  修改挡墙高度列表", "rwcfg", "rwcfg"))
         groups.Add(gDq)
 
         Dim gDq2 As New ToolGroup("挡墙绘制2-平面（可选）")
         gDq2.Commands.Add(New ToolCommand("① 导出挡墙平面中心线到数据文件", "rwpm", "rwpm"))
         gDq2.Commands.Add(New ToolCommand("② 挡墙平面坐标计算", "rwst", "rwst"))
-        gDq2.Commands.Add(New ToolCommand("③ 从平面文件绘制挡墙平面布置图", "rwlay", "rwlay"))
-        gDq2.Commands.Add(New ToolCommand("④ 从文件绘制挡墙坐标表", "rwtb", "rwtb"))
+        gDq2.Commands.Add(New ToolCommand("③ 从挡墙平面文件绘制平面布置图", "rwlay", "rwlay"))
+        gDq2.Commands.Add(New ToolCommand("④ 从挡墙平面文件绘制挡墙坐标表", "rwtb", "rwtb"))
         groups.Add(gDq2)
 
         Dim gTkth As New ToolGroup("图框图号")

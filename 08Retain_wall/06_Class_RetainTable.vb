@@ -8,8 +8,8 @@ Imports ZwSoft.ZwCAD.EditorInput
 Imports DataTable = System.Data.DataTable
 
 ''' <summary>
-''' 挡墙桩号坐标表绘制命令：rwtb。
-''' 选择挡墙平面数据文件，读取「桩号坐标」表，按点选左下角把表格绘制到 CAD；回车按原坐标绘制。
+''' 挡墙设计坐标表绘制命令：rwtb。
+''' 选择挡墙平面数据文件，读取「挡墙设计坐标表」，按点选左下角把表格绘制到 CAD；回车按原坐标绘制。
 ''' </summary>
 Public Class Class_RetainTable
 
@@ -19,18 +19,18 @@ Public Class Class_RetainTable
         If doc Is Nothing Then Return
         Dim db As Database = doc.Database
         Dim ed As Editor = doc.Editor
-        ed.WriteMessage(vbLf & app_name & "绘制挡墙桩号坐标表 rwtb")
+        ed.WriteMessage(vbLf & app_name & "绘制挡墙设计坐标表 rwtb")
 
         Try
             Dim ofd As New System.Windows.Forms.OpenFileDialog()
             ofd.Filter = "Excel 文件 (*.xlsx)|*.xlsx"
-            ofd.Title = prefix_name & "选择挡墙平面数据文件（含「桩号坐标」表）"
+            ofd.Title = prefix_name & "选择挡墙平面数据文件（含「挡墙设计坐标表」）"
             If ofd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
 
             Dim ds As DataSet = Read_Xlsx_To_DataSet(ofd.FileName)
             Dim dtSt As DataTable = GetSheet(ds, SHEET_ST)
             If dtSt Is Nothing OrElse dtSt.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "文件缺少「桩号坐标」表，命令退出。") : Return
+                ed.WriteMessage(vbLf & "文件缺少「挡墙设计坐标表」，命令退出。") : Return
             End If
 
             FormatStationColumn(dtSt, "桩号起始")
@@ -44,7 +44,7 @@ Public Class Class_RetainTable
                 TableHelper.DrawDataTable(btr, tr, db, dtSt, pt)
                 tr.Commit()
             End Using
-            ed.WriteMessage(vbLf & prefix_name & "桩号坐标表绘制完成，共 " & dtSt.Rows.Count & " 行。")
+            ed.WriteMessage(vbLf & prefix_name & "设计坐标表绘制完成，共 " & dtSt.Rows.Count & " 行。")
         Catch ex As System.Exception
             ed.WriteMessage(vbLf & "绘图出错：" & ex.Message)
         End Try

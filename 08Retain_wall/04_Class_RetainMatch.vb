@@ -7,10 +7,10 @@ Imports ZwSoft.ZwCAD.EditorInput
 Imports DataTable = System.Data.DataTable
 
 ''' <summary>
-''' 挡墙桩号坐标匹配命令：rwst。
-''' 先选挡墙平面数据文件（挡墙坐标 / dt_dq_pm），再选挡墙纵断面成果文件（挡墙成果）；
+''' 挡墙设计坐标匹配命令：rwst。
+''' 先选挡墙平面数据文件（挡墙中心线坐标 / dt_dq_pm），再选挡墙纵断面成果文件（挡墙成果）；
 ''' 校验纵断面终止桩号末值不超过平面线终点里程，按桩号在平面线上线性插值起止坐标，
-''' 生成「桩号坐标」表并覆盖保存回平面数据文件。
+''' 生成「挡墙设计坐标表」（含挡墙长度、起止顶高程）并覆盖保存回平面数据文件。
 ''' </summary>
 Public Class Class_RetainMatch
 
@@ -23,12 +23,12 @@ Public Class Class_RetainMatch
 
         Try
             ' 1. 选择挡墙平面数据文件
-            Dim planePath As String = PickXlsx(prefix_name & "选择挡墙平面数据文件（含「挡墙坐标」表）")
+            Dim planePath As String = PickXlsx(prefix_name & "选择挡墙平面数据文件（含「挡墙中心线坐标」表）")
             If String.IsNullOrEmpty(planePath) Then Return
             Dim dsPlane As DataSet = Read_Xlsx_To_DataSet(planePath)
             Dim dtPm As DataTable = GetSheet(dsPlane, SHEET_PM)
             If dtPm Is Nothing OrElse dtPm.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "平面数据文件缺少「挡墙坐标」表，命令退出。") : Return
+                ed.WriteMessage(vbLf & "平面数据文件缺少「挡墙中心线坐标」表，命令退出。") : Return
             End If
 
             ' 2. 选择挡墙纵断面成果文件
@@ -52,12 +52,12 @@ Public Class Class_RetainMatch
                 Return
             End If
 
-            ' 4. 回填挡墙属性到平面坐标表：按桩号落入的挡墙区间复制成果表数值
-            EnrichPlane(dtPm, dtFinal)
-
-            ' 5. 组装桩号坐标表：编号 / 起止桩号取自成果，平面坐标按桩号插值
+            ' 4. 组装设计坐标表：编号 / 起止桩号取自成果，平面坐标按桩号插值，挡墙属性随段一并带出
             Dim dtSt As New DataTable(DT_ST)
             dtSt.Columns.Add("挡墙编号", GetType(Integer))
+            dtSt.Columns.Add("分段号", GetType(String))
+            dtSt.Columns("挡墙编号").Caption = "挡墙编号"
+            dtSt.Columns("分段号").Caption = "分段号"
             dtSt.Columns.Add("桩号起始", GetType(Decimal))
             dtSt.Columns.Add("桩号终止", GetType(Decimal))
             dtSt.Columns.Add("pm_x_start", GetType(Decimal))
@@ -68,6 +68,12 @@ Public Class Class_RetainMatch
             dtSt.Columns("pm_y_start").Caption = "起点Y坐标"
             dtSt.Columns("pm_x_end").Caption = "终点X坐标"
             dtSt.Columns("pm_y_end").Caption = "终点Y坐标"
+            dtSt.Columns.Add("挡墙长度L", GetType(Decimal))
+            dtSt.Columns.Add("起始挡墙顶高程", GetType(Decimal))
+            dtSt.Columns.Add("终止挡墙顶高程", GetType(Decimal))
+            dtSt.Columns("挡墙长度L").Caption = "挡墙长度(m)"
+            dtSt.Columns("起始挡墙顶高程").Caption = "起始顶高程(m)"
+            dtSt.Columns("终止挡墙顶高程").Caption = "终止顶高程(m)"
 
             For Each r As DataRow In dtFinal.Rows
                 Dim noText As String = Cell(r, "挡墙编号")
@@ -83,10 +89,14 @@ Public Class Class_RetainMatch
                 Dim row As DataRow = dtSt.NewRow()
                 Dim no As Integer
                 row("挡墙编号") = If(Integer.TryParse(noText, NumberStyles.Any, CultureInfo.InvariantCulture, no), no, 0)
+                row("分段号") = Cell(r, "分段号")
                 row("桩号起始") = Math.Round(st0.Value, 4)
                 row("桩号终止") = Math.Round(st1.Value, 4)
                 SetCoord(row, "pm_x_start", x0) : SetCoord(row, "pm_y_start", y0)
                 SetCoord(row, "pm_x_end", x1) : SetCoord(row, "pm_y_end", y1)
+                CopyResultVal(row, "挡墙长度L", Cell(r, "挡墙长度L"), 2)
+                CopyResultVal(row, "起始挡墙顶高程", Cell(r, "起始挡墙顶高程"), 2)
+                CopyResultVal(row, "终止挡墙顶高程", Cell(r, "终止挡墙顶高程"), 2)
                 dtSt.Rows.Add(row)
             Next
 
@@ -94,7 +104,7 @@ Public Class Class_RetainMatch
                 ed.WriteMessage(vbLf & "没有可匹配的挡墙分段，命令退出。") : Return
             End If
 
-            ' 5. 覆盖保存回平面数据文件：保留原有表，替换「桩号坐标」表
+            ' 5. 覆盖保存回平面数据文件：保留原有表，替换「挡墙设计坐标表」
             Dim oldSt As DataTable = GetSheet(dsPlane, SHEET_ST)
             If oldSt IsNot Nothing Then dsPlane.Tables.Remove(oldSt)
             dsPlane.Tables.Add(dtSt)
@@ -108,7 +118,7 @@ Public Class Class_RetainMatch
                 ed.WriteMessage(vbLf & "平面数据文件被占用，请先关闭后重试：" & planePath) : Return
             End If
             If Export_dataset_to_excel(dsPlane, planePath, sheetNames) Then
-                ed.WriteMessage(vbLf & prefix_name & "桩号坐标匹配完成，共 " & dtSt.Rows.Count & " 道挡墙，已保存：" & planePath)
+                ed.WriteMessage(vbLf & prefix_name & "设计坐标匹配完成，共 " & dtSt.Rows.Count & " 道挡墙，已保存：" & planePath)
             Else
                 ed.WriteMessage(vbLf & "保存失败：" & ExportLastError)
             End If
@@ -117,38 +127,11 @@ Public Class Class_RetainMatch
         End Try
     End Sub
 
-    ''' <summary>把成果表中的挡墙高度、长度、起止顶高程回填到平面坐标表对应桩号行。</summary>
-    Private Shared Sub EnrichPlane(dtPm As DataTable, dtFinal As DataTable)
-        EnsurePlaneColumn(dtPm, "挡墙高度dh_dq")
-        EnsurePlaneColumn(dtPm, "挡墙长度L")
-        EnsurePlaneColumn(dtPm, "起始挡墙顶高程")
-        EnsurePlaneColumn(dtPm, "终止挡墙顶高程")
-
-        For Each pm As DataRow In dtPm.Rows
-            Dim s As Decimal? = ToDec(Cell(pm, "桩号"))
-            If Not s.HasValue Then Continue For
-            For Each f As DataRow In dtFinal.Rows
-                Dim st0 As Decimal? = ToDec(Cell(f, "起始桩号"))
-                Dim st1 As Decimal? = ToDec(Cell(f, "终止桩号"))
-                If st0.HasValue AndAlso st1.HasValue AndAlso s >= st0.Value AndAlso s <= st1.Value Then
-                    CopyPlaneVal(pm, "挡墙高度dh_dq", Cell(f, "挡墙高度dh_dq"))
-                    CopyPlaneVal(pm, "挡墙长度L", Cell(f, "挡墙长度L"))
-                    CopyPlaneVal(pm, "起始挡墙顶高程", Cell(f, "起始挡墙顶高程"))
-                    CopyPlaneVal(pm, "终止挡墙顶高程", Cell(f, "终止挡墙顶高程"))
-                    Exit For
-                End If
-            Next
-        Next
-    End Sub
-
-    Private Shared Sub EnsurePlaneColumn(dt As DataTable, name As String)
-        If dt.Columns.IndexOf(name) < 0 Then dt.Columns.Add(name, GetType(Decimal))
-    End Sub
-
-    Private Shared Sub CopyPlaneVal(row As DataRow, col As String, text As String)
+    ''' <summary>成果数值写入结果行：可解析则按指定位数四舍五入，否则写 DBNull。</summary>
+    Private Shared Sub CopyResultVal(row As DataRow, col As String, text As String, Optional digits As Integer = 4)
         Dim v As Decimal? = ToDec(text)
         If v.HasValue Then
-            row(col) = Math.Round(v.Value, 4)
+            row(col) = Math.Round(v.Value, digits)
         Else
             row(col) = System.DBNull.Value
         End If
