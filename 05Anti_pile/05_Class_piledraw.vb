@@ -10,24 +10,26 @@ Imports ZwSoft.ZwCAD.EditorInput
 
 Public Class Class_piledraw
 
-    Private Const SHEET_PILE_DESIGN As String = "抗滑桩设计数据"
-    Private Const SHEET_PILE_CENTER As String = "抗滑桩中心线"
+    Private Const SHEET_PILE_DESIGN As String = "桩设计数据"
+    Private Const SHEET_PILE_CENTER As String = "桩中心线"
     ' 绘图风格参数（参照挡土墙立面项目）
-    Private Const DRAW_TEXT_H As Double = 0.35    ' 文字高度
-    Private Const DRAW_TEXT_WF As Double = 0.7    ' 宽度因子
-    Private Const PILE_WIDTH As Double = 0.05     ' 桩/冠梁线宽
+    Private Const DIM_TEXT_H As Double = 0.25      ' 标注文字高度
+    Private Const PILE_WIDTH As Double = 0.03     ' 桩/冠梁线宽
+    Private Const TAG_TEXT_H As Double = 0.6      ' 立面编号块属性文字字高
     Private Const LINE_WIDTH As Double = 0.01     ' 地形/嵌固线、标高三角线宽
-    Private Const BEAM_EXTEND As Double = 0.5    ' 冠梁超出桩侧面的距离
-    Private Const PILE_TAG_OFF As Double = 0.25  ' 桩编号距桩底高程的向下偏移
+    Private Const PILE_TAG_OFF As Double = 1.0   ' 桩编号块距桩底高程的向下偏移（原 0.25 的 4 倍）
+    Private Const DIM_OFF As Double = 1.2        ' 尺寸线距桩侧面的距离
 
-    ' 图层（ACI 颜色：4 青，6 洋红，1 红，3 绿）
-    Private ReadOnly LAYER_TERRAIN As String = app_name_simple & "_抗滑桩_立面图_地形线"
-    Private ReadOnly LAYER_BED As String = app_name_simple & "_抗滑桩_立面图_嵌固线"
-    Private ReadOnly LAYER_TOP As String = app_name_simple & "_抗滑桩_立面图_纵顶线"
-    Private ReadOnly LAYER_PILE As String = app_name_simple & "_抗滑桩_立面图_桩"
-    Private ReadOnly LAYER_BEAM As String = app_name_simple & "_抗滑桩_立面图_冠梁"
-    Private ReadOnly LAYER_TAG As String = app_name_simple & "_抗滑桩_立面图_标注"
-    Private ReadOnly ANCHOR_NAME As String = app_name_simple & "_抗滑桩_锚杆"
+    ' 图层（ACI 颜色：4 青，6 洋红，3 绿）
+    Private ReadOnly LAYER_TERRAIN As String = app_name_simple & "_桩_立面图_地形线"
+    Private ReadOnly LAYER_BED As String = app_name_simple & "_桩_立面图_嵌固线"
+    Private ReadOnly LAYER_TOP As String = app_name_simple & "_桩_立面图_纵顶线"
+    Private ReadOnly LAYER_PILE As String = app_name_simple & "_桩_立面图_桩"
+    Private ReadOnly LAYER_SLAB As String = app_name_simple & "_桩_立面图_挡土板"
+    Private ReadOnly LAYER_BEAM As String = app_name_simple & "_桩_立面图_冠梁"
+    Private ReadOnly LAYER_DIM_V As String = app_name_simple & "_桩_立面图_竖向标注"
+    Private ReadOnly LAYER_TAG_NO As String = app_name_simple & "_桩_立面_桩编号"
+    Private ReadOnly CABLE_NAME As String = app_name_simple & "_桩_锚索"
 
     ' 整图平移偏移（由用户点选的绘图区域左下角换算）
     Private m_ox As Double = 0.0
@@ -35,11 +37,10 @@ Public Class Class_piledraw
     Private m_textStyleId As ObjectId = ObjectId.Null
     Private m_db As Database = Nothing
 
-    Private ReadOnly TEXT_STYLE As String = app_name_simple & "_宋体"
-    Private ReadOnly ELEV_NAME As String = app_name_simple & "_抗滑桩_立面高程"
+    Private ReadOnly ELEV_NAME As String = app_name_simple & "_桩_立面高程"
 
     ''' <summary>
-    ''' 命令：expdraw  由数据文件绘制抗滑桩纵断面图
+    ''' 命令：expdraw  由数据文件绘制桩纵断面图
     ''' 读取坐标文件(dt_pm)与纵断面文件(dt_zdm)，先汇总数据算边界，由用户点选绘图区域左下角，
     ''' 再画地形线、嵌固线、各桩、冠梁、高程符号、桩编号与桩长标注。
     ''' </summary>
@@ -51,35 +52,37 @@ Public Class Class_piledraw
         Dim ed As Editor = doc.Editor
         m_db = db
 
-        ed.WriteMessage(vbLf & app_name & "绘制抗滑桩纵断面图 expdraw")
+        ed.WriteMessage(vbLf & app_name & "绘制桩纵断面图 expdraw")
 
         Try
             ' 1. 选择坐标文件与纵断面文件
             Dim ofdPm As New System.Windows.Forms.OpenFileDialog()
             ofdPm.Filter = "Excel 文件 (*.xlsx)|*.xlsx"
-            ofdPm.Title = "选择抗滑桩坐标文件（命令2导出）"
+            ofdPm.Title = prefix_name & "第1步：选择桩平面数据文件"
             If ofdPm.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
             Dim pmPath As String = ofdPm.FileName
 
             Dim ofdZdm As New System.Windows.Forms.OpenFileDialog()
             ofdZdm.Filter = "Excel 文件 (*.xlsx)|*.xlsx"
-            ofdZdm.Title = "选择纵断面数据文件（命令3导出）"
+            ofdZdm.Title = prefix_name & "第2步：选择桩纵断面数据文件"
             If ofdZdm.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
             Dim zdmPath As String = ofdZdm.FileName
 
             Dim ds_pm As System.Data.DataSet = Read_Xlsx_To_DataSet(pmPath)
             Dim dt_pile As System.Data.DataTable = GetSheet(ds_pm, SHEET_PILE_DESIGN)
+            Dim dtGLtop As System.Data.DataTable = GetSheet(ds_pm, "冠梁顶")
+            Dim dtGLbot As System.Data.DataTable = GetSheet(ds_pm, "冠梁底")
             Dim ds_zdm As System.Data.DataSet = Read_Xlsx_To_DataSet(zdmPath)
             Dim dt_terrain As System.Data.DataTable = GetSheet(ds_zdm, "地面线")
             Dim dt_bed As System.Data.DataTable = GetSheet(ds_zdm, "设计嵌岩线")
             Dim dt_top As System.Data.DataTable = GetSheet(ds_zdm, "设计纵顶线")
 
             If dt_pile Is Nothing OrElse dt_pile.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "设计数据文件为空，命令退出。")
+                ed.WriteMessage(vbLf & "桩平面数据文件的设计数据为空，命令退出。")
                 Return
             End If
             If (dt_terrain Is Nothing OrElse dt_bed Is Nothing) Then
-                ed.WriteMessage(vbLf & "纵断面文件缺少 地面线 或 设计嵌岩线 工作表，命令退出。")
+                ed.WriteMessage(vbLf & "桩纵断面数据文件缺少 地面线 或 设计嵌岩线 工作表，命令退出。")
                 Return
             End If
 
@@ -103,20 +106,28 @@ Public Class Class_piledraw
                 If chain Is Nothing OrElse yTop Is Nothing OrElse yBot Is Nothing Then Continue For
 
                 Dim pileNo As String = Cell(r, "桩编号")
+                Dim typeText As String = Cell(r, "桩类型")
+                Dim isSquare As Boolean = Not typeText.Contains("圆桩")
                 Dim rowBeamH As Decimal? = ToDec(Cell(r, "冠梁高度"))
                 Dim rowCapTop As Decimal? = ToDec(Cell(r, "冠梁顶高程"))
                 Dim designLen As Decimal? = ToDec(Cell(r, "设计长度"))
                 Dim rowWidth As Decimal? = ToDec(Cell(r, "桩宽"))
+                Dim rowHgt As Decimal? = ToDec(Cell(r, "桩高"))
+                Dim rowDia As Decimal? = ToDec(Cell(r, "桩直径"))
                 Dim rowMd As Decimal? = ToDec(Cell(r, "MD"))
                 Dim anchorNum As Decimal? = ToDec(Cell(r, "anchor_num"))
                 Dim topY As Decimal? = ToDec(Cell(r, "top_anchor_y"))
+                Dim slabBot As Decimal? = ToDec(Cell(r, "挡土板底高程"))
+                Dim hasSlab As Boolean = Cell(r, "有无挡土板").Trim().Equals("Y", StringComparison.OrdinalIgnoreCase)
                 If rowBeamH.HasValue Then beamH = rowBeamH.Value
                 If rowCapTop.HasValue Then beamTop = rowCapTop.Value
 
-                piles.Add(New PileDraw(chain.Value, rowWidth.GetValueOrDefault(1.0D), yTop.Value, yBot.Value,
+                piles.Add(New PileDraw(chain.Value, rowWidth.GetValueOrDefault(1.0D), rowHgt.GetValueOrDefault(0D),
+                                       rowDia.GetValueOrDefault(0D), isSquare, yTop.Value, yBot.Value,
                                        rowCapTop.GetValueOrDefault(), beamH, designLen, pileNo,
                                        anchorNum.GetValueOrDefault(0D), topY.GetValueOrDefault(0D),
-                                       rowMd.GetValueOrDefault(AnchorHelper.ANCHOR_MD)))
+                                       rowMd.GetValueOrDefault(PileAnchorHelper.ANCHOR_MD),
+                                       hasSlab, slabBot.GetValueOrDefault(0D)))
             Next
 
             ' 计算数据边界
@@ -138,44 +149,30 @@ Public Class Class_piledraw
                 Return
             End If
 
-            ' 3. 用户点选绘图区域左下角；整图边界左下角对齐到该点
-            Dim pp As PromptPointResult = ed.GetPoint(vbLf & "请选择绘图区域的左下角: ")
-            If pp.Status <> PromptStatus.OK Then Return
-            m_ox = pp.Value.X - minX
-            m_oy = pp.Value.Y - minY
+            ' 3. 用户点选绘图区域左下角；回车默认按原始坐标绘制，不平移
+            If Not PromptHelper.GetLowerLeft(ed, "请选择绘图区域的左下角 <回车按原坐标绘制>: ", minX, minY, m_ox, m_oy) Then Return
 
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 Dim btr As BlockTableRecord = tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite)
 
                 Dim idTerrain As ObjectId = EnsureLayer(db, tr, LAYER_TERRAIN, 4)
                 Dim idBed As ObjectId = EnsureLayer(db, tr, LAYER_BED, 4)
-                Dim idTop As ObjectId = EnsureLayer(db, tr, LAYER_TOP, 1)
+                Dim idTop As ObjectId = EnsureLayer(db, tr, LAYER_TOP, 4)
                 Dim idPile As ObjectId = EnsureLayer(db, tr, LAYER_PILE, 6)
+                Dim idSlab As ObjectId = EnsureLayer(db, tr, LAYER_SLAB, 6)
                 Dim idBeam As ObjectId = EnsureLayer(db, tr, LAYER_BEAM, 6)
-                Dim idTag As ObjectId = EnsureLayer(db, tr, LAYER_TAG, 3)
-                m_textStyleId = EnsureTextStyle(db, tr)
+                Dim idDimV As ObjectId = EnsureLayer(db, tr, LAYER_DIM_V, 3)
+                Dim idTagNo As ObjectId = EnsureLayer(db, tr, LAYER_TAG_NO, 6)
+                m_textStyleId = TextHelper.EnsureStyle(db, tr)
 
                 ' 4. 地形线（yt）、嵌固线（yb）与设计纵顶线
                 AddProfileLine(btr, tr, idTerrain, terrainPts, LINE_WIDTH)
                 AddProfileLine(btr, tr, idBed, bedPts, LINE_WIDTH)
                 AddProfileLine(btr, tr, idTop, topPts, LINE_WIDTH)
 
-                ' 5. 冠梁先画：生成冠梁顶/底线数据表
-                Dim dtGLtop As New System.Data.DataTable("冠梁顶")
-                dtGLtop.Columns.Add("x", GetType(Decimal))
-                dtGLtop.Columns.Add("y", GetType(Decimal))
-                Dim dtGLbot As New System.Data.DataTable("冠梁底")
-                dtGLbot.Columns.Add("x", GetType(Decimal))
-                dtGLbot.Columns.Add("y", GetType(Decimal))
-                If piles.Count > 0 AndAlso beamH > 0 Then
-                    piles.Sort(Function(a, b) a.Chain.CompareTo(b.Chain))
-                    Dim beamPiles As New List(Of PileDraw)()
-                    For Each p As PileDraw In piles
-                        If p.CapTop <> 0 Then beamPiles.Add(p)
-                    Next
-                    If beamPiles.Count > 0 Then
-                        DrawBeam(btr, tr, idBeam, beamPiles, beamH, dtGLtop, dtGLbot)
-                    End If
+                ' 5. 冠梁先画：顶点取自设计计算已保存的冠梁顶/底表
+                If beamH > 0 AndAlso dtGLbot IsNot Nothing AndAlso dtGLbot.Rows.Count > 0 Then
+                    DrawBeamTable(btr, tr, idBeam, dtGLtop, dtGLbot)
                 End If
 
                 ' 6. 逐桩绘制：有冠梁时左右边线顶端从冠梁底线表插值；无冠梁(beamH=0)直接取桩顶高程
@@ -187,8 +184,8 @@ Public Class Class_piledraw
                     Dim xR As Decimal = p.Chain + p.Width / 2D
                     Dim yLtop As Double, yRtop As Double
                     If beamH > 0 Then
-                        Dim lTop As Decimal? = InterpZd(dtGLbot, xL)
-                        Dim rTop As Decimal? = InterpZd(dtGLbot, xR)
+                        Dim lTop As Decimal? = InterpHelper.Interp(dtGLbot, xL)
+                        Dim rTop As Decimal? = InterpHelper.Interp(dtGLbot, xR)
                         yLtop = CDbl(If(lTop.HasValue, lTop.Value, p.YTop))
                         yRtop = CDbl(If(rTop.HasValue, rTop.Value, p.YTop))
                     Else
@@ -206,29 +203,44 @@ Public Class Class_piledraw
                     Else
                         topElevVal = p.YTop
                     End If
-                    ElevBlockHelper.InsertElevBlock(btr, tr, db, ELEV_NAME,
+                    ElevBlockHelper.InsertElevBlockTop(btr, tr, db, ELEV_NAME,
                         p.Chain + CDec(m_ox), topElevVal + CDec(m_oy), Fmt2(topElevVal))
 
-                    ' 桩底高程符号
-                    ElevBlockHelper.InsertElevBlock(btr, tr, db, ELEV_NAME,
+                    ' 桩底高程符号（颠倒三角，文字在横边之下）
+                    ElevBlockHelper.InsertElevBlockBottom(btr, tr, db, ELEV_NAME,
                         p.Chain + CDec(m_ox), p.YBot + CDec(m_oy), Fmt2(p.YBot))
 
-                    ' 桩编号文字：桩底高程以下偏移一定距离，顶部对齐、水平居中
-                    AddCenteredText(btr, tr, idTag, x, bot - PILE_TAG_OFF, p.No, TextVerticalMode.TextTop)
+                    ' 桩编号截面块：桩底以下偏移一定距离插入桩块（不旋转），同时显示截面形状与编号
+                    AddPileTagBlock(btr, tr, db, idTagNo, p, x, bot)
 
                     ' 桩长竖向标注（设计长度）
                     If p.DesignLen.HasValue Then
-                        AddVerticalDim(btr, tr, idTag, x + halfW, bot, CDbl(p.YTop), Fmt2(p.DesignLen.Value))
+                        DimHelper.AddVerticalDim(btr, tr, idDimV, m_textStyleId, x + halfW, bot, CDbl(p.YTop),
+                            DIM_OFF, Fmt2(p.DesignLen.Value), DIM_TEXT_H, TextHelper.WidthFactor, m_ox, m_oy)
                     End If
 
-                    ' 锚杆块：首锚标高取 top_anchor_y，其后按本行 MD 向下，共 anchor_num 根
+                    ' 锚索块：首锚标高取 top_anchor_y，其后按本行 MD 向下，共 anchor_num 根
                     If p.AnchorNum > 0 Then
                         Dim ay As Decimal = p.TopAnchorY
                         For ai As Integer = 1 To CInt(p.AnchorNum)
-                            AnchorHelper.InsertAnchorBlock(btr, tr, db, ANCHOR_NAME,
+                            PileAnchorHelper.InsertCableBlock(btr, tr, db, CABLE_NAME,
                                 p.Chain + CDec(m_ox), ay + CDec(m_oy))
                             ay -= p.Md
                         Next
+                    End If
+                Next
+
+                ' 7. 桩间挡土板：相邻桩间画板底线；无冠梁时再加板顶线
+                For i As Integer = 0 To piles.Count - 2
+                    Dim p1 As PileDraw = piles(i), p2 As PileDraw = piles(i + 1)
+                    If Not p1.HasSlab Then Continue For
+                    Dim half1 As Decimal = If(p1.IsSquare, p1.Width, p1.Dia) / 2D
+                    Dim half2 As Decimal = If(p2.IsSquare, p2.Width, p2.Dia) / 2D
+                    Dim xR As Decimal = p1.Chain + half1
+                    Dim xL As Decimal = p2.Chain - half2
+                    AddSeg(btr, tr, idSlab, CDbl(xR), CDbl(p1.SlabBot), CDbl(xL), CDbl(p1.SlabBot), LINE_WIDTH)
+                    If beamH <= 0 Then
+                        AddSeg(btr, tr, idSlab, CDbl(xR), CDbl(p1.YTop), CDbl(xL), CDbl(p2.YTop), LINE_WIDTH)
                     End If
                 Next
 
@@ -242,49 +254,9 @@ Public Class Class_piledraw
 
     ' ====================== 绘图辅助 ======================
 
-    ''' <summary>确保宋体文字样式存在并返回其 ObjectId（字高/宽因子在实体上设置）。</summary>
-    Private Function EnsureTextStyle(db As Database, tr As Transaction) As ObjectId
-        Try
-            Dim tt As TextStyleTable = CType(tr.GetObject(db.TextStyleTableId, OpenMode.ForRead), TextStyleTable)
-            If tt.Has(TEXT_STYLE) Then Return tt(TEXT_STYLE)
-            tt.UpgradeOpen()
-
-            ' 以当前默认样式的字体参数为底，仅把主字体替换为宋体，避免全新描述符字符集/字体族不匹配
-            Dim cs As Integer = 134, pf As Integer = 0, fBold As Boolean = False, fItalic As Boolean = False
-            Try
-                Dim defRec As TextStyleTableRecord = CType(tr.GetObject(db.TextStyle, OpenMode.ForRead), TextStyleTableRecord)
-                Dim dfd = defRec.Font
-                cs = dfd.CharacterSet
-                pf = dfd.PitchAndFamily
-                fBold = dfd.Bold
-                fItalic = dfd.Italic
-            Catch
-            End Try
-
-            Dim rec As New TextStyleTableRecord()
-            rec.Name = TEXT_STYLE
-            rec.BigFontFileName = ""
-            rec.Font = New ZwSoft.ZwCAD.GraphicsInterface.FontDescriptor("宋体", fBold, fItalic, cs, pf)
-            tt.Add(rec)
-            tr.AddNewlyCreatedDBObject(rec, True)
-            Return tt(TEXT_STYLE)
-        Catch
-            ' 样式创建失败时回退到当前默认文字样式，避免文字整体不显示
-            Return db.TextStyle
-        End Try
-    End Function
-
     ''' <summary>确保图层存在并按 ACI 颜色设置，返回图层 ObjectId。</summary>
     Private Function EnsureLayer(db As Database, tr As Transaction, layerName As String, aciIndex As Integer) As ObjectId
-        Dim lt As LayerTable = tr.GetObject(db.LayerTableId, OpenMode.ForRead)
-        If lt.Has(layerName) Then Return lt(layerName)
-        lt.UpgradeOpen()
-        Dim rec As New LayerTableRecord()
-        rec.Name = layerName
-        rec.Color = ZwSoft.ZwCAD.Colors.Color.FromColorIndex(ZwSoft.ZwCAD.Colors.ColorMethod.ByAci, CShort(aciIndex))
-        lt.Add(rec)
-        tr.AddNewlyCreatedDBObject(rec, True)
-        Return lt(layerName)
+        Return TextHelper.EnsureLayer(db, tr, layerName, aciIndex)
     End Function
 
     ''' <summary>按工作表名取表（忽略大小写/首尾空格），找不到返回 Nothing。</summary>
@@ -352,92 +324,55 @@ Public Class Class_piledraw
         tr.AddNewlyCreatedDBObject(pl, True)
     End Sub
 
-    ''' <summary>在指定点绘制水平居中的单行文字，垂直对齐方式由 vMode 指定。</summary>
-    Private Sub AddCenteredText(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
-                                x As Double, y As Double, text As String,
-                                Optional vMode As TextVerticalMode = TextVerticalMode.TextVerticalMid)
-        If String.IsNullOrWhiteSpace(text) Then Return
-        Dim txt As New DBText()
-        Dim ins As New Point3d(x + m_ox, y + m_oy, 0)
-        txt.Position = ins
-        txt.TextString = text
-        txt.Height = DRAW_TEXT_H
-        txt.WidthFactor = DRAW_TEXT_WF
-        txt.HorizontalMode = TextHorizontalMode.TextCenter
-        txt.VerticalMode = vMode
-        txt.AlignmentPoint = ins
-        txt.TextStyleId = m_textStyleId
-        txt.LayerId = layerId
-        btr.AppendEntity(txt)
-        tr.AddNewlyCreatedDBObject(txt, True)
-        If m_db IsNot Nothing Then txt.AdjustAlignment(m_db)
+    ''' <summary>
+    ''' 桩底编号截面块：复用平面桩块定义（方桩矩形 / 圆桩圆），不旋转插入到桩底下方偏移处，
+    ''' 同时显示截面形状与编号；截面尺寸取自设计表。
+    ''' </summary>
+    Private Sub AddPileTagBlock(btr As BlockTableRecord, tr As Transaction, db As Database,
+                                layerId As ObjectId, p As PileDraw, x As Double, bot As Double)
+        If String.IsNullOrWhiteSpace(p.No) Then Return
+
+        Dim hgt As Double = CDbl(p.Hgt)
+        Dim wid As Double = CDbl(p.Width)
+        Dim dia As Double = CDbl(p.Dia)
+        Dim blockName As String = PileBlockHelper.BuildBlockName(p.IsSquare, hgt, wid, dia)
+
+        Dim blkId As ObjectId, attDefId As ObjectId
+        PileBlockHelper.EnsureBlock(db, tr, blockName, p.IsSquare, hgt, wid, dia, PILE_WIDTH, TAG_TEXT_H, layerId, blkId, attDefId)
+
+        Dim mkH As Double = If(p.IsSquare, hgt, dia)
+        Dim insPt As New Point3d(x + m_ox, bot - PILE_TAG_OFF - mkH / 2.0 + m_oy, 0)
+        PileBlockHelper.InsertPile(btr, tr, blkId, attDefId, insPt, 0.0, p.No, layerId, Nothing)
     End Sub
 
-    ''' <summary>绘制冠梁：顶/底线多段线，顶点写入冠梁顶/底数据表，两端封口为同宽多段线。</summary>
-    Private Sub DrawBeam(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
-                          beamPiles As List(Of PileDraw), beamH As Decimal,
-                          dtGLtop As System.Data.DataTable, dtGLbot As System.Data.DataTable)
-        Dim first As PileDraw = beamPiles(0)
-        Dim last As PileDraw = beamPiles(beamPiles.Count - 1)
-        Dim xStart As Decimal = first.Chain - first.Width / 2D - CDec(BEAM_EXTEND)
-        Dim xEnd As Decimal = last.Chain + last.Width / 2D + CDec(BEAM_EXTEND)
-
-        Dim pts As New List(Of BeamPt)()
-        pts.Add(New BeamPt(xStart, first.CapTop, first.CapTop - beamH))
-        For Each p As PileDraw In beamPiles
-            pts.Add(New BeamPt(p.Chain, p.CapTop, p.CapTop - beamH))
-        Next
-        pts.Add(New BeamPt(xEnd, last.CapTop, last.CapTop - beamH))
-
+    ''' <summary>按设计计算已保存的冠梁顶/底表绘制冠梁：顶/底折线 + 两端封口。</summary>
+    Private Sub DrawBeamTable(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
+                              dtGLtop As System.Data.DataTable, dtGLbot As System.Data.DataTable)
+        Dim n As Integer = dtGLbot.Rows.Count
+        If n = 0 Then Return
         Dim topPl As New Polyline()
         Dim botPl As New Polyline()
-        For i As Integer = 0 To pts.Count - 1
-            topPl.AddVertexAt(i, New Point2d(CDbl(pts(i).X) + m_ox, CDbl(pts(i).TopY) + m_oy), 0, 0, 0)
-            botPl.AddVertexAt(i, New Point2d(CDbl(pts(i).X) + m_ox, CDbl(pts(i).BotY) + m_oy), 0, 0, 0)
-
-            Dim rt As System.Data.DataRow = dtGLtop.NewRow()
-            rt("x") = Math.Round(pts(i).X, 4)
-            rt("y") = Math.Round(pts(i).TopY, 4)
-            dtGLtop.Rows.Add(rt)
-
-            Dim rb As System.Data.DataRow = dtGLbot.NewRow()
-            rb("x") = Math.Round(pts(i).X, 4)
-            rb("y") = Math.Round(pts(i).BotY, 4)
-            dtGLbot.Rows.Add(rb)
+        For i As Integer = 0 To n - 1
+            Dim rb As DataRow = dtGLbot.Rows(i)
+            Dim xB As Decimal = CDec(rb("x")), yB As Decimal = CDec(rb("y"))
+            botPl.AddVertexAt(i, New Point2d(CDbl(xB) + m_ox, CDbl(yB) + m_oy), 0, 0, 0)
+            Dim yT As Decimal = yB
+            If dtGLtop IsNot Nothing AndAlso i < dtGLtop.Rows.Count Then
+                yT = CDec(dtGLtop.Rows(i)("y"))
+            End If
+            topPl.AddVertexAt(i, New Point2d(CDbl(xB) + m_ox, CDbl(yT) + m_oy), 0, 0, 0)
         Next
         topPl.ConstantWidth = PILE_WIDTH : topPl.LayerId = layerId
         botPl.ConstantWidth = PILE_WIDTH : botPl.LayerId = layerId
         btr.AppendEntity(topPl) : tr.AddNewlyCreatedDBObject(topPl, True)
         btr.AppendEntity(botPl) : tr.AddNewlyCreatedDBObject(botPl, True)
 
-        AddSeg(btr, tr, layerId, CDbl(xStart), CDbl(pts(0).BotY), CDbl(xStart), CDbl(pts(0).TopY), PILE_WIDTH)
-        AddSeg(btr, tr, layerId, CDbl(xEnd), CDbl(pts(pts.Count - 1).BotY), CDbl(xEnd), CDbl(pts(pts.Count - 1).TopY), PILE_WIDTH)
-    End Sub
-
-    ''' <summary>
-    ''' 桩长竖向标注：CAD 原生 RotatedDimension（竖向），文字样式同高程文字。
-    ''' xEdge 为桩侧面 X；bot/top 为桩底/桩顶高程；text 为设计长度（覆盖测量值）。
-    ''' </summary>
-    Private Sub AddVerticalDim(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
-                                xEdge As Double, bot As Double, top As Double, text As String)
-        Const DIM_OFF As Double = 1.2   ' 尺寸线距桩侧面
-        Dim xDim As Double = xEdge + DIM_OFF
-
-        Dim p1 As New Point3d(xEdge + m_ox, bot + m_oy, 0)
-        Dim p2 As New Point3d(xEdge + m_ox, top + m_oy, 0)
-        Dim pDim As New Point3d(xDim + m_ox, (bot + top) / 2.0 + m_oy, 0)
-
-        Dim dimEnt As New RotatedDimension(Math.PI / 2.0, p1, p2, pDim, text, ObjectId.Null)
-        dimEnt.LayerId = layerId
-        dimEnt.TextStyleId = m_textStyleId
-        dimEnt.Dimtxt = DRAW_TEXT_H
-        dimEnt.Dimtfac = DRAW_TEXT_WF
-        dimEnt.Dimdec = 2
-        dimEnt.Dimasz = 0.2
-        dimEnt.Dimexe = 0.1
-        dimEnt.Dimexo = 0.0
-        btr.AppendEntity(dimEnt)
-        tr.AddNewlyCreatedDBObject(dimEnt, True)
+        Dim firstB As DataRow = dtGLbot.Rows(0)
+        Dim lastB As DataRow = dtGLbot.Rows(n - 1)
+        Dim firstT As DataRow = If(dtGLtop IsNot Nothing AndAlso dtGLtop.Rows.Count > 0, dtGLtop.Rows(0), firstB)
+        Dim lastT As DataRow = If(dtGLtop IsNot Nothing AndAlso dtGLtop.Rows.Count > 0, dtGLtop.Rows(n - 1), lastB)
+        AddSeg(btr, tr, layerId, CDbl(firstB("x")), CDbl(firstB("y")), CDbl(firstB("x")), CDbl(firstT("y")), PILE_WIDTH)
+        AddSeg(btr, tr, layerId, CDbl(lastB("x")), CDbl(lastB("y")), CDbl(lastB("x")), CDbl(lastT("y")), PILE_WIDTH)
     End Sub
 
     ''' <summary>数值格式：最多 2 位小数，去尾零（13 → "13"，13.5 → "13.5"，13.25 → "13.25"）。</summary>
@@ -479,53 +414,12 @@ Public Class Class_piledraw
         Return Nothing
     End Function
 
-    ''' <summary>按 X 在纵线表(x/y)线性插值；越界取端点，无数据返回 Nothing。</summary>
-    Private Shared Function InterpZd(dt As System.Data.DataTable, chain As Decimal?) As Decimal?
-        If chain Is Nothing OrElse dt Is Nothing Then Return Nothing
-        Dim pts As New List(Of PointD)()
-        For Each r As DataRow In dt.Rows
-            Dim s As Decimal? = ToDec(Cell(r, "x"))
-            Dim v As Decimal? = ToDec(Cell(r, "y"))
-            If s.HasValue AndAlso v.HasValue Then pts.Add(New PointD(s.Value, v.Value))
-        Next
-        If pts.Count = 0 Then Return Nothing
-        pts.Sort(Function(a, b) a.S.CompareTo(b.S))
-        Dim c As Decimal = chain.Value
-        If c <= pts(0).S Then Return pts(0).V
-        If c >= pts(pts.Count - 1).S Then Return pts(pts.Count - 1).V
-        For i As Integer = 0 To pts.Count - 2
-            If c >= pts(i).S AndAlso c <= pts(i + 1).S Then
-                If Math.Abs(pts(i + 1).S - pts(i).S) < 1E-9D Then Return pts(i).V
-                Dim t As Decimal = (c - pts(i).S) / (pts(i + 1).S - pts(i).S)
-                Return pts(i).V + t * (pts(i + 1).V - pts(i).V)
-            End If
-        Next
-        Return Nothing
-    End Function
-
-    Private Structure PointD
-        Public S As Decimal
-        Public V As Decimal
-        Public Sub New(s As Decimal, v As Decimal)
-            Me.S = s
-            Me.V = v
-        End Sub
-    End Structure
-
-    Private Class BeamPt
-        Public X As Decimal
-        Public TopY As Decimal
-        Public BotY As Decimal
-        Public Sub New(x As Decimal, topY As Decimal, botY As Decimal)
-            Me.X = x
-            Me.TopY = topY
-            Me.BotY = botY
-        End Sub
-    End Class
-
     Private Class PileDraw
         Public Chain As Decimal
         Public Width As Decimal
+        Public Hgt As Decimal
+        Public Dia As Decimal
+        Public IsSquare As Boolean
         Public YTop As Decimal
         Public YBot As Decimal
         Public CapTop As Decimal
@@ -535,11 +429,17 @@ Public Class Class_piledraw
         Public AnchorNum As Decimal
         Public TopAnchorY As Decimal
         Public Md As Decimal
-        Public Sub New(chain As Decimal, width As Decimal, yTop As Decimal, yBot As Decimal,
-                       capTop As Decimal, beamH As Decimal, designLen As Decimal?, no As String,
-                       anchorNum As Decimal, topY As Decimal, md As Decimal)
+        Public HasSlab As Boolean
+        Public SlabBot As Decimal
+        Public Sub New(chain As Decimal, width As Decimal, hgt As Decimal, dia As Decimal, isSquare As Boolean,
+                       yTop As Decimal, yBot As Decimal, capTop As Decimal, beamH As Decimal,
+                       designLen As Decimal?, no As String, anchorNum As Decimal, topY As Decimal, md As Decimal,
+                       hasSlab As Boolean, slabBot As Decimal)
             Me.Chain = chain
             Me.Width = width
+            Me.Hgt = hgt
+            Me.Dia = dia
+            Me.IsSquare = isSquare
             Me.YTop = yTop
             Me.YBot = yBot
             Me.CapTop = capTop
@@ -549,6 +449,8 @@ Public Class Class_piledraw
             Me.AnchorNum = anchorNum
             Me.TopAnchorY = topY
             Me.Md = md
+            Me.HasSlab = hasSlab
+            Me.SlabBot = slabBot
         End Sub
     End Class
 

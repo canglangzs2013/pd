@@ -119,7 +119,7 @@
   </resheader>
   <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
   <data name="ico_group" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\Resources\Colebemis-Feather-Arrow-right.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+    <value>..\Resources\ico_group.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="mgexp" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\mgexp.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
@@ -139,6 +139,9 @@
   <data name="expz" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\expz.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="impz" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\impz.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
   <data name="expyd" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\expyd.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
@@ -151,6 +154,24 @@
   <data name="getdq" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\getdq.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="rwjs" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\rwjs.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="rwcfg" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\rwcfg.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="rwdraw" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\rwdraw.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="rwpm" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\rwpm.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="rwst" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\rwst.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="rwlay" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\rwlay.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
   <data name="renum" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\renum.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
@@ -159,5 +180,29 @@
   </data>
   <data name="exptitle" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\exptitle.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="anchordraw" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\anchordraw.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="anchoredit" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\anchoredit.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="anchorsingle" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\anchorsingle.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="anchorbrush" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\anchorbrush.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="xltb" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\xltb.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="rwtb" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\rwtb.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="mgjs" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\mgjs.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="graymap" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\graymap.16.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
 </root>

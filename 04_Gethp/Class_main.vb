@@ -64,7 +64,7 @@ Public Class Class_main
             Dim ed As Editor = doc.Editor
             Dim db As Database = doc.Database
 
-            Dim pile_x As New List(Of Double)() '记录抗滑桩的X坐标
+            Dim pile_x As New List(Of Double)() '记录桩的X坐标
             'Public doc As AcadDocument
 
             Dim version_name As String = "『SITUO 传递系数法』"
@@ -100,7 +100,7 @@ Public Class Class_main
             datatable_landslide_AB_point.Columns.Add("yw", System.Type.GetType("System.Double"))
 
 
-            ed.WriteMessage(version_name & "第1步（1/4）：请选择滑坡水位线! (按工况顺序依次选择多个工况水位线，无水位线请按ESC或回车取消)" & Environment.NewLine)
+            ed.WriteMessage(prefix_name & version_name & "第1步（1/4）：请选择滑坡水位线! (按工况顺序依次选择多个工况水位线，无水位线请按ESC或回车取消)" & Environment.NewLine)
 
             '' 创建 TypedValue 数组，定义过滤条件
             Dim acTypValAr_water(4) As TypedValue
@@ -130,7 +130,7 @@ Public Class Class_main
                 flag_water = False '有意义，不要删’其他的不选也就不选了
             End If
 
-            ed.WriteMessage(Environment.NewLine & version_name & "第2步（2/4）：请选择需要补充的点!（如滑坡前缘点、后缘点，需提前绘制并更改点样式以方便选择。无需要补充的点请按ESC或回车取消。）" & Environment.NewLine)
+            ed.WriteMessage(Environment.NewLine & prefix_name & version_name & "第2步（2/4）：请选择需要补充的点!（如滑坡前缘点、后缘点，需提前绘制并更改点样式以方便选择。无需要补充的点请按ESC或回车取消。）" & Environment.NewLine)
 
             '' 创建 TypedValue 数组，定义过滤条件
             Dim acTypValAr_landslide_point(0) As TypedValue
@@ -169,7 +169,7 @@ Public Class Class_main
                 End If
             End If
 
-            ed.WriteMessage(Environment.NewLine & version_name & "第3步（3/4）：请选择抗滑桩所在的滑坡条块剖分线!(顺序随意，无抗滑桩请按ESC或回车取消。)" & Environment.NewLine)
+            ed.WriteMessage(Environment.NewLine & prefix_name & version_name & "第3步（3/4）：请选择桩所在的滑坡条块剖分线!(顺序随意，无桩请按ESC或回车取消。)" & Environment.NewLine)
 
             '' 创建 TypedValue 数组，定义过滤条件
             Dim acTypValAr_pile(4) As TypedValue
@@ -183,8 +183,8 @@ Public Class Class_main
             Dim psr_pile As PromptSelectionResult = ed.GetSelection(acSelFtr_pile)
 
             If psr_pile.Status = PromptStatus.Cancel Then
-                'Application.ShowAlertDialog(version_name & "###未选择抗滑桩所在的滑坡条块剖分线！不影响运行###" & Environment.NewLine)
-                ed.WriteMessage(version_name & "###未选择抗滑桩所在的滑坡条块剖分线！不影响运行###" & Environment.NewLine)
+                'Application.ShowAlertDialog(version_name & "###未选择桩所在的滑坡条块剖分线！不影响运行###" & Environment.NewLine)
+                ed.WriteMessage(version_name & "###未选择桩所在的滑坡条块剖分线！不影响运行###" & Environment.NewLine)
             ElseIf psr_landslide_point.Status = PromptStatus.OK Then
 
                 'ss_pile = psr_pile.Value
@@ -269,12 +269,12 @@ Public Class Class_main
                     Next
 
                 Else
-                    ed.WriteMessage(version_name & "###未选择抗滑桩所在的滑坡条块剖分线！不影响运行###" & Environment.NewLine)
+                    ed.WriteMessage(version_name & "###未选择桩所在的滑坡条块剖分线！不影响运行###" & Environment.NewLine)
                 End If
             End If
 
 
-            ed.WriteMessage(Environment.NewLine & version_name & "第4步（4/4）：请选择滑坡条块剖分线!(选择所有条块剖分线，顺序随意)" & Environment.NewLine)
+            ed.WriteMessage(Environment.NewLine & prefix_name & version_name & "第4步（4/4）：请选择滑坡条块剖分线!(选择所有条块剖分线，顺序随意)" & Environment.NewLine)
 
             '' 创建 TypedValue 数组，定义过滤条件
             Dim acTypValAr_split_line(4) As TypedValue

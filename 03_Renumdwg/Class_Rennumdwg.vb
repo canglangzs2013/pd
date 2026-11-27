@@ -800,7 +800,7 @@ Namespace BatchRenumber
         Private Shared Function PickFolder(ByVal ed As Editor, ByVal title As String) As String
             Try
                 Using dlg As New OpenFileDialog()
-                    dlg.Title = title
+                    dlg.Title = prefix_name & title
                     dlg.FileName = "选择此文件夹"
                     dlg.Filter = "文件夹|*.none"
                     dlg.ValidateNames = False
@@ -820,7 +820,7 @@ Namespace BatchRenumber
                 Return Nothing
             Catch
                 '对话框无法弹出（CAD模态、无桌面会话等），退到命令行手动输入路径
-                Dim res As PromptResult = ed.GetString(vbLf & title & " 请输入完整文件夹路径回车: ")
+                Dim res As PromptResult = ed.GetString(vbLf & prefix_name & title & " 请输入完整文件夹路径回车: ")
                 If res.Status = PromptStatus.OK Then
                     Dim inputPath As String = res.StringResult.Trim().Trim(""""c)
                     If System.IO.Directory.Exists(inputPath) Then
@@ -835,7 +835,7 @@ Namespace BatchRenumber
         Private Shared Function PickOpenFile(ByVal ed As Editor, ByVal title As String, ByVal filter As String) As String
             Try
                 Using ofd As New OpenFileDialog()
-                    ofd.Title = title
+                    ofd.Title = prefix_name & title
                     ofd.Filter = filter
                     ofd.CheckFileExists = True
                     ofd.Multiselect = False
@@ -845,7 +845,7 @@ Namespace BatchRenumber
                     Return Nothing
                 End Using
             Catch
-                Dim res As PromptResult = ed.GetString(vbLf & title & "（对话框无法显示，请输入完整路径并回车）: ")
+                Dim res As PromptResult = ed.GetString(vbLf & prefix_name & title & "（对话框无法显示，请输入完整路径并回车）: ")
                 If res.Status = PromptStatus.OK Then
                     Return res.StringResult.Trim().Trim(""""c)
                 End If

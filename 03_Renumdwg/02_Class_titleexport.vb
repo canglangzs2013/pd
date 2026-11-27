@@ -485,7 +485,7 @@ Public Class Class_titleexport
     Private Shared Function PickFolder(ByVal ed As Editor, ByVal title As String) As String
         Try
             Using dlg As New OpenFileDialog()
-                dlg.Title = title
+                dlg.Title = prefix_name & title
                 dlg.FileName = "选择此文件夹"
                 dlg.Filter = "文件夹|*.none"
                 dlg.ValidateNames = False
@@ -499,7 +499,7 @@ Public Class Class_titleexport
             End Using
             Return Nothing
         Catch
-            Dim res As PromptResult = ed.GetString(vbLf & title & " 请输入完整文件夹路径回车: ")
+            Dim res As PromptResult = ed.GetString(vbLf & prefix_name & title & " 请输入完整文件夹路径回车: ")
             If res.Status = PromptStatus.OK Then
                 Dim inputPath As String = res.StringResult.Trim().Trim(""""c)
                 If Directory.Exists(inputPath) Then Return inputPath

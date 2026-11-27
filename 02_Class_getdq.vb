@@ -1,4 +1,4 @@
-﻿'Imports Autodesk.AutoCAD
+'Imports Autodesk.AutoCAD
 'Imports System.Runtime.InteropServices
 'Imports Autodesk
 
@@ -60,15 +60,8 @@ Public Class Class_getdq
         Dim ed As Editor = doc.Editor
         Dim db As Database = doc.Database
 
-        'Dim pile_x As New List(Of Double)() '记录抗滑桩的X坐标
+        'Dim pile_x As New List(Of Double)() '记录桩的X坐标
         'Public doc As AcadDocument
-
-        Dim version_name As String = "『dq挡墙数据提取插件for CAD2014』"
-        ed.WriteMessage("####################################" & Environment.NewLine)
-        ed.WriteMessage("欢迎使用『dq挡墙数据提取插件for CAD2014』" & Environment.NewLine)
-        ed.WriteMessage("####################################" & Environment.NewLine)
-        'ed.WriteMessage("开发者：杜金龙 1969399672@QQ.com" & Environment.NewLine)
-        'ed.WriteMessage(version_name & Environment.NewLine)
 
 
         'Dim number As Integer = 99999999
@@ -102,11 +95,10 @@ Public Class Class_getdq
 
 
 
-        ed.WriteMessage(Environment.NewLine & version_name & "第1步:请选择挡墙顶部地形线!" & Environment.NewLine)
         ' 1. 设置选择选项
-        Dim options As New PromptEntityOptions(vbLf & "请选择一条多段线: ")
+        Dim options As New PromptEntityOptions(vbLf & prefix_name & "第1步:请选择挡墙顶部纵设计线")
         ' 2. 关键代码：限制只能选择 Polyline 类型的对象
-        options.SetRejectMessage(vbLf & "无效的对象，请选择多段线。")
+        options.SetRejectMessage(vbLf & prefix_name & "无效的对象，请选择多段线。")
         options.AddAllowedClass(GetType(Polyline), False)
 
         ' 3. 执行单选操作
@@ -146,11 +138,10 @@ Public Class Class_getdq
 
 
         '#####底部’
-        ed.WriteMessage(Environment.NewLine & version_name & "第2步:请选择挡墙底部地形线!" & Environment.NewLine)
         ' 1. 设置选择选项
-        Dim options2 As New PromptEntityOptions(vbLf & version_name & "请选择一条多段线: ")
+        Dim options2 As New PromptEntityOptions(vbLf & prefix_name & "第2步:请选择挡墙底部纵地形线")
         ' 2. 关键代码：限制只能选择 Polyline 类型的对象
-        options2.SetRejectMessage(vbLf & version_name & "无效的对象，请选择多段线。")
+        options2.SetRejectMessage(vbLf & prefix_name & "无效的对象，请选择多段线。")
         options2.AddAllowedClass(GetType(Polyline), False)
 
         ' 3. 执行单选操作
@@ -184,21 +175,62 @@ Public Class Class_getdq
         dataset_DQ.Tables.Add(datatable_B)
         arr.Add("挡墙纵地线")
 
+        ' 3. 点选起始位置，校验 X ≥ 两条纵线起始 X
+        Dim pStart As PromptPointResult = ed.GetPoint(vbLf & prefix_name & "请选择挡墙起始位置: ")
+        If pStart.Status <> PromptStatus.OK Then Return
+        Dim xStart As Double = pStart.Value.X
+        If xStart < MinX(datatable_T) - 0.000001 OrElse xStart < MinX(datatable_B) - 0.000001 Then
+            ed.WriteMessage(vbLf & "起始位置 X 小于纵线起始 X，命令退出。")
+            Return
+        End If
+
+        ' 4. 点选终止位置，校验 X ≤ 两条纵线终止 X
+        Dim pEnd As PromptPointResult = ed.GetPoint(vbLf & prefix_name & "请选择挡墙终止位置: ")
+        If pEnd.Status <> PromptStatus.OK Then Return
+        Dim xEnd As Double = pEnd.Value.X
+        If xEnd > MaxX(datatable_T) + 0.000001 OrElse xEnd > MaxX(datatable_B) + 0.000001 Then
+            ed.WriteMessage(vbLf & "终止位置 X 大于纵线终止 X，命令退出。")
+            Return
+        End If
+        If xEnd <= xStart + 0.000001 Then
+            ed.WriteMessage(vbLf & "终止位置必须大于起始位置，命令退出。")
+            Return
+        End If
+
+        ' 5. 起讫位置表（一行，x_start / x_end，Decimal）
+        Dim dtSE As New System.Data.DataTable("起讫位置")
+        dtSE.Columns.Add("x_start", GetType(Decimal))
+        dtSE.Columns.Add("x_end", GetType(Decimal))
+        Dim rowSE As System.Data.DataRow = dtSE.NewRow()
+        rowSE("x_start") = Math.Round(CDec(xStart), 4)
+        rowSE("x_end") = Math.Round(CDec(xEnd), 4)
+        dtSE.Rows.Add(rowSE)
+        dataset_DQ.Tables.Add(dtSE)
+        arr.Add("起讫位置")
+
         'dataset_geometry_data.Tables.Add(dt_temp)
 
 
-        'Dim str_file As String = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(db.Filename), "剖面" & DateTime.Now.ToString("hh:mm:ss") & ".xls")
-        '保存前：状态栏提示输入文件名，默认保存到当前dwg图纸同目录
+        ' 选择保存位置（默认当前图纸目录）
         Dim str_dir As String = System.IO.Path.GetDirectoryName(db.Filename)
         If String.IsNullOrEmpty(str_dir) Then str_dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
-        Set_status_bar_text("请输入文件名（直接回车默认为未命名挡墙）")
-        Dim res_file As PromptResult = ed.GetString(vbLf & "请输入文件名（直接回车默认为未命名挡墙）: ")
-        Set_status_bar_text("")
-        If res_file.Status = PromptStatus.Cancel Then Return
-        Dim str_name As String = If(res_file.Status = PromptStatus.OK, res_file.StringResult.Trim(), "")
-        If str_name = "" Then str_name = "未命名挡墙"
-        If str_name.ToLower.EndsWith(".xlsx") Then str_name = str_name.Substring(0, str_name.Length - 5)
-        Dim str_file As String = System.IO.Path.Combine(str_dir, str_name & ".xlsx")
+        Dim sfd As New System.Windows.Forms.SaveFileDialog()
+        sfd.Filter = "Excel 文件 (*.xlsx)|*.xlsx"
+        sfd.FileName = app_name_simple & "_挡墙纵断面数据"
+        sfd.InitialDirectory = str_dir
+        sfd.Title = prefix_name & "选择挡墙数据保存位置"
+        If sfd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then
+            ed.WriteMessage(vbLf & "已取消导出。")
+            Return
+        End If
+        Dim str_file As String = sfd.FileName
+        If Not str_file.ToLowerInvariant().EndsWith(".xlsx") Then str_file &= ".xlsx"
+
+        ' 保存前：文件被占用则尽早退出
+        If Not IsFileWritable(str_file) Then
+            ed.WriteMessage(vbLf & "文件被占用，请先关闭后重试：" & str_file)
+            Return
+        End If
         'Dim str_file2 As String = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(db.Filename), "挡墙几何图形数据" & DateTime.Now.ToString("yyyyMMddHHmmss") & ".xlsx")
         'HH为24小时，hh为12小时，文件名不能有：冒号yyyyMMdd
         'Application.ShowAlertDialog(dataset_landslide_caldata.Tables.Count)
@@ -212,13 +244,12 @@ Public Class Class_getdq
         'myexcelHelper.ExportToExcelWithStyle(dt_temp, str_file)
         'ExportDataTableToExcel(dt_temp, str_file)
         If Export_dataset_to_excel(dataset_DQ, str_file, arr) = False Then
-            ed.WriteMessage(vbLf & version_name & "文件被占用或无法写入，未保存，程序退出：" & str_file & Environment.NewLine)
+            ed.WriteMessage(vbLf & prefix_name & "文件被占用或无法写入，未保存，程序退出：" & str_file & Environment.NewLine)
             Return
         End If
-        ed.WriteMessage(version_name & "###挡墙地形线数据导出完毕！###" & Environment.NewLine)
-        ed.WriteMessage(version_name & "文件保存位置：" & str_file & Environment.NewLine)
-        'ed.WriteMessage(version_name & "文件保存位置：" & str_file & Environment.NewLine)
-        'ed.WriteMessage(version_name & "文件保存位置：" & str_file2 & Environment.NewLine)
+        ed.WriteMessage(prefix_name & "###挡墙地形线数据导出完毕！### 起讫 X=[" &
+                        rowSE("x_start").ToString() & ", " & rowSE("x_end").ToString() & "]" & Environment.NewLine)
+        ed.WriteMessage(prefix_name & "文件保存位置：" & str_file & Environment.NewLine)
         'Catch ex As system.Exception
         '    LogError(ex) ' 记录错误
         '    Application.ShowAlertDialog($"崩溃: {ex.Message}")
@@ -240,19 +271,25 @@ Public Class Class_getdq
         'Return Nothing
     End Function
 
-    ''' <summary>
-    ''' 在状态栏（ModeMacro 窗格）显示提示文字，传空字符串则清除
-    ''' </summary>
-    Public Sub Set_status_bar_text(ByVal txt As String)
-        Try
-            Dim pane As ZwSoft.ZwCAD.Windows.Pane = Application.StatusBar.GetDefaultPane(ZwSoft.ZwCAD.Windows.DefaultPane.ModeMacro)
-            If pane IsNot Nothing Then
-                pane.Text = txt
-                Application.StatusBar.Update()
-            End If
-        Catch
-        End Try
-    End Sub
+    ''' <summary>取 x 列最小值。</summary>
+    Private Shared Function MinX(dt As System.Data.DataTable) As Double
+        Dim v As Double? = Nothing
+        For Each r As System.Data.DataRow In dt.Rows
+            Dim x As Double = CDbl(r("x"))
+            If Not v.HasValue OrElse x < v.Value Then v = x
+        Next
+        Return If(v.HasValue, v.Value, 0.0)
+    End Function
+
+    ''' <summary>取 x 列最大值。</summary>
+    Private Shared Function MaxX(dt As System.Data.DataTable) As Double
+        Dim v As Double? = Nothing
+        For Each r As System.Data.DataRow In dt.Rows
+            Dim x As Double = CDbl(r("x"))
+            If Not v.HasValue OrElse x > v.Value Then v = x
+        Next
+        Return If(v.HasValue, v.Value, 0.0)
+    End Function
 
     'Public Sub Create_Layer(ByVal acdoc As Document, ByVal acCurDb As Database)
     '    '' 获取当前文档和数据库

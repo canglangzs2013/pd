@@ -11,11 +11,11 @@ Imports ZwSoft.ZwCAD.EditorInput
 
 Public Class Class_pileexport
 
-    Private Const SHEET_PILE_PM As String = "抗滑桩坐标"
-    Private Const SHEET_PILE_CENTER As String = "抗滑桩中心线"
+    Private Const SHEET_PILE_PM As String = "桩坐标"
+    Private Const SHEET_PILE_CENTER As String = "桩中心线"
 
     ''' <summary>
-    ''' 命令：expz  导出抗滑桩坐标（xlsx：抗滑桩坐标 + 抗滑桩中心线）
+    ''' 命令：expz  导出桩坐标（xlsx：桩坐标 + 桩中心线）
     ''' </summary>
     <CommandMethod("expz")>
     Public Sub ExportPileCoords()
@@ -24,12 +24,12 @@ Public Class Class_pileexport
         Dim db As Database = doc.Database
         Dim ed As Editor = doc.Editor
 
-        ed.WriteMessage(vbLf & app_name & "导出抗滑桩坐标 expz")
+        ed.WriteMessage(vbLf & app_name & "导出桩坐标 expz")
 
         Try
-            ' 0. 选择抗滑桩平面布置多段线（用于计算沿程里程桩号）
+            ' 0. 选择桩平面布置多段线（用于计算沿程里程桩号）
             Dim layoutId As ObjectId
-            If Not SelectLayoutPolyline(ed, "请选择抗滑桩平面布置多段线: ", layoutId) Then Return
+            If Not SelectLayoutPolyline(ed, "请选择桩平面布置多段线: ", layoutId) Then Return
             Dim layoutPts As List(Of Point2d)
             Using tr0 As Transaction = db.TransactionManager.StartTransaction()
                 layoutPts = ReadVertices(tr0, layoutId)
@@ -37,7 +37,7 @@ Public Class Class_pileexport
             End Using
 
             ' 1. 原生框选/点选：可拖窗口、交叉窗口，也可逐个点选
-            ed.WriteMessage(vbLf & "请框选或点选抗滑桩块（可窗口、交叉窗口选择）: ")
+            ed.WriteMessage(vbLf & prefix_name & "请框选或点选桩块: ")
             Dim tf() As TypedValue = {New TypedValue(DxfCode.Start, "INSERT")}
             Dim filter As New SelectionFilter(tf)
             Dim psr As PromptSelectionResult = ed.GetSelection(filter)
@@ -46,15 +46,15 @@ Public Class Class_pileexport
                 Return
             End If
 
-            ' 2. 按图层收集块名与坐标
-            Dim listSq As New List(Of PileRow)()
-            Dim listCi As New List(Of PileRow)()
+            ' 2. 按 XData 程序名称识别本程序桩块，其余块舍弃
+            Dim target As New List(Of PileRow)()
 
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 For Each oid As ObjectId In psr.Value.GetObjectIds()
-                    Dim ent As Entity = CType(tr.GetObject(oid, OpenMode.ForRead), Entity)
-                    Dim br As BlockReference = TryCast(ent, BlockReference)
+                    Dim br As BlockReference = TryCast(tr.GetObject(oid, OpenMode.ForRead), BlockReference)
                     If br Is Nothing Then Continue For
+                    Dim data As PileData = PileData.FromXData(br)
+                    If data Is Nothing Then Continue For
 
                     ' 读取桩编号属性值；无属性或编号为空的块直接舍弃
                     Dim pileNo As String = ""
@@ -68,55 +68,34 @@ Public Class Class_pileexport
                     If String.IsNullOrWhiteSpace(pileNo) Then Continue For
 
                     Dim station As Double = PolylineStation(layoutPts, New Point2d(br.Position.X, br.Position.Y))
-                    Dim row As New PileRow(pileNo.Trim(), br.Position.X, br.Position.Y, ParseWidth(br.Name),
-                                           station, br.Rotation * 180.0 / Math.PI, br.Name)
-                    If br.Layer = PileBlockHelper.LayerSquare Then
-                        listSq.Add(row)
-                    ElseIf br.Layer = PileBlockHelper.LayerCircle Then
-                        listCi.Add(row)
-                    End If
+                    target.Add(New PileRow(pileNo.Trim(), br.Position.X, br.Position.Y, station,
+                                          br.Rotation * 180.0 / Math.PI, data))
                 Next
                 tr.Commit()
             End Using
 
-            If listSq.Count = 0 AndAlso listCi.Count = 0 Then
-                ed.WriteMessage(vbLf & "所选范围内未找到抗滑桩属性块。")
+            If target.Count = 0 Then
+                ed.WriteMessage(vbLf & "所选范围内未找到本程序生成的桩块。")
                 Return
             End If
 
-            ' 3. 两层都有时，提示选择输出哪一层
-            Dim target As List(Of PileRow)
-            If listSq.Count > 0 AndAlso listCi.Count > 0 Then
-                Dim pio As New PromptIntegerOptions(vbLf & "同时找到方桩(" & listSq.Count & ")和圆桩(" & listCi.Count & ")，输出哪个？1=方桩层，2=圆桩层 <1>: ")
-                pio.AllowNone = True
-                pio.DefaultValue = 1
-                Dim pir As PromptIntegerResult = ed.GetInteger(pio)
-                If pir.Status = PromptStatus.Cancel Then Return
-                target = If(pir.Status = PromptStatus.OK AndAlso pir.Value = 2, listCi, listSq)
-            ElseIf listSq.Count > 0 Then
-                target = listSq
-            Else
-                target = listCi
-            End If
-
-            ' 4. 是否交换 X 和 Y 坐标，默认不交换（回车=N）
-            Dim ynOpt As New PromptStringOptions(vbLf & "是否交换 X 和 Y 坐标？(Y/N) <N>: ")
-            Dim ynRes As PromptResult = ed.GetString(ynOpt)
-            Dim swapXY As Boolean = (ynRes.Status = PromptStatus.OK AndAlso
-                                    String.Equals(ynRes.StringResult.Trim(), "Y", StringComparison.OrdinalIgnoreCase))
+            ' 3. 是否交换 X 和 Y 坐标，默认不交换（回车=N）
+            Dim swapXY As Boolean = PromptHelper.GetYesNo(ed, "是否交换 X 和 Y 坐标")
 
             ' 5. 按桩编号自然升序：支持 Z1、Z2、Z10 这类带前缀编号；前缀相同再比尾部数字
             target.Sort(Function(a, b) ComparePileNo(a.Name, b.Name))
 
-            ' 组装坐标 DataTable：桩编号、X、Y、桩号、桩宽、转角(度)、块名
+            ' 组装坐标 DataTable：桩编号、X、Y、桩号、桩类型、桩宽、桩高、桩直径、转角(度)
             Dim dt As New System.Data.DataTable(SHEET_PILE_PM)
             dt.Columns.Add("桩编号", GetType(String))
             dt.Columns.Add("X", GetType(Decimal))
             dt.Columns.Add("Y", GetType(Decimal))
             dt.Columns.Add("桩号", GetType(Decimal))
+            dt.Columns.Add("桩类型", GetType(String))
             dt.Columns.Add("桩宽", GetType(Decimal))
+            dt.Columns.Add("桩高", GetType(Decimal))
+            dt.Columns.Add("桩直径", GetType(Decimal))
             dt.Columns.Add("转角", GetType(Decimal))
-            dt.Columns.Add("块名", GetType(String))
 
             For Each r As PileRow In target
                 ' 坐标保留 4 位小数
@@ -130,13 +109,21 @@ Public Class Class_pileexport
                 row("X") = xv
                 row("Y") = yv
                 row("桩号") = CDec(Math.Round(r.Station, 4))
-                row("桩宽") = CDec(Math.Round(r.Width, 4))
+                row("桩类型") = If(r.Data.IsSquare, "方桩", "圆桩")
+                If r.Data.IsSquare Then
+                    row("桩宽") = CDec(Math.Round(r.Data.Wid, 4))
+                    row("桩高") = CDec(Math.Round(r.Data.Hgt, 4))
+                    row("桩直径") = System.DBNull.Value
+                Else
+                    row("桩宽") = System.DBNull.Value
+                    row("桩高") = System.DBNull.Value
+                    row("桩直径") = CDec(Math.Round(r.Data.Dia, 4))
+                End If
                 row("转角") = CDec(Math.Round(r.AngleDeg, 4))
-                row("块名") = r.BlockName
                 dt.Rows.Add(row)
             Next
 
-            ' 中心线 DataTable：所选平面布置多段线的顶点 x/y（工作表 抗滑桩中心线）
+            ' 中心线 DataTable：所选平面布置多段线的顶点 x/y（工作表 桩中心线）
             Dim dt_pm As New System.Data.DataTable(SHEET_PILE_CENTER)
             dt_pm.Columns.Add("ID", GetType(Integer))
             dt_pm.Columns.Add("x", GetType(Decimal))
@@ -151,7 +138,7 @@ Public Class Class_pileexport
                 dt_pm.Rows.Add(cRow)
             Next
 
-            ' 选择保存路径，默认文件名“前缀_抗滑桩平面数据”
+            ' 选择保存路径，默认文件名“前缀_桩平面数据”
             Dim dwgDir As String = Path.GetDirectoryName(db.Filename)
             If String.IsNullOrEmpty(dwgDir) Then
                 dwgDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
@@ -159,7 +146,7 @@ Public Class Class_pileexport
 
             Dim sfd As New System.Windows.Forms.SaveFileDialog()
             sfd.Filter = "Excel 文件 (*.xlsx)|*.xlsx"
-            sfd.FileName = app_name_simple & "_抗滑桩平面数据"
+            sfd.FileName = app_name_simple & "_桩平面数据"
             sfd.InitialDirectory = dwgDir
             If sfd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then
                 ed.WriteMessage(vbLf & "已取消导出。")
@@ -186,31 +173,30 @@ Public Class Class_pileexport
         End Try
     End Sub
 
-    ''' <summary>临时存放桩编号、坐标、桩宽、转角(度)、块名与沿程里程桩号</summary>
+    ''' <summary>临时存放桩编号、坐标、转角(度)、沿程里程桩号与桩参数。</summary>
     Private Class PileRow
         Public Name As String
         Public X As Double
         Public Y As Double
-        Public Width As Double
         Public Station As Double
         Public AngleDeg As Double
-        Public BlockName As String
-        Public Sub New(name As String, x As Double, y As Double, width As Double, station As Double,
-                       angleDeg As Double, blockName As String)
+        Public Data As PileData
+
+        Public Sub New(name As String, x As Double, y As Double, station As Double,
+                       angleDeg As Double, data As PileData)
             Me.Name = name
             Me.X = x
             Me.Y = y
-            Me.Width = width
             Me.Station = station
             Me.AngleDeg = angleDeg
-            Me.BlockName = blockName
+            Me.Data = data
         End Sub
     End Class
 
     ''' <summary>单选一条多段线。</summary>
     Private Function SelectLayoutPolyline(ed As Editor, prompt As String, ByRef id As ObjectId) As Boolean
-        Dim opt As New PromptEntityOptions(vbLf & prompt)
-        opt.SetRejectMessage(vbLf & "无效对象，请选择多段线。")
+        Dim opt As New PromptEntityOptions(vbLf & prefix_name & prompt)
+        opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择多段线。")
         opt.AddAllowedClass(GetType(Polyline), False)
         Dim res As PromptEntityResult = ed.GetEntity(opt)
         If res.Status <> PromptStatus.OK Then Return False
@@ -272,16 +258,6 @@ Public Class Class_pileexport
 
         Dim segLen As Double = pts(bestSeg).GetDistanceTo(pts(bestSeg + 1))
         Return cum(bestSeg) + segLen * bestT
-    End Function
-
-    ''' <summary>从块名解析桩宽：前缀_方桩_高_宽 取末段宽度；前缀_圆桩_直径 取直径。</summary>
-    Private Shared Function ParseWidth(blockName As String) As Double
-        If String.IsNullOrEmpty(blockName) Then Return 0.0
-        Dim parts As String() = blockName.Split("_"c)
-        If parts.Length < 2 Then Return 0.0
-        Dim v As Double
-        If Double.TryParse(parts(parts.Length - 1), NumberStyles.Any, CultureInfo.InvariantCulture, v) Then Return v
-        Return 0.0
     End Function
 
     ''' <summary>桩编号自然排序：拆成“前缀 + 尾部数字”，先比前缀再比数字。</summary>

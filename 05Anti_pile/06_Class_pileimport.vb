@@ -8,14 +8,14 @@ Imports ZwSoft.ZwCAD.Geometry
 Imports ZwSoft.ZwCAD.EditorInput
 
 ''' <summary>
-''' 命令：impz  从数据文件导入抗滑桩平面布置
-''' 读取 expz 导出的 xlsx（抗滑桩坐标 / 抗滑桩中心线），按原坐标 X、Y 直接绘制
-''' 中心线与各抗滑桩块（块名、旋转方向取自文件），不做点位干预。
+''' 命令：impz  从数据文件导入桩平面布置
+''' 读取 expz 导出的 xlsx（桩坐标 / 桩中心线），按原坐标 X、Y 直接绘制
+''' 中心线与各桩块（桩型、截面尺寸、旋转方向取自文件），不做点位干预。
 ''' </summary>
 Public Class Class_pileimport
 
-    Private Const SHEET_PM As String = "抗滑桩坐标"
-    Private Const SHEET_CENTER As String = "抗滑桩中心线"
+    Private Const SHEET_PM As String = "桩坐标"
+    Private Const SHEET_CENTER As String = "桩中心线"
 
     <CommandMethod("impz")>
     Public Sub ImportPileLayout()
@@ -24,12 +24,12 @@ Public Class Class_pileimport
         Dim db As Database = doc.Database
         Dim ed As Editor = doc.Editor
 
-        ed.WriteMessage(vbLf & app_name & "从文件导入抗滑桩平面布置 impz")
+        ed.WriteMessage(vbLf & app_name & "从文件导入桩平面布置 impz")
 
         Try
             Dim ofd As New System.Windows.Forms.OpenFileDialog()
             ofd.Filter = "Excel 文件 (*.xlsx)|*.xlsx"
-            ofd.Title = "选择抗滑桩坐标文件（expz 导出）"
+            ofd.Title = prefix_name & "选择桩平面数据文件（expz 导出）"
             If ofd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
             Dim filePath As String = ofd.FileName
 
@@ -37,18 +37,19 @@ Public Class Class_pileimport
             Dim dtPm As System.Data.DataTable = GetSheet(ds, SHEET_PM)
             Dim dtCenter As System.Data.DataTable = GetSheet(ds, SHEET_CENTER)
             If dtPm Is Nothing OrElse dtPm.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "坐标文件缺少 抗滑桩坐标 工作表或无数据，命令退出。")
+                ed.WriteMessage(vbLf & "桩平面数据文件缺少 桩坐标 工作表或无数据，命令退出。")
                 Return
             End If
 
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 Dim btr As BlockTableRecord = tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite)
+                XDataHelper.EnsureRegApp(db, tr, PileData.RegApp)
 
                 ' 中心线（独立图层）
                 Dim layerCenter As ObjectId = PileBlockHelper.EnsureCenterLayer(db, tr)
                 DrawCenterLine(btr, tr, layerCenter, dtCenter)
 
-                ' 逐桩按文件坐标与转角插入
+                ' 逐桩按文件坐标、转角与截面字段插入
                 Dim cnt As Integer = 0
                 For Each r As DataRow In dtPm.Rows
                     Dim no As String = Cell(r, "桩编号")
@@ -57,25 +58,23 @@ Public Class Class_pileimport
                     If String.IsNullOrWhiteSpace(no) OrElse Not x.HasValue OrElse Not y.HasValue Then Continue For
 
                     Dim angleDeg As Decimal = ToDec(Cell(r, "转角")).GetValueOrDefault(0D)
-                    Dim blockName As String = Cell(r, "块名")
-                    Dim wid As Double = CDbl(ToDec(Cell(r, "桩宽")).GetValueOrDefault(2D))
-                    If String.IsNullOrWhiteSpace(blockName) Then
-                        blockName = PileBlockHelper.BuildBlockName(True, 3.0, wid, wid)
-                    End If
+                    Dim typeText As String = Cell(r, "桩类型")
+                    Dim isSquare As Boolean = Not typeText.Contains("圆桩")
+                    Dim hgt As Double = CDbl(ToDec(Cell(r, "桩高")).GetValueOrDefault(0D))
+                    Dim wid As Double = CDbl(ToDec(Cell(r, "桩宽")).GetValueOrDefault(0D))
+                    Dim dia As Double = CDbl(ToDec(Cell(r, "桩直径")).GetValueOrDefault(0D))
+                    Dim data As New PileData() With {.TypeId = If(isSquare, 1, 2), .Hgt = hgt, .Wid = wid, .Dia = dia}
 
-                    Dim isSquare As Boolean
-                    Dim hgt As Double, blockWid As Double, dia As Double
-                    PileBlockHelper.ParseBlockName(blockName, isSquare, hgt, blockWid, dia)
-
+                    Dim blockName As String = PileBlockHelper.BuildBlockName(isSquare, hgt, wid, dia)
                     Dim layerId As ObjectId = PileBlockHelper.EnsurePileLayer(
                         db, tr, If(isSquare, PileBlockHelper.LayerSquare, PileBlockHelper.LayerCircle))
                     Dim blockId As ObjectId, attDefId As ObjectId
-                    PileBlockHelper.EnsureBlock(db, tr, blockName, isSquare, hgt, blockWid, dia,
-                                                layerId, blockId, attDefId)
+                    PileBlockHelper.EnsureBlock(db, tr, blockName, isSquare, hgt, wid, dia,
+                                                PileBlockHelper.PlanBlockWidth, 1.0, layerId, blockId, attDefId)
 
                     Dim insPt As New Point3d(CDbl(x.Value), CDbl(y.Value), 0.0)
                     Dim angle As Double = CDbl(angleDeg) * Math.PI / 180.0
-                    PileBlockHelper.InsertPile(btr, tr, blockId, attDefId, insPt, angle, no, layerId)
+                    PileBlockHelper.InsertPile(btr, tr, blockId, attDefId, insPt, angle, no, layerId, data)
                     cnt += 1
                 Next
 

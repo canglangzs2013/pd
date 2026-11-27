@@ -12,7 +12,7 @@ Public Class Class_pilelayout
     Private Const Eps As Double = 0.00000001
 
     ''' <summary>
-    ''' 命令：hzpz  抗滑桩平面布桩
+    ''' 命令：hzpz  桩平面布桩
     ''' 沿所选多段线按中心距批量插入方桩/圆桩属性块，桩编号 1、2、3……递增。
     ''' </summary>
     <CommandMethod("hzpz")>
@@ -22,12 +22,12 @@ Public Class Class_pilelayout
         Dim db As Database = doc.Database
         Dim ed As Editor = doc.Editor
 
-        ed.WriteMessage(vbLf & app_name & "抗滑桩平面布桩 hzpz")
+        ed.WriteMessage(vbLf & app_name & "桩平面布桩 hzpz")
 
         Try
             ' 1. 选择布置多段线
-            Dim optPl As New PromptEntityOptions(vbLf & "请选择抗滑桩平面布置多段线: ")
-            optPl.SetRejectMessage(vbLf & "无效对象，请选择多段线。")
+            Dim optPl As New PromptEntityOptions(vbLf & prefix_name & "请选择桩平面布置多段线: ")
+            optPl.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择多段线。")
             optPl.AddAllowedClass(GetType(Polyline), False)
             Dim resPl As PromptEntityResult = ed.GetEntity(optPl)
             If resPl.Status <> PromptStatus.OK Then Return
@@ -39,20 +39,19 @@ Public Class Class_pilelayout
             End Using
 
             ' 2. 首桩距多段线起点的距离
-            Dim d0 As Double = GetDouble(ed, "首桩距多段线起点的距离", 0.0)
+            Dim d0 As Double = PromptHelper.GetDouble(ed, "首桩距多段线起点的距离（m）", 0.0)
             If d0 < 0 Then d0 = 0.0
 
             ' 3. 中心距
-            Dim spacing As Double = GetDouble(ed, "桩中心距", 5.0)
+            Dim spacing As Double = PromptHelper.GetDouble(ed, "桩中心距（m）", 5.0)
             If spacing <= Eps Then
                 ed.WriteMessage(vbLf & "中心距必须大于 0，命令退出。")
                 Return
             End If
 
             ' 4. 桩型：1 方桩(默认) / 2 圆桩
-            Dim pio As New PromptIntegerOptions(vbLf & "抗滑桩类型 [1=方桩(默认)/2=圆桩] <1>: ")
+            Dim pio As New PromptIntegerOptions(vbLf & prefix_name & "桩类型 [1=方桩(默认)/2=圆桩] <1> <默认1>: ")
             pio.AllowNone = True
-            pio.DefaultValue = 1
             Dim pir As PromptIntegerResult = ed.GetInteger(pio)
             If pir.Status = PromptStatus.Cancel Then Return
             Dim pileType As Integer = If(pir.Status = PromptStatus.OK, pir.Value, 1)
@@ -63,14 +62,14 @@ Public Class Class_pilelayout
             Dim dia As Double = 0.0   ' 圆桩直径
 
             If isSquare Then
-                hgt = GetDouble(ed, "方桩截面高度(垂直布置线方向)", 3.0)
-                wid = GetDouble(ed, "方桩截面宽度(沿布置线方向)", 2.0)
+                hgt = PromptHelper.GetDouble(ed, "方桩截面高度（垂直布置线方向，m）", 3.0)
+                wid = PromptHelper.GetDouble(ed, "方桩截面宽度（沿布置线方向，m）", 2.0)
                 If hgt <= Eps OrElse wid <= Eps Then
                     ed.WriteMessage(vbLf & "截面尺寸必须大于 0，命令退出。")
                     Return
                 End If
             Else
-                dia = GetDouble(ed, "圆桩直径", 2.0)
+                dia = PromptHelper.GetDouble(ed, "圆桩直径（m）", 2.0)
                 If dia <= Eps Then
                     ed.WriteMessage(vbLf & "直径必须大于 0，命令退出。")
                     Return
@@ -79,6 +78,7 @@ Public Class Class_pilelayout
 
             Dim layerName As String = If(isSquare, PileBlockHelper.LayerSquare, PileBlockHelper.LayerCircle)
             Dim blockName As String = PileBlockHelper.BuildBlockName(isSquare, hgt, wid, dia)
+            Dim data As New PileData() With {.TypeId = If(isSquare, 1, 2), .Hgt = hgt, .Wid = wid, .Dia = dia}
 
             ' 顶点与分段长度（含闭合段）
             Dim pts As New List(Of Point2d)()
@@ -116,11 +116,12 @@ Public Class Class_pilelayout
 
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 Dim layerId As ObjectId = PileBlockHelper.EnsurePileLayer(db, tr, layerName)
+                XDataHelper.EnsureRegApp(db, tr, PileData.RegApp)
 
                 ' 新建或复用同名属性块
                 Dim blockId As ObjectId
                 Dim attDefId As ObjectId
-                PileBlockHelper.EnsureBlock(db, tr, blockName, isSquare, hgt, wid, dia, layerId, blockId, attDefId)
+                PileBlockHelper.EnsureBlock(db, tr, blockName, isSquare, hgt, wid, dia, PileBlockHelper.PlanBlockWidth, 1.0, layerId, blockId, attDefId)
 
                 Dim btr As BlockTableRecord = tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite)
 
@@ -131,7 +132,7 @@ Public Class Class_pilelayout
                     Dim ang As Double
                     If LocatePoint(pts, segLen, segDir, cum, segCount, d, loc, ang) Then
                         Dim insPt As New Point3d(loc.X, loc.Y, 0.0)
-                        PileBlockHelper.InsertPile(btr, tr, blockId, attDefId, insPt, ang, pileNo.ToString(), layerId)
+                        PileBlockHelper.InsertPile(btr, tr, blockId, attDefId, insPt, ang, pileNo.ToString(), layerId, data)
                         pileNo += 1
                     End If
                     d += spacing
@@ -193,16 +194,5 @@ Public Class Class_pilelayout
     End Function
 
     ' ====================== 交互辅助 ======================
-
-    ''' <summary>可回车取默认值的双精度输入；ESC 取消返回 NaN。</summary>
-    Private Function GetDouble(ed As Editor, prompt As String, defVal As Double) As Double
-        Dim opt As New PromptDoubleOptions(vbLf & prompt & " <" & PileBlockHelper.FmtNum(defVal) & ">: ")
-        opt.AllowNone = True
-        opt.DefaultValue = defVal
-        Dim res As PromptDoubleResult = ed.GetDouble(opt)
-        If res.Status = PromptStatus.Cancel Then Return Double.NaN
-        If res.Status = PromptStatus.OK Then Return res.Value
-        Return defVal
-    End Function
 
 End Class

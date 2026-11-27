@@ -12,7 +12,7 @@ Imports ZwSoft.ZwCAD.EditorInput
 Public Class Class_profileexport
 
     ''' <summary>
-    ''' 命令：expyd  由剖面图导出抗滑桩纵断面数据
+    ''' 命令：expyd  由剖面图导出桩纵断面数据
     ''' 分别选择地形线、设计顶纵线(yt)、设计嵌岩线(yb)；三条线各自的转折点分别存入
     ''' 三个 DataTable（ID/x/y），保存到同一个 xlsx 的三个工作表：地面线 / 设计纵顶线 / 设计嵌岩线。
     ''' </summary>
@@ -23,7 +23,7 @@ Public Class Class_profileexport
         Dim db As Database = doc.Database
         Dim ed As Editor = doc.Editor
 
-        ed.WriteMessage(vbLf & app_name & "导出抗滑桩纵断面数据 expyd")
+        ed.WriteMessage(vbLf & app_name & "导出桩纵断面数据 expyd")
 
         Try
             ' 1. 分别选择三条多段线
@@ -63,7 +63,7 @@ Public Class Class_profileexport
             ds.Tables.Add(dtTop) : sheetNames.Add("设计纵顶线")
             ds.Tables.Add(dtBed) : sheetNames.Add("设计嵌岩线")
 
-            ' 3. 选择保存路径，默认文件名“前缀_抗滑桩纵断面数据”
+            ' 3. 选择保存路径，默认文件名“前缀_桩纵断面数据”
             Dim dwgDir As String = Path.GetDirectoryName(db.Filename)
             If String.IsNullOrEmpty(dwgDir) Then
                 dwgDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
@@ -71,7 +71,7 @@ Public Class Class_profileexport
 
             Dim sfd As New System.Windows.Forms.SaveFileDialog()
             sfd.Filter = "Excel 文件 (*.xlsx)|*.xlsx"
-            sfd.FileName = app_name_simple & "_抗滑桩纵断面数据"
+            sfd.FileName = app_name_simple & "_桩纵断面数据"
             sfd.InitialDirectory = dwgDir
             If sfd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then
                 ed.WriteMessage(vbLf & "已取消导出。")
@@ -94,8 +94,8 @@ Public Class Class_profileexport
 
     ''' <summary>单选一条多段线。</summary>
     Private Function SelectPolyline(ed As Editor, prompt As String, ByRef id As ObjectId) As Boolean
-        Dim opt As New PromptEntityOptions(vbLf & prompt)
-        opt.SetRejectMessage(vbLf & "无效对象，请选择多段线。")
+        Dim opt As New PromptEntityOptions(vbLf & prefix_name & prompt)
+        opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择多段线。")
         opt.AddAllowedClass(GetType(Polyline), False)
         Dim res As PromptEntityResult = ed.GetEntity(opt)
         If res.Status <> PromptStatus.OK Then Return False
@@ -127,12 +127,12 @@ Public Class Class_profileexport
 
     ''' <summary>选一个已知高程点：取其绘图 Y(y1)，录入实际高程(y2)，返回偏移量 y2-y1；取消返回 Nothing。</summary>
     Private Shared Function GetElevationOffset(ed As Editor) As Decimal?
-        Dim pOpt As New PromptPointOptions(vbLf & "请选择一个已知高程点: ")
+        Dim pOpt As New PromptPointOptions(vbLf & prefix_name & "请选择一个已知高程点: ")
         Dim pRes As PromptPointResult = ed.GetPoint(pOpt)
         If pRes.Status <> PromptStatus.OK Then Return Nothing
         Dim y1 As Decimal = CDec(pRes.Value.Y)
 
-        Dim eOpt As New PromptDoubleOptions(vbLf & "请输入该点的实际高程值: ")
+        Dim eOpt As New PromptDoubleOptions(vbLf & prefix_name & "请输入该点的实际高程值: ")
         eOpt.AllowNone = False
         Dim eRes As PromptDoubleResult = ed.GetDouble(eOpt)
         If eRes.Status = PromptStatus.Cancel Then Return Nothing

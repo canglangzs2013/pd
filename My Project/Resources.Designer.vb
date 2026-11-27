@@ -133,6 +133,16 @@ Namespace My.Resources
         '''<summary>
         '''  查找 System.Drawing.Bitmap 类型的本地化资源。
         '''</summary>
+        Friend ReadOnly Property impz() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("impz", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
         Friend ReadOnly Property expyd() As System.Drawing.Bitmap
             Get
                 Dim obj As Object = ResourceManager.GetObject("expyd", resourceCulture)
@@ -173,6 +183,66 @@ Namespace My.Resources
         '''<summary>
         '''  查找 System.Drawing.Bitmap 类型的本地化资源。
         '''</summary>
+        Friend ReadOnly Property rwjs() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("rwjs", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property rwcfg() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("rwcfg", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property rwdraw() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("rwdraw", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property rwpm() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("rwpm", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property rwst() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("rwst", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property rwlay() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("rwlay", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
         Friend ReadOnly Property renum() As System.Drawing.Bitmap
             Get
                 Dim obj As Object = ResourceManager.GetObject("renum", resourceCulture)
@@ -196,6 +266,86 @@ Namespace My.Resources
         Friend ReadOnly Property exptitle() As System.Drawing.Bitmap
             Get
                 Dim obj As Object = ResourceManager.GetObject("exptitle", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        ''' 查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property anchordraw() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("anchordraw", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        ''' 查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property anchoredit() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("anchoredit", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        ''' 查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property anchorsingle() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("anchorsingle", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        ''' 查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property anchorbrush() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("anchorbrush", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        ''' 查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property xltb() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("xltb", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        ''' 查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property rwtb() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("rwtb", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        ''' 查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property mgjs() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("mgjs", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        ''' 查找 System.Drawing.Bitmap 类型的本地化资源。
+        '''</summary>
+        Friend ReadOnly Property graymap() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("graymap", resourceCulture)
                 Return CType(obj,System.Drawing.Bitmap)
             End Get
         End Property

@@ -52,7 +52,7 @@ Public Class Class_wallexport
             ApplyYOffset(dtYb, yOff.Value)
 
             ' 2. 点选起始位置，校验 X ≥ 两条纵线起始 X
-            Dim pStart As PromptPointResult = ed.GetPoint(vbLf & "请选择锚杆挡墙起始位置: ")
+            Dim pStart As PromptPointResult = ed.GetPoint(vbLf & prefix_name & "请选择锚杆挡墙起始位置: ")
             If pStart.Status <> PromptStatus.OK Then Return
             Dim xStart As Double = pStart.Value.X
             If xStart < MinX(dtYt) - 0.000001 OrElse xStart < MinX(dtYb) - 0.000001 Then
@@ -61,7 +61,7 @@ Public Class Class_wallexport
             End If
 
             ' 3. 点选终止位置，校验 X ≤ 两条纵线终止 X
-            Dim pEnd As PromptPointResult = ed.GetPoint(vbLf & "请选择锚杆挡墙终止位置: ")
+            Dim pEnd As PromptPointResult = ed.GetPoint(vbLf & prefix_name & "请选择锚杆挡墙终止位置: ")
             If pEnd.Status <> PromptStatus.OK Then Return
             Dim xEnd As Double = pEnd.Value.X
             If xEnd > MaxX(dtYt) + 0.000001 OrElse xEnd > MaxX(dtYb) + 0.000001 Then
@@ -124,8 +124,8 @@ Public Class Class_wallexport
 
     ''' <summary>单选一条多段线。</summary>
     Private Function SelectPolyline(ed As Editor, prompt As String, ByRef id As ObjectId) As Boolean
-        Dim opt As New PromptEntityOptions(vbLf & prompt)
-        opt.SetRejectMessage(vbLf & "无效对象，请选择多段线。")
+        Dim opt As New PromptEntityOptions(vbLf & prefix_name & prompt)
+        opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择多段线。")
         opt.AddAllowedClass(GetType(Polyline), False)
         Dim res As PromptEntityResult = ed.GetEntity(opt)
         If res.Status <> PromptStatus.OK Then Return False
@@ -181,12 +181,12 @@ Public Class Class_wallexport
 
     ''' <summary>选一个已知高程点：取其绘图 Y(y1)，录入实际高程(y2)，返回偏移量 y2-y1；取消返回 Nothing。</summary>
     Private Shared Function GetElevationOffset(ed As Editor) As Decimal?
-        Dim pOpt As New PromptPointOptions(vbLf & "请选择一个已知高程点: ")
+        Dim pOpt As New PromptPointOptions(vbLf & prefix_name & "请选择一个已知高程点: ")
         Dim pRes As PromptPointResult = ed.GetPoint(pOpt)
         If pRes.Status <> PromptStatus.OK Then Return Nothing
         Dim y1 As Decimal = CDec(pRes.Value.Y)
 
-        Dim eOpt As New PromptDoubleOptions(vbLf & "请输入该点的实际高程值: ")
+        Dim eOpt As New PromptDoubleOptions(vbLf & prefix_name & "请输入该点的实际高程值: ")
         eOpt.AllowNone = False
         Dim eRes As PromptDoubleResult = ed.GetDouble(eOpt)
         If eRes.Status = PromptStatus.Cancel Then Return Nothing

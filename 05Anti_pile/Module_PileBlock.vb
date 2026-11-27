@@ -3,31 +3,78 @@ Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.Geometry
 
 ''' <summary>
-''' 抗滑桩平面块通用助手：图层、块名解析、新建/复用属性块、插入块。
+''' 桩平面块 XData 参数：1 方桩 / 2 圆桩；方桩直径为空，圆桩宽/高为空。
+''' 程序名称 HWpile 为只读标识，用于识别本程序生成的桩块。
+''' </summary>
+Public Class PileData
+    ''' <summary>XData 程序名称（不可修改）。</summary>
+    Public Const AppName As String = "HWpile"
+    Public Shared ReadOnly RegApp As String = app_name_simple & "_PILE"
+
+    Public Property TypeId As Integer = 1
+    Public Property Hgt As Double   ' 方桩截面高（垂直布置线方向，m）
+    Public Property Wid As Double   ' 方桩截面宽（沿布置线方向，m）
+    Public Property Dia As Double   ' 圆桩直径（m）
+
+    Public ReadOnly Property IsSquare As Boolean
+        Get
+            Return TypeId <> 2
+        End Get
+    End Property
+
+    ''' <summary>从块参照 XData 读取桩参数；非本程序桩块返回 Nothing。</summary>
+    Public Shared Function FromXData(br As BlockReference) As PileData
+        Dim rb As ResultBuffer = XDataHelper.Read(br, RegApp)
+        If rb Is Nothing OrElse XDataHelper.GetString(rb, "APP=") <> AppName Then Return Nothing
+        Dim d As New PileData()
+        d.TypeId = XDataHelper.GetInt16(rb, 1)
+        d.Hgt = XDataHelper.GetReal(rb, 1)
+        d.Wid = XDataHelper.GetReal(rb, 2)
+        d.Dia = XDataHelper.GetReal(rb, 3)
+        Return d
+    End Function
+
+    ''' <summary>把桩参数写入块参照 XData。</summary>
+    Public Sub WriteTo(br As BlockReference)
+        Dim vals() As TypedValue = {
+            New TypedValue(DxfCode.ExtendedDataAsciiString, "APP=" & AppName),
+            New TypedValue(DxfCode.ExtendedDataInteger16, TypeId),
+            New TypedValue(DxfCode.ExtendedDataReal, Hgt),
+            New TypedValue(DxfCode.ExtendedDataReal, Wid),
+            New TypedValue(DxfCode.ExtendedDataReal, Dia)}
+        XDataHelper.Write(br, RegApp, vals)
+    End Sub
+End Class
+
+''' <summary>
+''' 桩平面块通用助手：图层、块定义命名、新建/复用属性块、插入块。
 ''' 平面布桩（hzpz）与文件导入（impz）共用，避免重复实现。
 ''' </summary>
 Public Module PileBlockHelper
 
     Public Const ATT_TAG As String = "PILE_NO"
 
+    ''' <summary>平面布桩 / 文件导入桩块轮廓默认线宽。</summary>
+    Public Const PlanBlockWidth As Double = 0.05
+
     ''' <summary>方桩图层（洋红）。</summary>
     Public ReadOnly Property LayerSquare As String
         Get
-            Return app_name_simple & "_抗滑桩_方桩"
+            Return app_name_simple & "_桩_方桩"
         End Get
     End Property
 
     ''' <summary>圆桩图层（洋红）。</summary>
     Public ReadOnly Property LayerCircle As String
         Get
-            Return app_name_simple & "_抗滑桩_圆桩"
+            Return app_name_simple & "_桩_圆桩"
         End Get
     End Property
 
     ''' <summary>平面中心线图层（青色）。</summary>
     Public ReadOnly Property LayerCenter As String
         Get
-            Return app_name_simple & "_抗滑桩_平面中心线"
+            Return app_name_simple & "_桩_平面中心线"
         End Get
     End Property
 
@@ -38,23 +85,6 @@ Public Module PileBlockHelper
         End If
         Return app_name_simple & "_圆桩_" & FmtNum(dia)
     End Function
-
-    ''' <summary>
-    ''' 解析块名得到桩型与截面尺寸；无法解析时取默认 方桩 3×2 / 圆桩 2。
-    ''' 方桩：前缀_方桩_高_宽；圆桩：前缀_圆桩_直径。
-    ''' </summary>
-    Public Sub ParseBlockName(blockName As String, ByRef isSquare As Boolean,
-                              ByRef hgt As Double, ByRef wid As Double, ByRef dia As Double)
-        hgt = 3.0 : wid = 2.0 : dia = 2.0
-        isSquare = Not blockName.Contains("圆桩")
-        Dim parts As String() = blockName.Split("_"c)
-        If isSquare AndAlso parts.Length >= 3 Then
-            Double.TryParse(parts(parts.Length - 2), NumberStyles.Any, CultureInfo.InvariantCulture, hgt)
-            Double.TryParse(parts(parts.Length - 1), NumberStyles.Any, CultureInfo.InvariantCulture, wid)
-        ElseIf parts.Length >= 2 Then
-            Double.TryParse(parts(parts.Length - 1), NumberStyles.Any, CultureInfo.InvariantCulture, dia)
-        End If
-    End Sub
 
     ''' <summary>确保桩型图层存在（洋红）；已存在则沿用并刷成洋红，返回图层 ObjectId。</summary>
     Public Function EnsurePileLayer(db As Database, tr As Transaction, layerName As String) As ObjectId
@@ -90,10 +120,11 @@ Public Module PileBlockHelper
     ''' <summary>
     ''' 新建或复用同名属性块：已存在则返回其块定义与编号属性定义；
     ''' 否则按截面尺寸绘制方桩矩形 / 圆桩圆，并附加居中编号属性。
+    ''' lineWidth 为桩身轮廓线宽；attHeight 为块内编号属性文字字高。
     ''' </summary>
     Public Sub EnsureBlock(db As Database, tr As Transaction, blockName As String, isSquare As Boolean,
-                           hgt As Double, wid As Double, dia As Double, layerId As ObjectId,
-                           ByRef blockId As ObjectId, ByRef attDefId As ObjectId)
+                           hgt As Double, wid As Double, dia As Double, lineWidth As Double, attHeight As Double,
+                           layerId As ObjectId, ByRef blockId As ObjectId, ByRef attDefId As ObjectId)
         Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
 
         If bt.Has(blockName) Then
@@ -123,7 +154,7 @@ Public Module PileBlockHelper
             pl.AddVertexAt(2, New Point2d(hw, hh), 0, 0, 0)
             pl.AddVertexAt(3, New Point2d(-hw, hh), 0, 0, 0)
             pl.Closed = True
-            pl.ConstantWidth = 0.1
+            pl.ConstantWidth = lineWidth
             pl.LayerId = layerId
             defRec.AppendEntity(pl)
             tr.AddNewlyCreatedDBObject(pl, True)
@@ -135,18 +166,17 @@ Public Module PileBlockHelper
         End If
 
         ' 编号属性：位于桩中心，水平/垂直均居中
-        Dim attTh As Double = If(isSquare, Math.Min(hgt, wid), dia) * 0.5
-        If attTh < 1.0 Then attTh = 1.0
         Dim def As New AttributeDefinition()
         def.Position = Point3d.Origin
         def.AlignmentPoint = Point3d.Origin
         def.TextString = "1"
         def.Tag = ATT_TAG
         def.Prompt = "桩编号"
-        def.Height = attTh
-        def.WidthFactor = 0.7
+        def.Height = attHeight
+        def.WidthFactor = TextHelper.WidthFactor
         def.HorizontalMode = TextHorizontalMode.TextCenter
         def.VerticalMode = TextVerticalMode.TextVerticalMid
+        def.TextStyleId = TextHelper.EnsureStyle(db, tr)
         def.LayerId = layerId
         defRec.AppendEntity(def)
         tr.AddNewlyCreatedDBObject(def, True)
@@ -161,12 +191,14 @@ Public Module PileBlockHelper
     ''' </summary>
     Public Sub InsertPile(btr As BlockTableRecord, tr As Transaction, blockId As ObjectId,
                           attDefId As ObjectId, insPt As Point3d, angleRad As Double,
-                          pileNoText As String, layerId As ObjectId)
+                          pileNoText As String, layerId As ObjectId, data As PileData)
         Dim br As New BlockReference(insPt, blockId)
         br.Rotation = angleRad
         br.LayerId = layerId
         btr.AppendEntity(br)
         tr.AddNewlyCreatedDBObject(br, True)
+
+        If data IsNot Nothing Then data.WriteTo(br)
 
         If attDefId <> ObjectId.Null Then
             Dim attDef As AttributeDefinition = CType(tr.GetObject(attDefId, OpenMode.ForRead), AttributeDefinition)
