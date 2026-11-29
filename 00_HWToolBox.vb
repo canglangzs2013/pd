@@ -102,7 +102,14 @@ Public Class SlopeToolPanel
         gBz.Commands.Add(New ToolCommand("锚杆格式刷", "anchorbrush", "abrs"))
         gBz.Commands.Add(New ToolCommand("读取xlsx文件绘制表格", "xltb", "xltb"))
         gBz.Commands.Add(New ToolCommand("地形图一键置灰", "graymap", "graymap"))
+        gBz.Commands.Add(New ToolCommand("地形图裁切到边界内", "graymap", "clipmap"))
         groups.Add(gBz)
+
+        Dim gTerrain As New ToolGroup("地形剖切")
+        gTerrain.Commands.Add(New ToolCommand("① 由 GCD/DGX 构建地形数模", "graymap", "tinbld"))
+        gTerrain.Commands.Add(New ToolCommand("② 剖切数模绘制剖面图", "mgdraw", "tinsec"))
+        gTerrain.Commands.Add(New ToolCommand("③ 三维预览数模", "mgdraw", "tinview"))
+        groups.Add(gTerrain)
 
         Dim gPz As New ToolGroup("桩绘图")
         gPz.Commands.Add(New ToolCommand("① 平面布桩", "hzpz", "hzpz"))
@@ -135,11 +142,11 @@ Public Class SlopeToolPanel
         gDq.Commands.Add(New ToolCommand("  修改挡墙高度列表", "rwcfg", "rwcfg"))
         groups.Add(gDq)
 
-        Dim gDq2 As New ToolGroup("挡墙绘制2-平面（可选）")
-        gDq2.Commands.Add(New ToolCommand("① 导出挡墙平面中心线到数据文件", "rwpm", "rwpm"))
-        gDq2.Commands.Add(New ToolCommand("② 挡墙平面坐标计算", "rwst", "rwst"))
-        gDq2.Commands.Add(New ToolCommand("③ 从挡墙平面文件绘制平面布置图", "rwlay", "rwlay"))
-        gDq2.Commands.Add(New ToolCommand("④ 从挡墙平面文件绘制挡墙坐标表", "rwtb", "rwtb"))
+        Dim gDq2 As New ToolGroup("挡墙绘制2-平面")
+        gDq2.Commands.Add(New ToolCommand("④ 导出挡墙平面中心线到数据文件", "rwpm", "rwpm"))
+        gDq2.Commands.Add(New ToolCommand("⑤ 挡墙平面坐标计算", "rwst", "rwst"))
+        gDq2.Commands.Add(New ToolCommand("⑥ 从挡墙平面文件绘制平面布置图", "rwlay", "rwlay"))
+        gDq2.Commands.Add(New ToolCommand("⑦ 从挡墙平面文件绘制挡墙坐标表", "rwtb", "rwtb"))
         groups.Add(gDq2)
 
         Dim gTkth As New ToolGroup("图框图号")
@@ -151,11 +158,6 @@ Public Class SlopeToolPanel
         Dim gHp As New ToolGroup("滑坡计算")
         gHp.Commands.Add(New ToolCommand("导出滑坡剖面数据到文件", "getdata", "getdata"))
         groups.Add(gHp)
-
-        Dim gTerrain As New ToolGroup("地形剖切")
-        gTerrain.Commands.Add(New ToolCommand("① 由 GCD/DGX 构建地形数模", "graymap", "tinbld"))
-        gTerrain.Commands.Add(New ToolCommand("② 剖切数模绘制剖面图", "mgdraw", "tinsec"))
-        groups.Add(gTerrain)
 
         Return groups
     End Function

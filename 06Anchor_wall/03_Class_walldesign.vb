@@ -124,21 +124,16 @@ Public Class Class_walldesign
             dtMgdq.Columns.Add("右边线顶y", GetType(Decimal))
 
             ' 4. 按间距布肋柱并插值计算、布置锚杆
+            ' 首根肋柱中心 = 起始边界 + 半肋柱宽；逐根按间距递增；只保留右端不越出终止边界的完整肋柱，末端不足一根不截断。
             Dim ribCount As Integer = 0
-            Dim lastX As Decimal = xStart.Value
-            Dim x As Decimal = xStart.Value
+            Dim halfPW As Decimal = dPW / 2D
+            Dim x As Decimal = xStart.Value + halfPW
             Dim yFirstAnchor As Decimal? = Nothing   ' 方式3 横平竖直：首柱首锚高程，跨肋柱共享
-            While x <= xEnd.Value + CDec(Eps)
+            While x + halfPW <= xEnd.Value + CDec(Eps)
                 ribCount += AddRib(dtYt, dtYb, dtMgdq, x, dPW, dPD, dGH, dMD, dTMin, dBMin, dM,
                                    dLb, anchorMode, dDisStart, yFirstAnchor)
-                lastX = x
                 x += dPD
             End While
-            ' 末端不足一个间距时，补最后一根到终止位置
-            If ribCount > 0 AndAlso xEnd.Value - lastX > CDec(Eps) Then
-                ribCount += AddRib(dtYt, dtYb, dtMgdq, xEnd.Value, dPW, dPD, dGH, dMD, dTMin, dBMin, dM,
-                                   dLb, anchorMode, dDisStart, yFirstAnchor)
-            End If
 
             If ribCount = 0 Then
                 ed.WriteMessage(vbLf & "没有可计算的肋柱，命令退出。")
@@ -146,7 +141,7 @@ Public Class Class_walldesign
             End If
 
             ' 5. 生成冠梁顶/底折线顶点表（设计几何数据，绘图端只读表画线）
-            Dim dtGLtop As System.Data.DataTable, dtGLbot As System.Data.DataTable
+            Dim dtGLtop As System.Data.DataTable = Nothing, dtGLbot As System.Data.DataTable = Nothing
             BuildBeamTables(dtYt, dtMgdq, dGH, dtGLtop, dtGLbot)
 
             ' 6. 肋柱左右边线顶 y：在冠梁底表插值；缺值取肋柱顶 y_pile_top

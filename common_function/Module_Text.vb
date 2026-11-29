@@ -81,7 +81,8 @@ Public Module TextHelper
     Public Sub AddText(btr As BlockTableRecord, tr As Transaction, db As Database, text As String,
                        height As Double, pt As Point3d, rotation As Double,
                        hAlign As TextHorizontalMode, vAlign As TextVerticalMode,
-                       layerName As String, Optional aciIndex As Integer = 7)
+                       layerName As String, Optional aciIndex As Integer = 7,
+                       Optional colorAci As Integer? = Nothing)
         If String.IsNullOrWhiteSpace(text) Then Return
 
         Dim txt As New DBText()
@@ -95,6 +96,7 @@ Public Module TextHelper
         txt.AlignmentPoint = pt
         txt.TextStyleId = EnsureStyle(db, tr)
         txt.LayerId = EnsureLayer(db, tr, layerName, aciIndex)
+        If colorAci.HasValue Then txt.Color = Color.FromColorIndex(ColorMethod.ByColor, CShort(colorAci.Value))
         btr.AppendEntity(txt)
         tr.AddNewlyCreatedDBObject(txt, True)
     End Sub

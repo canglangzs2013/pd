@@ -5,16 +5,19 @@ Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.EditorInput
 Imports ZwSoft.ZwCAD.Geometry
 Imports ZwSoft.ZwCAD.Runtime
+Imports WinApp = System.Windows.Forms.Application
 
 ''' <summary>
 ''' 命令：tinsec  读取地形数模，选择一条剖切多段线，沿线内插高程并在当前图内绘制地形剖面图。
 ''' 数模默认取与当前图纸同名同目录的 .tin；缺失时可手动选择 .tin 文件。
+''' 剖面绘图由独立绘图器 SectionPlotter 完成，本命令只负责取数模、选线与高程内插。
 ''' </summary>
 Public Class Command_TinSection
 
-    Private Const SECTION_LAYER As String = "HW_地形剖面"
-    Private Const LINE_ACI As Short = 4
-    Private Const TEXT_H As Double = 0.25
+    Private Const BOUNDARY_LAYER As String = "HW_数模边界"
+    Private Const BOUNDARY_ACI As Short = 8
+    ''' <summary>剖面采样步长（m）：线段内部按该步长加密，避免长直线只取两端点而漏掉地形起伏。</summary>
+    Private Const SAMPLE_STEP As Double = 2.0
 
     <CommandMethod("tinsec")>
     Public Sub DrawSection()
@@ -30,12 +33,20 @@ Public Class Command_TinSection
             Dim model As TerrainModel = LoadModel(db, ed)
             If model Is Nothing Then Return
 
+            ' 1.5 绘制数模外缘边界圈（Z=0 平面闭合多段线），作剖切参照
+            Using tr As Transaction = db.TransactionManager.StartTransaction()
+                Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
+                Dim btr As BlockTableRecord = CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForWrite), BlockTableRecord)
+                DrawBoundary(btr, tr, db, model)
+                tr.Commit()
+            End Using
+
             ' 2. 选择剖切多段线
             Dim sectionId As ObjectId
             If Not SelectPolyline(ed, "请选择剖切多段线: ", sectionId) Then Return
 
             ' 3. 沿线内插高程，生成里程-高程剖面序列
-            Dim profile As New List(Of ProfilePoint)()
+            Dim profile As New List(Of SectionPlotter.ProfilePoint)()
             Dim outsideCount As Integer = 0
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 ReadSection(tr, sectionId, model, profile, outsideCount)
@@ -50,7 +61,7 @@ Public Class Command_TinSection
             ' 4. 定位剖面图左下角（回车默认按原始里程/高程落图）
             Dim minElev As Decimal = profile(0).Elev
             Dim maxElev As Decimal = profile(0).Elev
-            For Each q As ProfilePoint In profile
+            For Each q As SectionPlotter.ProfilePoint In profile
                 If q.Elev < minElev Then minElev = q.Elev
                 If q.Elev > maxElev Then maxElev = q.Elev
             Next
@@ -62,27 +73,33 @@ Public Class Command_TinSection
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
                 Dim btr As BlockTableRecord = CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForWrite), BlockTableRecord)
-                DrawProfile(tr, db, btr, profile, ox, oy)
+                SectionPlotter.DrawProfile(tr, db, btr, profile, ox, oy)
                 tr.Commit()
             End Using
 
             Dim length As Decimal = profile(profile.Count - 1).Station
-            ed.WriteMessage(vbLf & prefix_name & "剖面绘制完成：采样点 " & profile.Count &
-                            " 个，剖面长度 " & Fmt(length) & " m，高程范围 " &
-                            Fmt(minElev) & " ~ " & Fmt(maxElev) & " m。")
+            ed.WriteMessage(vbLf & "✅ " & prefix_name & "剖面绘制完成！")
+            ed.WriteMessage(vbLf & "💡 采样点 " & profile.Count & " 个，剖面长度 " & Fmt(length) &
+                            " m，高程范围 " & Fmt(minElev) & " ~ " & Fmt(maxElev) & " m。")
             If outsideCount > 0 Then
-                ed.WriteMessage(vbLf & prefix_name & "提示：" & outsideCount & " 个采样点落在数模范围外，已跳过。")
+                ed.WriteMessage(vbLf & "⚠ 提示：" & outsideCount & " 个采样点落在数模范围外，已跳过。")
             End If
         Catch ex As System.Exception
             ed.WriteMessage(vbLf & prefix_name & "剖切剖面出错：" & ex.Message)
+            ed.WriteMessage(vbLf & ex.ToString())
+            Try
+                File.AppendAllText(Path.Combine(Path.GetTempPath(), "tinsec_error.log"),
+                                   DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") & "  " & ex.ToString() & vbCrLf)
+            Catch
+            End Try
         End Try
     End Sub
 
-    ''' <summary>加载默认同名 .tin；缺失时弹窗选择；均失败返回 Nothing。</summary>
-    Private Function LoadModel(db As Database, ed As Editor) As TerrainModel
+    ''' <summary>加载默认同名 .tin；缺失时弹窗选择；均失败返回 Nothing。数模解析在后台线程执行，主线程循环保活刷新，避免大文件加载时界面冻结。</summary>
+    Friend Shared Function LoadModel(db As Database, ed As Editor) As TerrainModel
         Dim defaultPath As String = Command_TinBuild.DefaultTinPath(db.Filename)
         If File.Exists(defaultPath) Then
-            Dim model As TerrainModel = TerrainModel.LoadTin(defaultPath)
+            Dim model As TerrainModel = LoadInBackground(defaultPath, ed)
             If model IsNot Nothing Then Return model
         End If
 
@@ -94,11 +111,22 @@ Public Class Command_TinSection
             Return Nothing
         End If
 
-        Dim loaded As TerrainModel = TerrainModel.LoadTin(ofd.FileName)
+        Dim loaded As TerrainModel = LoadInBackground(ofd.FileName, ed)
         If loaded Is Nothing Then
             ed.WriteMessage(vbLf & prefix_name & "数模文件无法读取：" & ofd.FileName)
         End If
         Return loaded
+    End Function
+
+    ''' <summary>后台线程解析 .tin；主线程分段等待并刷新消息循环，加载完成后返回纯内存模型（不触碰 CAD 数据库）。</summary>
+    Friend Shared Function LoadInBackground(path As String, ed As Editor) As TerrainModel
+        ed.WriteMessage(vbLf & prefix_name & "正在加载数模文件，请稍候...")
+        Dim loadTask As Task(Of TerrainModel) = Task.Run(Function() TerrainModel.LoadTin(path))
+        Do
+            If loadTask.Wait(200) Then Exit Do
+            WinApp.DoEvents()
+        Loop
+        Return loadTask.Result
     End Function
 
     ''' <summary>单选一条多段线。</summary>
@@ -112,9 +140,9 @@ Public Class Command_TinSection
         Return True
     End Function
 
-    ''' <summary>读取剖切折线顶点，累积里程并内插高程。</summary>
+    ''' <summary>读取剖切折线，沿每条线段按 SAMPLE_STEP 步长加密内插高程，累积里程。</summary>
     Private Sub ReadSection(tr As Transaction, sectionId As ObjectId, model As TerrainModel,
-                            profile As List(Of ProfilePoint), ByRef outsideCount As Integer)
+                            profile As List(Of SectionPlotter.ProfilePoint), ByRef outsideCount As Integer)
         Dim ent As Entity = CType(tr.GetObject(sectionId, OpenMode.ForRead), Entity)
         Dim pl As Polyline = CType(ent, Polyline)
 
@@ -124,15 +152,22 @@ Public Class Command_TinSection
 
         For n As Integer = 0 To pl.NumberOfVertices - 1
             Dim p As Point3d = pl.GetPoint3dAt(n)
-            If hasPrev Then
-                station += CDec(Math.Sqrt((p.X - prev.X) ^ 2 + (p.Y - prev.Y) ^ 2))
-            End If
 
-            Dim elev As Decimal? = model.ElevateAt(CDec(p.X), CDec(p.Y))
-            If elev.HasValue Then
-                profile.Add(New ProfilePoint(station, elev.Value))
+            If hasPrev Then
+                Dim segLen As Double = Math.Sqrt((p.X - prev.X) ^ 2 + (p.Y - prev.Y) ^ 2)
+                If segLen > 1.0E-9 Then
+                    Dim steps As Integer = Math.Max(1, CInt(Math.Ceiling(segLen / SAMPLE_STEP)))
+                    For k As Integer = 1 To steps
+                        Dim t As Double = k / steps
+                        Dim sx As Double = prev.X + (p.X - prev.X) * t
+                        Dim sy As Double = prev.Y + (p.Y - prev.Y) * t
+                        Dim st As Decimal = station + CDec(segLen * t)
+                        AddSample(model, CDec(sx), CDec(sy), st, profile, outsideCount)
+                    Next
+                    station += CDec(segLen)
+                End If
             Else
-                outsideCount += 1
+                AddSample(model, CDec(p.X), CDec(p.Y), station, profile, outsideCount)
             End If
 
             prev = p
@@ -140,115 +175,34 @@ Public Class Command_TinSection
         Next
     End Sub
 
-    ''' <summary>在模型空间绘制剖面坐标轴、刻度、地面线与拐点高程标注。</summary>
-    Private Sub DrawProfile(tr As Transaction, db As Database, btr As BlockTableRecord,
-                             profile As List(Of ProfilePoint), ox As Double, oy As Double)
-        Dim layerId As ObjectId = TextHelper.EnsureLayer(db, tr, SECTION_LAYER, LINE_ACI)
+    ''' <summary>对单个平面点内插高程并写入剖面序列；范围外计入 outsideCount。</summary>
+    Private Sub AddSample(model As TerrainModel, x As Decimal, y As Decimal, station As Decimal,
+                          profile As List(Of SectionPlotter.ProfilePoint), ByRef outsideCount As Integer)
+        Dim elev As Decimal? = model.ElevateAt(x, y)
+        If elev.HasValue Then
+            profile.Add(New SectionPlotter.ProfilePoint(station, elev.Value))
+        Else
+            outsideCount += 1
+        End If
+    End Sub
 
-        Dim minElev As Decimal = profile(0).Elev
-        Dim maxElev As Decimal = profile(0).Elev
-        Dim maxStation As Decimal = profile(profile.Count - 1).Station
-        For Each q As ProfilePoint In profile
-            If q.Elev < minElev Then minElev = q.Elev
-            If q.Elev > maxElev Then maxElev = q.Elev
-        Next
+    ''' <summary>绘制数模外缘边界圈：闭合多段线，顶点 Z 恒为 0（纯平面圈）。</summary>
+    Private Sub DrawBoundary(btr As BlockTableRecord, tr As Transaction, db As Database, model As TerrainModel)
+        Dim ring As List(Of TerrainPoint) = model.GetOuterBoundary()
+        If ring.Count < 3 Then Return
 
-        ' 1. 坐标轴与刻度
-        DrawAxes(btr, tr, db, layerId, ox, oy, CDbl(maxStation), CDbl(minElev), CDbl(maxElev))
-
-        ' 2. 剖面地面线
         Dim pl As New Polyline()
-        For i As Integer = 0 To profile.Count - 1
-            Dim q As ProfilePoint = profile(i)
-            pl.AddVertexAt(i, New Point2d(ox + CDbl(q.Station), oy + CDbl(q.Elev)), 0, 0, 0)
+        For i As Integer = 0 To ring.Count - 1
+            pl.AddVertexAt(i, New Point2d(ring(i).X, ring(i).Y), 0.0, 0.0, 0.0)
         Next
-        pl.Closed = False
-        pl.LayerId = layerId
+        pl.Closed = True
+        pl.LayerId = TextHelper.EnsureLayer(db, tr, BOUNDARY_LAYER, BOUNDARY_ACI)
         btr.AppendEntity(pl)
         tr.AddNewlyCreatedDBObject(pl, True)
-
-        ' 3. 拐点高程标注（置于点上方）
-        For Each q As ProfilePoint In profile
-            Dim pt As New Point3d(ox + CDbl(q.Station), oy + CDbl(q.Elev), 0)
-            TextHelper.AddText(btr, tr, db, Fmt(q.Elev), TEXT_H, pt, 0.0,
-                               TextHorizontalMode.TextCenter, TextVerticalMode.TextBottom,
-                               SECTION_LAYER, LINE_ACI)
-        Next
     End Sub
-
-    ''' <summary>绘制水平里程轴、竖向高程轴及自动刻度短线与注记。</summary>
-    Private Sub DrawAxes(btr As BlockTableRecord, tr As Transaction, db As Database,
-                          layerId As ObjectId, ox As Double, oy As Double,
-                          maxStation As Double, minElev As Double, maxElev As Double)
-        Const TICK As Double = 0.3
-
-        ' 坐标轴：水平里程轴 + 竖向高程轴
-        DrawLine(btr, tr, layerId, New Point3d(ox, oy + minElev, 0), New Point3d(ox + maxStation, oy + minElev, 0))
-        DrawLine(btr, tr, layerId, New Point3d(ox, oy + minElev, 0), New Point3d(ox, oy + maxElev, 0))
-
-        ' 水平里程刻度
-        Dim stepX As Double = NiceStep(maxStation, 8.0)
-        Dim x As Double = 0.0
-        Do While x <= maxStation + 1.0E-6
-            Dim px As Double = ox + x
-            DrawLine(btr, tr, layerId, New Point3d(px, oy + minElev, 0), New Point3d(px, oy + minElev + TICK, 0))
-            TextHelper.AddText(btr, tr, db, Fmt(CDec(x)), TEXT_H, New Point3d(px, oy + minElev, 0), 0.0,
-                               TextHorizontalMode.TextCenter, TextVerticalMode.TextTop, SECTION_LAYER, LINE_ACI)
-            x += stepX
-        Loop
-
-        ' 竖向高程刻度
-        Dim stepY As Double = NiceStep(Math.Max(maxElev - minElev, 1.0), 8.0)
-        Dim y As Double = Math.Ceiling(minElev / stepY) * stepY
-        Do While y <= maxElev + 1.0E-6
-            Dim py As Double = oy + y
-            DrawLine(btr, tr, layerId, New Point3d(ox - TICK, py, 0), New Point3d(ox, py, 0))
-            TextHelper.AddText(btr, tr, db, Fmt(CDec(y)), TEXT_H, New Point3d(ox, py, 0), 0.0,
-                               TextHorizontalMode.TextRight, TextVerticalMode.TextVerticalMid, SECTION_LAYER, LINE_ACI)
-            y += stepY
-        Loop
-    End Sub
-
-    ''' <summary>画一条直线实体并入库。</summary>
-    Private Sub DrawLine(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
-                          p1 As Point3d, p2 As Point3d)
-        Dim ln As New Line(p1, p2)
-        ln.LayerId = layerId
-        btr.AppendEntity(ln)
-        tr.AddNewlyCreatedDBObject(ln, True)
-    End Sub
-
-    ''' <summary>按量程自动选取整齐刻度步长（1/2/5×10^n），目标刻度数约 target 个。</summary>
-    Private Shared Function NiceStep(range As Double, target As Double) As Double
-        If range <= 0 OrElse target <= 0 Then Return 1.0
-        Dim raw As Double = range / target
-        Dim mag As Double = Math.Pow(10.0, Math.Floor(Math.Log10(raw)))
-        Dim norm As Double = raw / mag
-        Dim mult As Double = 1.0
-        If norm < 1.5 Then
-            mult = 1.0
-        ElseIf norm < 3.0 Then
-            mult = 2.0
-        ElseIf norm < 7.0 Then
-            mult = 5.0
-        Else
-            mult = 10.0
-        End If
-        Return mult * mag
-    End Function
 
     Private Shared Function Fmt(v As Decimal) As String
         Return v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
     End Function
-
-    ''' <summary>剖面采样点：里程 + 高程。</summary>
-    Private Structure ProfilePoint
-        Public Station As Decimal
-        Public Elev As Decimal
-        Public Sub New(station As Decimal, elev As Decimal)
-            Me.Station = station
-            Me.Elev = elev
-        End Sub
-    End Structure
 
 End Class

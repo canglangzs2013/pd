@@ -1,4 +1,5 @@
 Imports System.Collections
+Imports System.Collections.Generic
 Imports System.Data
 Imports System.Globalization
 Imports ZwSoft.ZwCAD.Runtime
@@ -25,6 +26,9 @@ Public Class Class_RetainMatch
             ' 1. 选择挡墙平面数据文件
             Dim planePath As String = PickXlsx(prefix_name & "选择挡墙平面数据文件（含「挡墙中心线坐标」表）")
             If String.IsNullOrEmpty(planePath) Then Return
+            If Not IsFileWritable(planePath) Then
+                ed.WriteMessage(vbLf & "平面数据文件被占用，请先关闭后重试：" & planePath) : Return
+            End If
             Dim dsPlane As DataSet = Read_Xlsx_To_DataSet(planePath)
             Dim dtPm As DataTable = GetSheet(dsPlane, SHEET_PM)
             If dtPm Is Nothing OrElse dtPm.Rows.Count = 0 Then
@@ -58,6 +62,10 @@ Public Class Class_RetainMatch
             dtSt.Columns.Add("分段号", GetType(String))
             dtSt.Columns("挡墙编号").Caption = "挡墙编号"
             dtSt.Columns("分段号").Caption = "分段号"
+            dtSt.Columns.Add("挡墙分段名称", GetType(String))
+            dtSt.Columns.Add("挡墙名称", GetType(String))
+            dtSt.Columns("挡墙分段名称").Caption = "挡墙分段名称"
+            dtSt.Columns("挡墙名称").Caption = "挡墙名称"
             dtSt.Columns.Add("桩号起始", GetType(Decimal))
             dtSt.Columns.Add("桩号终止", GetType(Decimal))
             dtSt.Columns.Add("pm_x_start", GetType(Decimal))
@@ -90,6 +98,8 @@ Public Class Class_RetainMatch
                 Dim no As Integer
                 row("挡墙编号") = If(Integer.TryParse(noText, NumberStyles.Any, CultureInfo.InvariantCulture, no), no, 0)
                 row("分段号") = Cell(r, "分段号")
+                row("挡墙分段名称") = Cell(r, "挡墙分段名称")
+                row("挡墙名称") = Cell(r, "挡墙名称")
                 row("桩号起始") = Math.Round(st0.Value, 4)
                 row("桩号终止") = Math.Round(st1.Value, 4)
                 SetCoord(row, "pm_x_start", x0) : SetCoord(row, "pm_y_start", y0)
@@ -104,14 +114,70 @@ Public Class Class_RetainMatch
                 ed.WriteMessage(vbLf & "没有可匹配的挡墙分段，命令退出。") : Return
             End If
 
-            ' 5. 覆盖保存回平面数据文件：保留原有表，替换「挡墙设计坐标表」
+            ' 5. 构建「挡墙分段桩号表」：桩号 / x / y / 类型 / 标记文字
+            Dim dtMark As New DataTable(DT_MARK)
+            dtMark.Columns.Add("桩号", GetType(Decimal))
+            dtMark.Columns.Add("x", GetType(Decimal))
+            dtMark.Columns.Add("y", GetType(Decimal))
+            dtMark.Columns.Add("类型", GetType(String))
+            dtMark.Columns.Add("标记文字", GetType(String))
+
+            ' 1. 分段起始 / 终止桩号及坐标，标记文字为分段名称+挡墙设计起点/终点
+            Dim groups As New Dictionary(Of String, List(Of DataRow))()
+            For Each row As DataRow In dtSt.Rows
+                Dim key As String = If(String.IsNullOrWhiteSpace(Cell(row, "挡墙分段名称")), Cell(row, "分段号"), Cell(row, "挡墙分段名称"))
+                If Not groups.ContainsKey(key) Then groups(key) = New List(Of DataRow)()
+                groups(key).Add(row)
+            Next
+            For Each kv As KeyValuePair(Of String, List(Of DataRow)) In groups
+                Dim g As List(Of DataRow) = kv.Value.OrderBy(Function(r) CDec(r("桩号起始"))).ToList()
+                AddMarkRow(dtMark, g(0), "桩号起始", "pm_x_start", "pm_y_start", MT_SEG_START, kv.Key & "挡墙设计起点")
+                AddMarkRow(dtMark, g(g.Count - 1), "桩号终止", "pm_x_end", "pm_y_end", MT_SEG_END, kv.Key & "挡墙设计终点")
+            Next
+
+            ' 2. 补中心线遗漏桩号为平面转折点（已为分段起/终点的不重复添加）
+            For Each p As DataRow In dtPm.Rows
+                Dim st As Decimal? = ToDec(Cell(p, "桩号"))
+                If Not st.HasValue OrElse MarkHasStation(dtMark, st.Value) Then Continue For
+                Dim x As Decimal? = ToDec(Cell(p, "x"))
+                Dim y As Decimal? = ToDec(Cell(p, "y"))
+                AddMarkPoint(dtMark, st.Value, x, y, MT_PLAN, "")
+            Next
+
+            ' 3. 补各小挡墙起止桩号（已存在则跳过），类型记为挡墙分割点
+            For Each s As DataRow In dtSt.Rows
+                Dim st0 As Decimal? = ToDec(Cell(s, "桩号起始"))
+                If st0.HasValue AndAlso Not MarkHasStation(dtMark, st0.Value) Then
+                    AddMarkPoint(dtMark, st0.Value, ToDec(Cell(s, "pm_x_start")), ToDec(Cell(s, "pm_y_start")), MT_SPLIT, "")
+                End If
+                Dim st1 As Decimal? = ToDec(Cell(s, "桩号终止"))
+                If st1.HasValue AndAlso Not MarkHasStation(dtMark, st1.Value) Then
+                    AddMarkPoint(dtMark, st1.Value, ToDec(Cell(s, "pm_x_end")), ToDec(Cell(s, "pm_y_end")), MT_SPLIT, "")
+                End If
+            Next
+
+            ' 4. 按桩号升序排列
+            Dim view As DataView = dtMark.DefaultView
+            view.Sort = "桩号"
+            dtMark = view.ToTable()
+
+            ' 6. 覆盖保存回平面数据文件：保留原有表，替换「挡墙设计坐标表」「挡墙分段桩号表」
             Dim oldSt As DataTable = GetSheet(dsPlane, SHEET_ST)
             If oldSt IsNot Nothing Then dsPlane.Tables.Remove(oldSt)
+            Dim oldMark As DataTable = GetSheet(dsPlane, SHEET_MARK)
+            If oldMark IsNot Nothing Then dsPlane.Tables.Remove(oldMark)
             dsPlane.Tables.Add(dtSt)
+            dsPlane.Tables.Add(dtMark)
 
             Dim sheetNames As New ArrayList()
             For Each t As DataTable In dsPlane.Tables
-                sheetNames.Add(If(t Is dtSt, SHEET_ST, t.TableName))
+                If t Is dtSt Then
+                    sheetNames.Add(SHEET_ST)
+                ElseIf t Is dtMark Then
+                    sheetNames.Add(SHEET_MARK)
+                Else
+                    sheetNames.Add(t.TableName)
+                End If
             Next
 
             If Not IsFileWritable(planePath) Then
@@ -145,6 +211,34 @@ Public Class Class_RetainMatch
             row(col) = System.DBNull.Value
         End If
     End Sub
+
+    ''' <summary>从设计坐标表行取桩号/坐标追加一条分段桩号表记录。</summary>
+    Private Shared Sub AddMarkRow(dt As DataTable, src As DataRow, stCol As String, xCol As String, yCol As String, type As String, mark As String)
+        Dim st As Decimal? = ToDec(Cell(src, stCol))
+        If Not st.HasValue Then Return
+        Dim x As Decimal? = If(src.IsNull(xCol), Nothing, ToDec(Cell(src, xCol)))
+        Dim y As Decimal? = If(src.IsNull(yCol), Nothing, ToDec(Cell(src, yCol)))
+        AddMarkPoint(dt, st.Value, x, y, type, mark)
+    End Sub
+
+    ''' <summary>向分段桩号表追加一条桩号/坐标/类型/标记文字记录。</summary>
+    Private Shared Sub AddMarkPoint(dt As DataTable, st As Decimal, x As Decimal?, y As Decimal?, type As String, mark As String)
+        Dim r As DataRow = dt.NewRow()
+        r("桩号") = Math.Round(st, 4)
+        If x.HasValue Then r("x") = Math.Round(x.Value, 4) Else r("x") = System.DBNull.Value
+        If y.HasValue Then r("y") = Math.Round(y.Value, 4) Else r("y") = System.DBNull.Value
+        r("类型") = type
+        r("标记文字") = mark
+        dt.Rows.Add(r)
+    End Sub
+
+    ''' <summary>分段桩号表是否已含指定桩号（容差比较）。</summary>
+    Private Shared Function MarkHasStation(dt As DataTable, st As Decimal) As Boolean
+        For Each r As DataRow In dt.Rows
+            If Not r.IsNull("桩号") AndAlso Math.Abs(CDec(r("桩号")) - st) <= WallGradeHelper.Eps Then Return True
+        Next
+        Return False
+    End Function
 
     ''' <summary>弹出 xlsx 选择框；取消返回空串。</summary>
     Private Shared Function PickXlsx(title As String) As String

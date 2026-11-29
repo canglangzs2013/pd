@@ -28,7 +28,7 @@ Public Class Class_profileexport
         Try
             ' 1. 分别选择三条多段线
             Dim terrainId As ObjectId
-            If Not SelectPolyline(ed, "请选择地形线（地面线）: ", terrainId) Then Return
+            If Not SelectPolyline(ed, "请选择地形线: ", terrainId) Then Return
             Dim topId As ObjectId
             If Not SelectPolyline(ed, "请选择设计顶纵线（桩顶高程 yt）: ", topId) Then Return
             Dim bottomId As ObjectId

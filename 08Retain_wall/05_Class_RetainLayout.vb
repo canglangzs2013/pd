@@ -5,27 +5,33 @@ Imports ZwSoft.ZwCAD.Runtime
 Imports ZwSoft.ZwCAD.ApplicationServices
 Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.Geometry
+Imports ZwSoft.ZwCAD.Colors
 Imports ZwSoft.ZwCAD.EditorInput
 Imports DataTable = System.Data.DataTable
 
 ''' <summary>
 ''' 挡墙平面布置图绘制命令：rwlay。
-''' 读挡墙平面数据文件：必须含「挡墙设计坐标表」；由「挡墙中心线坐标」表绘布置线（全局宽度 0），
-''' 由「挡墙设计坐标表」绘各分段起止连线（全局线宽 0.06）与去重后的桩号、桩号线。
+''' 数据源为「挡墙分段桩号表」（桩号 / x / y / 类型 / 标记文字）：
+''' 中心线细线贯穿全部点；分段起终、平面转折点、挡墙分割点按类型分层画桩号线与桩号文字；
+''' 分段起终之间叠加加粗墙身折线；标记文字非空时一并绘制。
 ''' </summary>
 Public Class Class_RetainLayout
 
-    Private Const PLAN_WIDTH As Double = 0
-    Private Const SEG_WIDTH As Double = 0.06
+    Private Const CENTER_WIDTH As Double = 0.01
+    Private Const WALL_WIDTH As Double = 0.1
     Private Const TEXT_H As Double = 0.3
     Private Const TICK_LEN As Double = 3.0
     Private Const TEXT_OFF As Double = 0.05
+    Private Const COLOR_GREEN As Integer = 3
+    Private Const COLOR_PURPLE As Integer = 210
 
-    Private ReadOnly LAYER_PLAN As String = app_name_simple & "_挡墙_布置线"
-    Private ReadOnly LAYER_SEG As String = app_name_simple & "_挡墙_分段线"
-    Private ReadOnly LAYER_STATION_LINE As String = app_name_simple & "_挡墙_桩号线"
-    Private ReadOnly LAYER_STATION_TXT As String = app_name_simple & "_挡墙_桩号文字"
-    Private ReadOnly LAYER_NOTE As String = app_name_simple & "_挡墙平面_挡墙起始终止文字"
+    Private ReadOnly LAYER_CENTER As String = app_name_simple & "_挡墙平面图_挡墙中心线"
+    Private ReadOnly LAYER_SEG_LINE As String = app_name_simple & "_挡墙平面图_挡墙分段桩号线"
+    Private ReadOnly LAYER_SEG_TXT As String = app_name_simple & "_挡墙平面图_挡墙分段桩号"
+    Private ReadOnly LAYER_SEG_NOTE As String = app_name_simple & "_挡墙平面图_挡墙分段桩号标记文字"
+    Private ReadOnly LAYER_TURN_LINE As String = app_name_simple & "_挡墙平面图_地形转折点桩号线"
+    Private ReadOnly LAYER_TURN_TXT As String = app_name_simple & "_挡墙平面图_地形转折点桩号"
+    Private ReadOnly LAYER_WALL_LINE As String = app_name_simple & "_挡墙平面图_加粗挡墙纵线"
 
     <CommandMethod("rwlay")>
     Public Sub DrawLayout()
@@ -42,58 +48,36 @@ Public Class Class_RetainLayout
             If ofd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
 
             Dim ds As DataSet = Read_Xlsx_To_DataSet(ofd.FileName)
-            Dim dtSt As DataTable = GetSheet(ds, SHEET_ST)
-            If dtSt Is Nothing OrElse dtSt.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "文件缺少「挡墙设计坐标表」，请先执行 rwst 匹配，命令退出。") : Return
-            End If
-            Dim dtPm As DataTable = GetSheet(ds, SHEET_PM)
-            If dtPm Is Nothing OrElse dtPm.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "文件缺少「挡墙中心线坐标」表，命令退出。") : Return
+            Dim dtMark As DataTable = GetSheet(ds, SHEET_MARK)
+            If dtMark Is Nothing OrElse dtMark.Rows.Count = 0 Then
+                ed.WriteMessage(vbLf & "文件缺少「挡墙分段桩号表」，请先执行 rwst 匹配，命令退出。") : Return
             End If
 
-            ' 布置线顶点（按里程排序）
-            Dim planPts As List(Of PlanPt) = ReadPlanPts(dtPm)
-            If planPts.Count = 0 Then
-                ed.WriteMessage(vbLf & "挡墙中心线坐标表无有效数据，命令退出。") : Return
+            Dim pts As List(Of MarkPt) = ReadMarks(dtMark)
+            If pts.Count = 0 Then
+                ed.WriteMessage(vbLf & "挡墙分段桩号表无有效数据，命令退出。") : Return
             End If
+            pts.Sort(Function(a, b) a.Station.CompareTo(b.Station))
+            ComputeAngles(pts)
 
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 Dim btr As BlockTableRecord = tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite)
-                Dim idPlan As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_PLAN, 6)
-                Dim idSeg As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_SEG, 3)
-                Dim idStLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_STATION_LINE, 6)
-                Dim idStTxt As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_STATION_TXT, 7)
-                TextHelper.EnsureLayer(db, tr, LAYER_NOTE, 7)
+                Dim idCenter As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_CENTER, COLOR_GREEN)
+                Dim idSegLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_SEG_LINE, 3)
+                TextHelper.EnsureLayer(db, tr, LAYER_SEG_TXT, 7)
+                TextHelper.EnsureLayer(db, tr, LAYER_SEG_NOTE, 7)
+                Dim idTurnLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_TURN_LINE, 5)
+                TextHelper.EnsureLayer(db, tr, LAYER_TURN_TXT, 7)
+                Dim idWallLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_WALL_LINE, COLOR_PURPLE)
 
-                DrawPlanLine(btr, tr, idPlan, planPts)
+                ' 5.1 中心线细线：全部点贯穿连线
+                DrawPolyline(btr, tr, idCenter, pts, CENTER_WIDTH)
 
-                Dim marks As New List(Of StationMark)()
-                Dim startBySec As New Dictionary(Of String, SegRow)()
-                Dim endBySec As New Dictionary(Of String, SegRow)()
-                For Each r As DataRow In dtSt.Rows
-                    Dim x0 As Decimal? = ToDec(Cell(r, "起点X坐标"))
-                    Dim y0 As Decimal? = ToDec(Cell(r, "起点Y坐标"))
-                    Dim x1 As Decimal? = ToDec(Cell(r, "终点X坐标"))
-                    Dim y1 As Decimal? = ToDec(Cell(r, "终点Y坐标"))
-                    Dim st0 As Decimal? = ToDec(Cell(r, "桩号起始"))
-                    Dim st1 As Decimal? = ToDec(Cell(r, "桩号终止"))
-                    If Not (x0.HasValue AndAlso y0.HasValue AndAlso x1.HasValue AndAlso y1.HasValue) Then Continue For
+                ' 5.4 加粗墙身折线：分段起始 → 挡墙分割点 / 平面转折点 → 分段终止，分段间不连
+                DrawWallSegments(btr, tr, idWallLine, pts)
 
-                    DrawSegment(btr, tr, idSeg, x0.Value, y0.Value, x1.Value, y1.Value)
-
-                    Dim ang As Double = Math.Atan2(CDbl(y1.Value - y0.Value), CDbl(x1.Value - x0.Value))
-                    If st0.HasValue Then marks.Add(New StationMark(st0.Value, x0.Value, y0.Value, ang))
-                    If st1.HasValue Then marks.Add(New StationMark(st1.Value, x1.Value, y1.Value, ang))
-
-                    Dim secNo As String = Cell(r, "分段号")
-                    Dim seg As New SegRow(secNo, x0.Value, y0.Value, x1.Value, y1.Value, ang)
-                    If Not startBySec.ContainsKey(secNo) Then startBySec(secNo) = seg
-                    endBySec(secNo) = seg
-                Next
-
-                DrawStationMarks(btr, tr, db, idStLine, idStTxt, marks)
-                DrawSegmentNotes(btr, tr, db, startBySec, True)
-                DrawSegmentNotes(btr, tr, db, endBySec, False)
+                ' 5.2 / 5.3 / 5.4 各类型点桩号线、桩号文字与标记文字
+                DrawMarks(btr, tr, db, pts)
 
                 tr.Commit()
                 ed.WriteMessage(vbLf & prefix_name & "挡墙布置图绘制完成。")
@@ -103,137 +87,141 @@ Public Class Class_RetainLayout
         End Try
     End Sub
 
-    ''' <summary>布置线：沿平面顶点连线，全局宽度 0。</summary>
-    Private Sub DrawPlanLine(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId, pts As List(Of PlanPt))
-        Dim pl As New Polyline()
-        For i As Integer = 0 To pts.Count - 1
-            pl.AddVertexAt(i, New Point2d(CDbl(pts(i).X), CDbl(pts(i).Y)), 0, 0, 0)
-        Next
-        pl.ConstantWidth = PLAN_WIDTH
-        pl.LayerId = layerId
-        btr.AppendEntity(pl)
-        tr.AddNewlyCreatedDBObject(pl, True)
-    End Sub
-
-    ''' <summary>分段起止连线，全局线宽 0.06。</summary>
-    Private Sub DrawSegment(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
-                            x0 As Decimal, y0 As Decimal, x1 As Decimal, y1 As Decimal)
-        Dim pl As New Polyline()
-        pl.AddVertexAt(0, New Point2d(CDbl(x0), CDbl(y0)), 0, 0, 0)
-        pl.AddVertexAt(1, New Point2d(CDbl(x1), CDbl(y1)), 0, 0, 0)
-        pl.ConstantWidth = SEG_WIDTH
-        pl.LayerId = layerId
-        btr.AppendEntity(pl)
-        tr.AddNewlyCreatedDBObject(pl, True)
-    End Sub
-
-    ''' <summary>桩号标记：按里程去重，沿线段法向画桩号线，文字平行桩号短线、按前进方向可读。</summary>
-    Private Sub DrawStationMarks(btr As BlockTableRecord, tr As Transaction, db As Database,
-                                 lineLayerId As ObjectId, txtLayerId As ObjectId, marks As List(Of StationMark))
-        If marks.Count = 0 Then Return
-        marks.Sort(Function(a, b) a.Station.CompareTo(b.Station))
-
-        Dim uniq As New List(Of StationMark)()
-        For Each m As StationMark In marks
-            If uniq.Count = 0 OrElse Math.Abs(m.Station - uniq(uniq.Count - 1).Station) > WallGradeHelper.Eps Then
-                uniq.Add(m)
-            End If
-        Next
-
-        For Each m As StationMark In uniq
-            Dim px As Double = CDbl(m.X)
-            Dim py As Double = CDbl(m.Y)
-            ' 前进方向右侧法向
-            Dim nx As Double = Math.Sin(m.Angle)
-            Dim ny As Double = -Math.Cos(m.Angle)
-
-            Dim tick As New Polyline()
-            tick.AddVertexAt(0, New Point2d(px, py), 0, 0, 0)
-            tick.AddVertexAt(1, New Point2d(px + nx * TICK_LEN, py + ny * TICK_LEN), 0, 0, 0)
-            tick.ConstantWidth = 0
-            tick.LayerId = lineLayerId
-            btr.AppendEntity(tick)
-            tr.AddNewlyCreatedDBObject(tick, True)
-
-            ' 对齐点：桩号线终点，再沿切向偏移 0.05；文字平行桩号短线（路线法向），右上对齐
-            Dim tx As Double = Math.Cos(m.Angle)
-            Dim ty As Double = Math.Sin(m.Angle)
-            Dim ex As Double = px + nx * TICK_LEN
-            Dim ey As Double = py + ny * TICK_LEN
-            Dim pt As New Point3d(ex - tx * TEXT_OFF, ey - ty * TEXT_OFF, 0)
-            Dim tickAngle As Double = m.Angle + Math.PI / 2.0
-            If Math.Cos(tickAngle) < 0D Then tickAngle += Math.PI
-            TextHelper.AddText(btr, tr, db, StationHelper.FormatStation(m.Station), TEXT_H, pt, tickAngle,
-                TextHorizontalMode.TextRight, TextVerticalMode.TextTop, LAYER_STATION_TXT, 7)
-        Next
-    End Sub
-
-    ''' <summary>分段起止说明：在每段首行起点 / 末行终点旁标注"N号挡墙设计起点/终点"，文字平行桩号线，左下对齐。</summary>
-    Private Sub DrawSegmentNotes(btr As BlockTableRecord, tr As Transaction, db As Database,
-                                 segs As Dictionary(Of String, SegRow), isStart As Boolean)
-        For Each kv As KeyValuePair(Of String, SegRow) In segs
-            Dim s As SegRow = kv.Value
-            If String.IsNullOrWhiteSpace(s.SecNo) Then Continue For
-            Dim px As Double = If(isStart, CDbl(s.X0), CDbl(s.X1))
-            Dim py As Double = If(isStart, CDbl(s.Y0), CDbl(s.Y1))
-            Dim nx As Double = Math.Sin(s.Angle)
-            Dim ny As Double = -Math.Cos(s.Angle)
-            Dim tx As Double = Math.Cos(s.Angle)
-            Dim ty As Double = Math.Sin(s.Angle)
-            Dim ex As Double = px + nx * TICK_LEN
-            Dim ey As Double = py + ny * TICK_LEN
-            Dim pt As New Point3d(ex + tx * TEXT_OFF, ey + ty * TEXT_OFF, 0)
-            Dim text As String = s.SecNo & "号挡墙设计" & If(isStart, "起点", "终点")
-            Dim tickAngle As Double = s.Angle + Math.PI / 2.0
-            If Math.Cos(tickAngle) < 0D Then tickAngle += Math.PI
-            TextHelper.AddText(btr, tr, db, text, TEXT_H, pt, tickAngle,
-                TextHorizontalMode.TextRight, TextVerticalMode.TextBottom, LAYER_NOTE, 7)
-        Next
-    End Sub
-
-    ''' <summary>读取平面坐标点（里程 / x / y），按里程升序。</summary>
-    Private Shared Function ReadPlanPts(dt As DataTable) As List(Of PlanPt)
-        Dim pts As New List(Of PlanPt)()
+    ''' <summary>读取分段桩号表：桩号 / x / y / 类型 / 标记文字。</summary>
+    Private Shared Function ReadMarks(dt As DataTable) As List(Of MarkPt)
+        Dim list As New List(Of MarkPt)()
         For Each r As DataRow In dt.Rows
             Dim st As Decimal? = ToDec(Cell(r, "桩号"))
             Dim x As Decimal? = ToDec(Cell(r, "x"))
             Dim y As Decimal? = ToDec(Cell(r, "y"))
-            If st.HasValue AndAlso x.HasValue AndAlso y.HasValue Then
-                pts.Add(New PlanPt(st.Value, x.Value, y.Value))
-            End If
+            If Not (st.HasValue AndAlso x.HasValue AndAlso y.HasValue) Then Continue For
+            list.Add(New MarkPt(st.Value, x.Value, y.Value, Cell(r, "类型"), Cell(r, "标记文字")))
         Next
-        pts.Sort(Function(a, b) a.Station.CompareTo(b.Station))
-        Return pts
+        Return list
     End Function
 
-    Private Structure PlanPt
-        Public Station As Decimal
-        Public X As Decimal
-        Public Y As Decimal
-        Public Sub New(station As Decimal, x As Decimal, y As Decimal)
-            Me.Station = station : Me.X = x : Me.Y = y
-        End Sub
-    End Structure
+    ''' <summary>
+    ''' 计算各点切线角：直线段取沿前进方向；地形转折处取前后两段单位方向向量之和的角（方向平均）。
+    ''' </summary>
+    Private Shared Sub ComputeAngles(pts As List(Of MarkPt))
+        Dim n As Integer = pts.Count
+        If n = 0 Then Return
+        For i As Integer = 0 To n - 1
+            Dim sx As Double = 0.0, sy As Double = 0.0
+            If i > 0 Then
+                Dim dx As Double = CDbl(pts(i).X - pts(i - 1).X)
+                Dim dy As Double = CDbl(pts(i).Y - pts(i - 1).Y)
+                Dim len As Double = Math.Sqrt(dx * dx + dy * dy)
+                If len > WallGradeHelper.Eps Then sx += dx / len : sy += dy / len
+            End If
+            If i < n - 1 Then
+                Dim dx As Double = CDbl(pts(i + 1).X - pts(i).X)
+                Dim dy As Double = CDbl(pts(i + 1).Y - pts(i).Y)
+                Dim len As Double = Math.Sqrt(dx * dx + dy * dy)
+                If len > WallGradeHelper.Eps Then sx += dx / len : sy += dy / len
+            End If
+            pts(i).Angle = If(Math.Sqrt(sx * sx + sy * sy) > WallGradeHelper.Eps,
+                              Math.Atan2(sy, sx), 0.0)
+        Next
+    End Sub
 
-    Private Class StationMark
+    ''' <summary>沿顶点连成多段线，按给定全局线宽与图层输出。</summary>
+    Private Sub DrawPolyline(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
+                             pts As List(Of MarkPt), width As Double)
+        If pts.Count = 0 Then Return
+        Dim pl As New Polyline()
+        For i As Integer = 0 To pts.Count - 1
+            pl.AddVertexAt(i, New Point2d(CDbl(pts(i).X), CDbl(pts(i).Y)), 0, 0, 0)
+        Next
+        pl.ConstantWidth = width
+        pl.LayerId = layerId
+        btr.AppendEntity(pl)
+        tr.AddNewlyCreatedDBObject(pl, True)
+    End Sub
+
+    ''' <summary>加粗墙身折线：按分段起始开段，段内挡墙分割点与平面转折点依次入段，分段终止闭段，分段间隙不连线。</summary>
+    Private Sub DrawWallSegments(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId, pts As List(Of MarkPt))
+        Dim cur As New List(Of MarkPt)()
+        Dim openSeg As Boolean = False
+        For Each m As MarkPt In pts
+            Select Case m.Type
+                Case MT_SEG_START
+                    cur = New List(Of MarkPt)()
+                    cur.Add(m)
+                    openSeg = True
+                Case MT_SPLIT, MT_PLAN
+                    If openSeg Then cur.Add(m)
+                Case MT_SEG_END
+                    If openSeg Then
+                        cur.Add(m)
+                        DrawPolyline(btr, tr, layerId, cur, WALL_WIDTH)
+                        openSeg = False
+                        cur = New List(Of MarkPt)()
+                    End If
+            End Select
+        Next
+    End Sub
+
+    ''' <summary>各类型点桩号线 / 桩号文字；分段起终额外绘制标记文字。</summary>
+    Private Sub DrawMarks(btr As BlockTableRecord, tr As Transaction, db As Database, pts As List(Of MarkPt))
+        For Each m As MarkPt In pts
+            Dim lineLayer As String, txtLayer As String, noteLayer As String
+            Select Case m.Type
+                Case MT_SEG_START, MT_SEG_END
+                    lineLayer = LAYER_SEG_LINE : txtLayer = LAYER_SEG_TXT : noteLayer = LAYER_SEG_NOTE
+                Case MT_PLAN
+                    lineLayer = LAYER_TURN_LINE : txtLayer = LAYER_TURN_TXT : noteLayer = ""
+                Case Else
+                    Continue For
+            End Select
+
+            Dim px As Double = CDbl(m.X)
+            Dim py As Double = CDbl(m.Y)
+            Dim tx As Double = Math.Cos(m.Angle)
+            Dim ty As Double = Math.Sin(m.Angle)
+            Dim nx As Double = Math.Sin(m.Angle)
+            Dim ny As Double = -Math.Cos(m.Angle)
+
+            ' 桩号线（法向短线）
+            Dim tick As New Polyline()
+            tick.AddVertexAt(0, New Point2d(px, py), 0, 0, 0)
+            tick.AddVertexAt(1, New Point2d(px + nx * TICK_LEN, py + ny * TICK_LEN), 0, 0, 0)
+            tick.ConstantWidth = 0
+            tick.LayerId = TextHelper.EnsureLayer(db, tr, lineLayer, 6)
+            tick.Color = Color.FromColorIndex(ColorMethod.ByColor, CShort(COLOR_GREEN))
+            btr.AppendEntity(tick)
+            tr.AddNewlyCreatedDBObject(tick, True)
+
+            Dim ex As Double = px + nx * TICK_LEN
+            Dim ey As Double = py + ny * TICK_LEN
+            ' 文字基线沿桩号线（桩点→端头）方向，字头朝线路前进方向；转角归一到 (-π, π]
+            Dim textAngle As Double = Math.Atan2(ny, nx)
+            If textAngle > Math.PI Then textAngle -= 2.0 * Math.PI
+            If textAngle <= -Math.PI Then textAngle += 2.0 * Math.PI
+
+            ' 桩号文字：端头切向正侧偏移 0.05，右下对齐
+            Dim ptSt As New Point3d(ex + tx * TEXT_OFF, ey + ty * TEXT_OFF, 0)
+            TextHelper.AddText(btr, tr, db, StationHelper.FormatStation(m.Station), TEXT_H, ptSt, textAngle,
+                TextHorizontalMode.TextRight, TextVerticalMode.TextBottom, txtLayer, 7, COLOR_GREEN)
+
+            ' 标记文字：端头切向负侧偏移 0.05，右上对齐（非空才画）
+            If Not String.IsNullOrWhiteSpace(m.Mark) Then
+                Dim ptNote As New Point3d(ex - tx * TEXT_OFF, ey - ty * TEXT_OFF, 0)
+                TextHelper.AddText(btr, tr, db, m.Mark, TEXT_H, ptNote, textAngle,
+                    TextHorizontalMode.TextRight, TextVerticalMode.TextTop, noteLayer, 7, COLOR_GREEN)
+            End If
+        Next
+    End Sub
+
+    Private Class MarkPt
         Public Station As Decimal
         Public X As Decimal
         Public Y As Decimal
         Public Angle As Double
-        Public Sub New(station As Decimal, x As Decimal, y As Decimal, angle As Double)
-            Me.Station = station : Me.X = x : Me.Y = y : Me.Angle = angle
-        End Sub
-    End Class
-
-    Private Class SegRow
-        Public SecNo As String
-        Public X0 As Decimal
-        Public Y0 As Decimal
-        Public X1 As Decimal
-        Public Y1 As Decimal
-        Public Angle As Double
-        Public Sub New(secNo As String, x0 As Decimal, y0 As Decimal, x1 As Decimal, y1 As Decimal, angle As Double)
-            Me.SecNo = secNo : Me.X0 = x0 : Me.Y0 = y0 : Me.X1 = x1 : Me.Y1 = y1 : Me.Angle = angle
+        Public Type As String
+        Public Mark As String
+        Public Sub New(station As Decimal, x As Decimal, y As Decimal, type As String, mark As String)
+            Me.Station = station : Me.X = x : Me.Y = y : Me.Type = type : Me.Mark = mark
         End Sub
     End Class
 

@@ -19,7 +19,7 @@ Public Module WallAnchorHelper
         BottomUp = 1
         ''' <summary>自设计顶纵线向下起排，锚杆与顶梁平行。</summary>
         TopDown = 2
-        ''' <summary>各肋柱首锚高程对齐，锚杆横平竖直。</summary>
+        ''' <summary>各肋柱锚杆对齐到同一排线网格，锚杆横平竖直；基准高程由首柱确定，后续柱按自身柱顶向上补排。</summary>
         Aligned = 3
     End Enum
 
@@ -65,18 +65,17 @@ Public Module WallAnchorHelper
                 Return New AnchorResult(FillDown(first, yGround, md, bMin))
 
             Case AnchorMode.Aligned
-                ' 首柱：肋柱顶下推 tMin，向下 0.5m 取整得对齐基准 yFirstAnchor
+                ' 首柱：肋柱顶下推 tMin，向下 0.5m 取整得对齐基准 yFirstAnchor；该基准仅确定横平竖直的排线网格。
                 Dim baseY As Decimal = yTop - tMin
                 If yFirstAnchor Is Nothing Then
                     Dim yf As Decimal = RoundHelper.Floor05(baseY)
                     If yf > baseY Then yf = RoundHelper.Floor05(yf - 0.0001D)
                     yFirstAnchor = yf
                 End If
-                ' 后续柱：吸附到首柱锚杆排线 {yFirstAnchor, yFirstAnchor-MD, ...}，
-                ' 取基准线上不高于 baseY 的最高一排，保证各排锚杆横平竖直
-                Dim k As Decimal = Math.Ceiling((yFirstAnchor.Value - baseY) / md)
-                If k < 0D Then k = 0D
-                Dim top As Decimal = yFirstAnchor.Value - k * md
+                ' 各柱锚杆均落在基准网格 { yFirstAnchor + n·md } 上，横平竖直；
+                ' 取网格中不高于本柱 baseY 的最高一排：本柱冠梁顶更高时在基准线之上向上补排，避免漏锚杆。
+                Dim n As Decimal = Math.Floor((baseY - yFirstAnchor.Value) / md)
+                Dim top As Decimal = yFirstAnchor.Value + n * md
                 Return New AnchorResult(FillDown(top, yGround, md, bMin))
         End Select
         Return New AnchorResult(elevations)

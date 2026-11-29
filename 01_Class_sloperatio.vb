@@ -1,9 +1,4 @@
 ﻿Imports System
-Imports Autodesk.AutoCAD.ApplicationServices
-Imports Autodesk.AutoCAD.DatabaseServices
-Imports Autodesk.AutoCAD.EditorInput
-Imports Autodesk.AutoCAD.Geometry
-Imports Autodesk.AutoCAD.Runtime
 Imports ZwSoft.ZwCAD.ApplicationServices
 Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.EditorInput
@@ -96,14 +91,6 @@ Public Class Class_sloperatio
     Private Shared Function Dist2d(a As Point3d, b As Point3d) As Double
         Return Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y))
     End Function
-    ''' <summary>
-    ''' 命令：pdd
-    ''' 功能：拾取2个点，计算连线的角度与边坡坡比1:N，输出到状态栏
-    ''' </summary>
-    ''' <summary>
-    ''' 命令：pdd
-    ''' 功能：拾取2个点，计算连线的角度与边坡坡比1:N，输出到状态栏+命令行
-    ''' </summary>
     '<CommandMethod("gpd")>
     'Public Sub getSlope()
     '    Dim doc As Document = Application.DocumentManager.MdiActiveDocument

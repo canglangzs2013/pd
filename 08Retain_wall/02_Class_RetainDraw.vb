@@ -36,7 +36,7 @@ Public Class Class_RetainDraw
     Private Const DIM_SIDE_OFF As Double = 0.5
     Private Const DIM_TEXT_H As Double = 0.25
     Private Const STATION_SHIFT As Double = 2.2
-    Private Const STATION_LINE_LEN As Double = 1.5
+    Private Const STATION_LINE_LEN As Double = 2.0
     Private Const STATION_TEXT_OFF As Double = 0.05
 
     Private m_ox As Double = 0.0
@@ -73,10 +73,12 @@ Public Class Class_RetainDraw
                 Dim yb As Decimal? = ToDec(Cell(r, "挡墙底标高y_dq_bot"))
                 Dim no As String = Cell(r, "挡墙编号")
                 Dim secNo As String = Cell(r, "分段号")
+                Dim segName As String = Cell(r, "挡墙分段名称")
+                Dim wallName As String = Cell(r, "挡墙名称")
                 Dim st0 As String = Cell(r, "起始桩号")
                 Dim st1 As String = Cell(r, "终止桩号")
                 If x0.HasValue AndAlso x1.HasValue AndAlso dh.HasValue AndAlso yb.HasValue Then
-                    walls.Add(New WallRow(x0.Value, x1.Value, dh.Value, df.GetValueOrDefault(0D), yb.Value, no, secNo, st0, st1))
+                    walls.Add(New WallRow(x0.Value, x1.Value, dh.Value, df.GetValueOrDefault(0D), yb.Value, no, secNo, st0, st1, segName, wallName))
                 End If
             Next
             If walls.Count = 0 Then
@@ -160,10 +162,10 @@ Public Class Class_RetainDraw
         tr.AddNewlyCreatedDBObject(pl, True)
     End Sub
 
-    ''' <summary>挡墙编号标注：墙高中点居中。</summary>
+    ''' <summary>挡墙名称标注：墙高中点居中。</summary>
     Private Sub DrawLabel(btr As BlockTableRecord, tr As Transaction, db As Database, w As WallRow)
         Dim pt As New Point3d(CDbl((w.X0 + w.X1) / 2D) + m_ox, CDbl((w.Top + w.YBot) / 2D) + m_oy, 0)
-        TextHelper.AddText(btr, tr, db, w.No & "#", TEXT_H, pt, 0,
+        TextHelper.AddText(btr, tr, db, w.WallName, TEXT_H, pt, 0,
             TextHorizontalMode.TextCenter, TextVerticalMode.TextBottom, LAYER_TXT)
     End Sub
 
@@ -202,9 +204,9 @@ Public Class Class_RetainDraw
             btr.AppendEntity(line)
             tr.AddNewlyCreatedDBObject(line, True)
 
-            Dim pt As New Point3d(px - STATION_TEXT_OFF, yBase + 0.05, 0)
+            Dim pt As New Point3d(px - STATION_TEXT_OFF, yBase + STATION_LINE_LEN, 0)
             TextHelper.AddText(btr, tr, db, ResolveStation(m.Raw, m.X), TEXT_H, pt, Math.PI / 2.0,
-                TextHorizontalMode.TextLeft, TextVerticalMode.TextBottom, LAYER_STATION_TXT, 7)
+                TextHorizontalMode.TextRight, TextVerticalMode.TextBottom, LAYER_STATION_TXT, 7)
         Next
 
         ' 按分段（大挡墙）分组：在每段首行起点、末行终点标注设计起点 / 终点说明，编号取分段号
@@ -215,22 +217,22 @@ Public Class Class_RetainDraw
             endBySec(w.SecNo) = w
         Next
         For Each kv As KeyValuePair(Of String, WallRow) In startBySec
-            DrawStationNote(btr, tr, db, kv.Value.X0, kv.Value.SecNo, True, yBase)
+            DrawStationNote(btr, tr, db, kv.Value.X0, kv.Value.SegName, True, yBase)
         Next
         For Each kv As KeyValuePair(Of String, WallRow) In endBySec
-            DrawStationNote(btr, tr, db, kv.Value.X1, kv.Value.SecNo, False, yBase)
+            DrawStationNote(btr, tr, db, kv.Value.X1, kv.Value.SegName, False, yBase)
         Next
     End Sub
 
-    ''' <summary>分段起止桩号线旁的设计起点 / 终点说明（竖排，左上对齐桩号线下端，横向偏移 0.05）。</summary>
+    ''' <summary>分段起止桩号线旁的设计起点 / 终点说明（竖排，右上对齐桩号线末端，横向偏移 0.05）。</summary>
     Private Sub DrawStationNote(btr As BlockTableRecord, tr As Transaction, db As Database,
                                 x As Decimal, secNo As String, isStart As Boolean, yBase As Double)
         If String.IsNullOrWhiteSpace(secNo) Then Return
-        Dim text As String = secNo & "号挡墙设计" & If(isStart, "起点", "终点")
+        Dim text As String = secNo & "挡墙设计" & If(isStart, "起点", "终点")
         Dim px As Double = CDbl(x) + m_ox
-        Dim pt As New Point3d(px + STATION_TEXT_OFF, yBase, 0)
+        Dim pt As New Point3d(px + STATION_TEXT_OFF, yBase + STATION_LINE_LEN, 0)
         TextHelper.AddText(btr, tr, db, text, TEXT_H, pt, Math.PI / 2.0,
-            TextHorizontalMode.TextLeft, TextVerticalMode.TextTop, LAYER_NOTE, 7)
+            TextHorizontalMode.TextRight, TextVerticalMode.TextTop, LAYER_NOTE, 7)
     End Sub
 
     ''' <summary>桩号文字：优先用成果表桩号列；可解析为里程时转 K1+234 形式，缺列时回退按 x 里程格式化。</summary>
@@ -359,6 +361,8 @@ Public Class Class_RetainDraw
         Public YBot As Decimal
         Public No As String
         Public SecNo As String
+        Public SegName As String
+        Public WallName As String
         Public St0 As String
         Public St1 As String
         Public ReadOnly Property Top As Decimal
@@ -366,10 +370,11 @@ Public Class Class_RetainDraw
                 Return YBot + Grade
             End Get
         End Property
-        Public Sub New(x0 As Decimal, x1 As Decimal, grade As Decimal, foundation As Decimal, yBot As Decimal, no As String, secNo As String, st0 As String, st1 As String)
+        Public Sub New(x0 As Decimal, x1 As Decimal, grade As Decimal, foundation As Decimal, yBot As Decimal, no As String, secNo As String, st0 As String, st1 As String, segName As String, wallName As String)
             Me.X0 = x0 : Me.X1 = x1 : Me.Grade = grade
             Me.Foundation = foundation : Me.YBot = yBot : Me.No = no
             Me.SecNo = secNo : Me.St0 = st0 : Me.St1 = st1
+            Me.SegName = segName : Me.WallName = wallName
         End Sub
     End Class
 

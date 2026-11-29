@@ -50,6 +50,7 @@ Public Class Class_RetainDesign
         Dim dtFgx As DataTable = BuildFgx(dtTop, dtBot, dtSection)
         Dim dtIni As DataTable = BuildIni(dtFgx)
         Dim dtFinal As DataTable = BuildFinal(dtIni, xStart, dtTop)
+        AssignWallNames(dtFinal)
         Dim dtSum As DataTable = BuildSum(dtFinal)
 
         Dim dsOut As New DataSet()
@@ -257,7 +258,6 @@ Public Class Class_RetainDesign
         dt.Columns.Add("终止线类型", GetType(String))
 
         Dim id As Integer = 0
-        Dim bySec As IEnumerable(Of DataRow)
         For Each secNo As Integer In SectionNos(dtFgx)
             Dim rows As List(Of DataRow) = dtFgx.AsEnumerable().
                 Where(Function(r) CInt(r("分段号")) = secNo).
@@ -301,6 +301,8 @@ Public Class Class_RetainDesign
         dt.Columns.Add("挡墙底标高y_dq_bot", GetType(Decimal))
         dt.Columns.Add("起始挡墙顶高程", GetType(Decimal))
         dt.Columns.Add("终止挡墙顶高程", GetType(Decimal))
+        dt.Columns.Add("挡墙分段名称", GetType(String))
+        dt.Columns.Add("挡墙名称", GetType(String))
 
         Dim wallNo As Integer = 0
         Dim id As Integer = 0
@@ -458,6 +460,27 @@ Public Class Class_RetainDesign
     Private Function SectionNos(dt As DataTable) As List(Of Integer)
         Return dt.AsEnumerable().Select(Function(r) CInt(r("分段号"))).Distinct().OrderBy(Function(n) n).ToList()
     End Function
+
+    ''' <summary>
+    ''' 按成果表顺序赋展示名称：挡墙分段名称为分段出现顺序号（从 1 递增，非分段号）；
+    ''' 挡墙名称 = 分段名称-段内序号，段内序号从 1 起、进入下一段重置。分段号/挡墙编号/id 保持不动。
+    ''' </summary>
+    Private Sub AssignWallNames(dt As DataTable)
+        Dim secOrder As New Dictionary(Of Integer, Integer)()
+        Dim inSecNo As New Dictionary(Of Integer, Integer)()
+        Dim orderNo As Integer = 0
+        For Each r As DataRow In dt.Rows
+            Dim rawSec As Integer = CInt(r("分段号"))
+            If Not secOrder.ContainsKey(rawSec) Then
+                orderNo += 1
+                secOrder(rawSec) = orderNo
+                inSecNo(rawSec) = 0
+            End If
+            inSecNo(rawSec) += 1
+            r("挡墙分段名称") = secOrder(rawSec).ToString()
+            r("挡墙名称") = secOrder(rawSec).ToString() & "-" & inSecNo(rawSec).ToString()
+        Next
+    End Sub
 
     Private Function Y(dt As DataTable, x As Decimal) As Decimal
         Dim v As Decimal? = InterpHelper.Interp(dt, x)

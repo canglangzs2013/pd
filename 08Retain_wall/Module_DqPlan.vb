@@ -15,9 +15,17 @@ Public Module Module_DqPlan
 
     Public Const SHEET_PM As String = "挡墙中心线坐标"
     Public Const SHEET_ST As String = "挡墙设计坐标表"
+    Public Const SHEET_MARK As String = "挡墙分段桩号表"
     Public Const SHEET_FINAL As String = "挡墙成果"
     Public Const DT_PM As String = "dt_dq_pm"
     Public Const DT_ST As String = "dt_st"
+    Public Const DT_MARK As String = "dt_mark"
+
+    ' 分段桩号表「类型」取值
+    Public Const MT_SEG_START As String = "分段起始"
+    Public Const MT_SEG_END As String = "分段终止"
+    Public Const MT_PLAN As String = "平面转折点"
+    Public Const MT_SPLIT As String = "挡墙分割点"
 
     ''' <summary>按表名（忽略大小写与首尾空白）取表，找不到返回 Nothing。</summary>
     Public Function GetSheet(ds As DataSet, name As String) As DataTable

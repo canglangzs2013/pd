@@ -200,6 +200,7 @@
     <Compile Include="08Retain_wall\07_WallTierConfig.vb" />
     <Compile Include="09Generic\Class_XlsxTable.vb" />
     <Compile Include="09Generic\Class_GrayMap.vb" />
+    <Compile Include="09Generic\Class_ClipMap.vb" />
     <Compile Include="10Tunnel\Module_TunnelData.vb" />
     <Compile Include="10Tunnel\Class_TunnelDxfBuilder.vb" />
     <Compile Include="10Tunnel\Class_TunnelQuantity.vb" />
@@ -211,7 +212,11 @@
     <Compile Include="11Terrain\TinBuilder.vb" />
     <Compile Include="11Terrain\TerrainExtractor.vb" />
     <Compile Include="11Terrain\Command_TinBuild.vb" />
+    <Compile Include="11Terrain\Command_TinBuildPoints.vb" />
     <Compile Include="11Terrain\Command_TinSection.vb" />
+    <Compile Include="11Terrain\SectionPlotter.vb" />
+    <Compile Include="11Terrain\Command_TinView.vb" />
+    <Compile Include="11Terrain\TinPreviewForm.vb" />
     <Compile Include="03_Renumdwg\02_Class_titleexport.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">
