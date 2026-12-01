@@ -1,7 +1,7 @@
 Imports System.Collections.Generic
+Imports System.IO
 Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.Geometry
-Imports ZwSoft.ZwCAD.Colors
 
 ''' <summary>
 ''' 地形剖面独立绘图器：输入里程-高程剖面点列，即在模型空间绘制剖面图。
@@ -10,58 +10,102 @@ Imports ZwSoft.ZwCAD.Colors
 ''' </summary>
 Public Class SectionPlotter
 
-    Private Const SECTION_LAYER As String = "HW_地形剖面"
+    ' ===== 图层划分（命名规范：HW_模块_对象） =====
+    Private Shared ReadOnly LAYER_GROUND As String = app_name_simple & "_剖面_地面线"
+    Private Shared ReadOnly LAYER_AXIS As String = app_name_simple & "_剖面_轴线"
+    Private Shared ReadOnly LAYER_TICK As String = app_name_simple & "_剖面_刻度线"
+    Private Shared ReadOnly LAYER_TEXT As String = app_name_simple & "_剖面_标注"
+    Private Shared ReadOnly LAYER_GRID As String = app_name_simple & "_剖面_网格虚线"
+    Private Shared ReadOnly LAYER_TICK_HALF As String = app_name_simple & "_剖面_半刻度线"
     Private Const LINE_ACI As Short = 4
+    Private Const TEXT_ACI As Short = 7
     Private Const GRID_ACI As Short = 8
 
     ''' <summary>刻度文字默认高度。</summary>
     Private Const TICK_TEXT_H As Double = 3.0
-    ''' <summary>刻度文字相对锚点的偏移量：X 方向（高程文字向 X 负方向）、Y 方向（里程文字向 Y 负方向）。</summary>
-    Private Const TICK_DX As Double = 0.05
-    Private Const TICK_DY As Double = 0.05
-    Private Const TICK As Double = 0.3
+    ''' <summary>刻度文字相对刻度线终点的偏移量：高程文字向 X 负方向、里程文字向 Y 负方向。</summary>
+    Private Const TICK_DX As Double = 0.2
+    Private Const TICK_DY As Double = 0.25
+    ''' <summary>刻度线长度（图面单位）。</summary>
+    Private Const TICK As Double = 1.0
+
+    ''' <summary>背景网格虚线线型名与实体线型比例。</summary>
+    Private Const GRID_LINETYPE As String = "DASHED"
+    Private Const GRID_LTSCALE As Double = 0.3
 
     ''' <summary>横轴里程刻度步长上限（m）。</summary>
     Private Const MAX_STEP_X As Double = 50.0
+    ''' <summary>纵轴高程刻度步长下限（m）。</summary>
+    Private Const MIN_STEP_Y As Integer = 10
 
     ''' <summary>高程方向上下留白比例（相对高程起伏）。</summary>
     Private Const PAD_RATIO As Double = 0.10
 
     ''' <summary>
-    ''' 绘制剖面图：背景网格、地面线、坐标轴刻度与刻度注记。
+    ''' 绘制多曲线剖面：背景网格、各曲线、坐标轴刻度与注记。
+    ''' 图框/网格/刻度的 x、y 轴范围按全部曲线点的综合最大最小值确定。
     ''' 复用调用方事务与块表记录，不自行开事务。
     ''' </summary>
-    Public Shared Sub DrawProfile(tr As Transaction, db As Database, btr As BlockTableRecord,
-                                   profile As IList(Of ProfilePoint), ox As Double, oy As Double)
-        If profile Is Nothing OrElse profile.Count < 2 Then Return
+    Public Shared Sub DrawProfiles(tr As Transaction, db As Database, btr As BlockTableRecord,
+                                   curves As IList(Of ProfileCurve), ox As Double, oy As Double,
+                                   Optional globalWidth As Double = 0.1)
+        If curves Is Nothing OrElse curves.Count = 0 Then Return
 
-        Dim minElev As Decimal = profile(0).Elev
-        Dim maxElev As Decimal = profile(0).Elev
-        Dim maxStation As Decimal = profile(profile.Count - 1).Station
-        For Each q As ProfilePoint In profile
-            If q.Elev < minElev Then minElev = q.Elev
-            If q.Elev > maxElev Then maxElev = q.Elev
+        ' 遍历全部曲线，求综合里程范围与高程范围
+        Dim minElev As Decimal = Decimal.MaxValue
+        Dim maxElev As Decimal = Decimal.MinValue
+        Dim maxStation As Decimal = 0
+        Dim hasPoint As Boolean = False
+        For Each c As ProfileCurve In curves
+            If c.Points Is Nothing Then Continue For
+            For Each q As ProfilePoint In c.Points
+                hasPoint = True
+                If q.Elev < minElev Then minElev = q.Elev
+                If q.Elev > maxElev Then maxElev = q.Elev
+                If q.Station > maxStation Then maxStation = q.Station
+            Next
         Next
+        If Not hasPoint Then Return
 
         Dim rangeY As Double = CDbl(maxElev - minElev)
         Dim pad As Double = If(rangeY > 1.0E-9, rangeY * PAD_RATIO, 1.0)
         Dim plotMin As Double = CDbl(minElev) - pad
         Dim plotMax As Double = CDbl(maxElev) + pad
         Dim lenX As Double = CDbl(maxStation)
-        Dim layerId As ObjectId = TextHelper.EnsureLayer(db, tr, SECTION_LAYER, LINE_ACI)
 
-        DrawGrid(btr, tr, layerId, ox, oy, lenX, plotMin, plotMax)
-        DrawGround(btr, tr, layerId, profile, ox, oy)
-        DrawAxes(btr, tr, db, layerId, ox, oy, lenX, plotMin, plotMax)
+        Dim idAxis As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_AXIS, LINE_ACI)
+        Dim idTick As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_TICK, LINE_ACI)
+        Dim idText As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_TEXT, TEXT_ACI)
+        Dim idGrid As ObjectId = EnsureDashedLayer(db, tr, LAYER_GRID, GRID_ACI)
+        Dim idTickHalf As ObjectId = EnsureDashedLayer(db, tr, LAYER_TICK_HALF, LINE_ACI)
+
+        DrawGrid(btr, tr, idGrid, ox, oy, lenX, plotMin, plotMax)
+        For Each c As ProfileCurve In curves
+            If c.Points Is Nothing OrElse c.Points.Count = 0 Then Continue For
+            Dim idCurve As ObjectId = TextHelper.EnsureLayer(db, tr, c.LayerName, c.Aci, c.LineWeight)
+            DrawCurve(btr, tr, idCurve, c.Points, ox, oy, globalWidth)
+        Next
+        DrawAxes(btr, tr, db, idAxis, idTick, idText, idGrid, idTickHalf, ox, oy, lenX, plotMin, plotMax)
+        DrawSummary(btr, tr, db, ox, oy, plotMin, maxStation, maxElev - minElev)
+    End Sub
+
+    ''' <summary>单曲线剖面（兼容既有调用）：内部转单曲线组调用多曲线入口。</summary>
+    Public Shared Sub DrawProfile(tr As Transaction, db As Database, btr As BlockTableRecord,
+                                   profile As IList(Of ProfilePoint), ox As Double, oy As Double)
+        If profile Is Nothing OrElse profile.Count < 2 Then Return
+        Dim one As New List(Of ProfileCurve)()
+        one.Add(New ProfileCurve(profile, LAYER_GROUND, LINE_ACI))
+        DrawProfiles(tr, db, btr, one, ox, oy)
     End Sub
 
     ''' <summary>绘制浅灰背景网格：纵向里程线 + 横向高程线。</summary>
     Private Shared Sub DrawGrid(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
                                  ox As Double, oy As Double, lenX As Double, plotMin As Double, plotMax As Double)
         Dim stepX As Integer = Math.Min(CInt(MAX_STEP_X), NiceStepInteger(Math.Max(lenX, 1.0)))
-        Dim stepY As Integer = NiceStepInteger(Math.Max(plotMax - plotMin, 1.0))
+        Dim stepY As Integer = Math.Max(MIN_STEP_Y, NiceStepInteger(Math.Max(plotMax - plotMin, 1.0)))
 
-        Dim x As Double = 0.0
+        ' 纵向里程网格线：跳过起点 x=0（图框左边界已有实线），自第一个主间隔起画
+        Dim x As Double = stepX
         Do While x <= lenX + 1.0E-6
             DrawGridLine(btr, tr, layerId, New Point3d(ox + x, oy + plotMin, 0), New Point3d(ox + x, oy + plotMax, 0))
             x += stepX
@@ -74,63 +118,94 @@ Public Class SectionPlotter
         Loop
     End Sub
 
-    ''' <summary>绘制青色地面线。</summary>
-    Private Shared Sub DrawGround(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
-                                   profile As IList(Of ProfilePoint), ox As Double, oy As Double)
+    ''' <summary>按图层绘制一条曲线。</summary>
+    Private Shared Sub DrawCurve(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
+                                  profile As IList(Of ProfilePoint), ox As Double, oy As Double,
+                                  Optional globalWidth As Double = 0.1)
         Dim pl As New Polyline()
         For i As Integer = 0 To profile.Count - 1
             Dim q As ProfilePoint = profile(i)
             pl.AddVertexAt(i, New Point2d(ox + CDbl(q.Station), oy + CDbl(q.Elev)), 0.0, 0.0, 0.0)
         Next
         pl.Closed = False
+        If globalWidth > 0.0 Then pl.ConstantWidth = globalWidth
         pl.LayerId = layerId
         btr.AppendEntity(pl)
         tr.AddNewlyCreatedDBObject(pl, True)
     End Sub
 
-    ''' <summary>绘制水平里程轴、竖向高程轴及刻度短线与注记。</summary>
+    ''' <summary>绘制水平里程轴、竖向高程轴及刻度短线与注记。两轴刻度模式统一：主间隔实线刻度+文字，中点虚线半刻度不注记。</summary>
     Private Shared Sub DrawAxes(btr As BlockTableRecord, tr As Transaction, db As Database,
-                                layerId As ObjectId, ox As Double, oy As Double,
+                                axisId As ObjectId, tickId As ObjectId, textId As ObjectId, gridId As ObjectId,
+                                tickHalfId As ObjectId,
+                                ox As Double, oy As Double,
                                 maxStation As Double, minElev As Double, maxElev As Double)
         ' 图框：底、左、上、右
-        DrawLine(btr, tr, layerId, New Point3d(ox, oy + minElev, 0), New Point3d(ox + maxStation, oy + minElev, 0))
-        DrawLine(btr, tr, layerId, New Point3d(ox, oy + minElev, 0), New Point3d(ox, oy + maxElev, 0))
-        DrawLine(btr, tr, layerId, New Point3d(ox, oy + maxElev, 0), New Point3d(ox + maxStation, oy + maxElev, 0))
-        DrawLine(btr, tr, layerId, New Point3d(ox + maxStation, oy + minElev, 0), New Point3d(ox + maxStation, oy + maxElev, 0))
+        DrawLine(btr, tr, axisId, New Point3d(ox, oy + minElev, 0), New Point3d(ox + maxStation, oy + minElev, 0))
+        DrawLine(btr, tr, axisId, New Point3d(ox, oy + minElev, 0), New Point3d(ox, oy + maxElev, 0))
+        DrawLine(btr, tr, axisId, New Point3d(ox, oy + maxElev, 0), New Point3d(ox + maxStation, oy + maxElev, 0))
+        DrawLine(btr, tr, axisId, New Point3d(ox + maxStation, oy + minElev, 0), New Point3d(ox + maxStation, oy + maxElev, 0))
 
-        ' 水平里程刻度：步长按里程长度取整数；文字中上对齐，向 Y 负方向偏移 0.05
+        ' 水平里程刻度：主刻度线自 x 轴向下画；文字中上对齐，锚点为刻度线终点并向 Y 负方向偏移 0.1
         Dim stepX As Integer = Math.Min(CInt(MAX_STEP_X), NiceStepInteger(Math.Max(maxStation, 1.0)))
         Dim x As Double = 0.0
         Do While x <= maxStation + 1.0E-6
             Dim px As Double = ox + x
-            DrawLine(btr, tr, layerId, New Point3d(px, oy + minElev, 0), New Point3d(px, oy + minElev + TICK, 0))
+            DrawTickPolyline(btr, tr, tickId, New Point3d(px, oy + minElev, 0), New Point3d(px, oy + minElev - TICK, 0))
             TextHelper.AddText(btr, tr, db, Fmt(CDec(x)), TICK_TEXT_H,
-                               New Point3d(px, oy + minElev - TICK_DY, 0), 0.0,
+                               New Point3d(px, oy + minElev - TICK - TICK_DY, 0), 0.0,
                                TextHorizontalMode.TextCenter, TextVerticalMode.TextTop,
-                               SECTION_LAYER, LINE_ACI)
+                               LAYER_TEXT, TEXT_ACI)
             x += stepX
         Loop
 
-        ' 竖向高程刻度：步长按高差取整数；文字右下对齐，向 X 负方向偏移 0.05
-        Dim stepY As Integer = NiceStepInteger(Math.Max(maxElev - minElev, 1.0))
-        Dim y As Double = Math.Ceiling(minElev / stepY) * stepY
+        ' 里程半刻度：主间隔中点处只画虚线刻度线，不标注文字（如间隔 50，则 25、75… 处画线）
+        Dim halfX As Double = stepX / 2.0
+        Do While halfX <= maxStation + 1.0E-6
+            Dim ph As Double = ox + halfX
+            DrawGridLine(btr, tr, tickHalfId, New Point3d(ph, oy + minElev, 0), New Point3d(ph, oy + minElev - TICK, 0))
+            halfX += stepX
+        Loop
+
+        ' 竖向高程刻度：主间隔（现状步长 2 倍）实线刻度+文字，中点虚线半刻度不注记；文字右中对齐，锚点为刻度线终点并向 X 负方向偏移 0.2
+        Dim stepY As Integer = Math.Max(MIN_STEP_Y, NiceStepInteger(Math.Max(maxElev - minElev, 1.0)))
+        Dim mainStepY As Double = stepY * 2.0
+        Dim y As Double = Math.Ceiling(minElev / mainStepY) * mainStepY
         Do While y <= maxElev + 1.0E-6
             Dim py As Double = oy + y
-            DrawLine(btr, tr, layerId, New Point3d(ox - TICK, py, 0), New Point3d(ox, py, 0))
+            DrawTickPolyline(btr, tr, tickId, New Point3d(ox, py, 0), New Point3d(ox - TICK, py, 0))
             TextHelper.AddText(btr, tr, db, Fmt(CDec(y)), TICK_TEXT_H,
-                               New Point3d(ox - TICK_DX, py, 0), 0.0,
-                               TextHorizontalMode.TextRight, TextVerticalMode.TextBottom,
-                               SECTION_LAYER, LINE_ACI)
-            y += stepY
+                               New Point3d(ox - TICK - TICK_DX, py, 0), 0.0,
+                               TextHorizontalMode.TextRight, TextVerticalMode.TextVerticalMid,
+                               LAYER_TEXT, TEXT_ACI)
+
+            Dim halfY As Double = y + mainStepY / 2.0
+            If halfY <= maxElev + 1.0E-6 Then
+                Dim ph As Double = oy + halfY
+                DrawGridLine(btr, tr, gridId, New Point3d(ox, ph, 0), New Point3d(ox - TICK, ph, 0))
+            End If
+            y += mainStepY
         Loop
     End Sub
 
-    ''' <summary>画一条浅灰网格线。</summary>
+    ''' <summary>图框下方起点处标注剖面长度与高差（左对齐 x=0）。</summary>
+    Private Shared Sub DrawSummary(btr As BlockTableRecord, tr As Transaction, db As Database,
+                                   ox As Double, oy As Double, baseElev As Double,
+                                   length As Decimal, diff As Decimal)
+        Dim summary As String = "剖面长度 " & Fmt(length) & " m，高差 " & Fmt(diff) & " m"
+        Dim anchor As New Point3d(ox,
+                                  oy + baseElev - TICK - TICK_DY - TICK_TEXT_H - 0.8, 0)
+        TextHelper.AddText(btr, tr, db, summary, TICK_TEXT_H, anchor, 0.0,
+                           TextHorizontalMode.TextLeft, TextVerticalMode.TextTop,
+                           LAYER_TEXT, TEXT_ACI)
+    End Sub
+
+    ''' <summary>画一条浅灰网格线（线型随虚线图层，实体线型比例 0.3）。</summary>
     Private Shared Sub DrawGridLine(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
                                      p1 As Point3d, p2 As Point3d)
         Dim ln As New Line(p1, p2)
         ln.LayerId = layerId
-        ln.Color = Color.FromColorIndex(ColorMethod.ByColor, GRID_ACI)
+        ln.LinetypeScale = GRID_LTSCALE
         btr.AppendEntity(ln)
         tr.AddNewlyCreatedDBObject(ln, True)
     End Sub
@@ -142,6 +217,51 @@ Public Class SectionPlotter
         ln.LayerId = layerId
         btr.AppendEntity(ln)
         tr.AddNewlyCreatedDBObject(ln, True)
+    End Sub
+
+    ''' <summary>确保虚线图层存在，并把 DASHED2 线型挂到该图层；返回图层 ObjectId。</summary>
+    Private Shared Function EnsureDashedLayer(db As Database, tr As Transaction, layerName As String, aciIndex As Short) As ObjectId
+        Dim layerId As ObjectId = TextHelper.EnsureLayer(db, tr, layerName, aciIndex)
+        Dim ltId As ObjectId = EnsureDashedLinetype(db, tr)
+        If Not ltId.IsNull Then
+            Dim rec As LayerTableRecord = CType(tr.GetObject(layerId, OpenMode.ForWrite), LayerTableRecord)
+            rec.LinetypeObjectId = ltId
+        End If
+        Return layerId
+    End Function
+
+    ''' <summary>确保 DASHED2 线型已加载到当前图纸；失败返回 Null。</summary>
+    Private Shared Function EnsureDashedLinetype(db As Database, tr As Transaction) As ObjectId
+        Dim ltTable As LinetypeTable = CType(tr.GetObject(db.LinetypeTableId, OpenMode.ForRead), LinetypeTable)
+        If ltTable.Has(GRID_LINETYPE) Then Return ltTable(GRID_LINETYPE)
+
+        Dim candidates As String() = {
+            "C:\Program Files\ZWSOFT\ZWCAD\UserDataCache\zh-CN\Support\zwcad.lin",
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ZWSOFT\ZWCAD\2025\zh-CN\Support\zwcad.lin"),
+            "acad.lin"}
+        For Each linPath As String In candidates
+            If String.IsNullOrEmpty(linPath) Then Continue For
+            If linPath <> "acad.lin" AndAlso Not File.Exists(linPath) Then Continue For
+            Try
+                db.LoadLineTypeFile(GRID_LINETYPE, linPath)
+            Catch
+            End Try
+            If ltTable.Has(GRID_LINETYPE) Then Exit For
+        Next
+
+        If ltTable.Has(GRID_LINETYPE) Then Return ltTable(GRID_LINETYPE)
+        Return ObjectId.Null
+    End Function
+
+    ''' <summary>画一条两点多段线（刻度线）并入库。</summary>
+    Private Shared Sub DrawTickPolyline(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
+                                        p1 As Point3d, p2 As Point3d)
+        Dim pl As New Polyline()
+        pl.AddVertexAt(0, New Point2d(p1.X, p1.Y), 0.0, 0.0, 0.0)
+        pl.AddVertexAt(1, New Point2d(p2.X, p2.Y), 0.0, 0.0, 0.0)
+        pl.LayerId = layerId
+        btr.AppendEntity(pl)
+        tr.AddNewlyCreatedDBObject(pl, True)
     End Sub
 
     ''' <summary>按量程选取整齐整数刻度步长（1/2/5×10^n），目标刻度数约 8 个。</summary>
@@ -174,6 +294,23 @@ Public Class SectionPlotter
         Public Sub New(station As Decimal, elev As Decimal)
             Me.Station = station
             Me.Elev = elev
+        End Sub
+    End Structure
+
+    ''' <summary>一条剖面曲线：采样点列 + 落图图层名与颜色。</summary>
+    Public Structure ProfileCurve
+        Public Points As IList(Of ProfilePoint)
+        Public LayerName As String
+        Public Aci As Short
+        Public LineWeight As LineWeight
+        Public Sub New(points As IList(Of ProfilePoint), layerName As String, aci As Short)
+            Me.New(points, layerName, aci, LineWeight.ByLayer)
+        End Sub
+        Public Sub New(points As IList(Of ProfilePoint), layerName As String, aci As Short, lineWeight As LineWeight)
+            Me.Points = points
+            Me.LayerName = layerName
+            Me.Aci = aci
+            Me.LineWeight = lineWeight
         End Sub
     End Structure
 

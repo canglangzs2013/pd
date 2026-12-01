@@ -18,6 +18,11 @@ Public Module TinBuilder
     ''' <summary>本次是否成功走约束 Delaunay 构网；False 表示已退回纯 Delaunay。</summary>
     Public UsedConstrained As Boolean = False
 
+    ''' <summary>最近一次构网清洗剔除的三角形数量。</summary>
+    Public CleanupDroppedTriangles As Integer = 0
+    ''' <summary>最近一次构网清洗剔除的节点数量。</summary>
+    Public CleanupDroppedPoints As Integer = 0
+
     ''' <summary>
     ''' 由输入节点构建 TIN 数模。重复平面坐标先合并（保留首次高程），先做约束 Delaunay 剖分；
     ''' constraints 为等高线相邻顶点的源点索引对，作为约束边强制保留。约束构网失败时退回普通 Delaunay。

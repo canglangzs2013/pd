@@ -6,10 +6,15 @@ Imports ZwSoft.ZwCAD.Runtime
 Imports WinApp = System.Windows.Forms.Application
 
 ''' <summary>
-''' 命令：tinbld  由当前图纸 GCD（高程点）、DGX（等高线）图层构建地形 TIN 数模并保存。
-''' 数模文件默认与当前 CAD 图纸同名、同文件夹，扩展名 .tin。
+''' 命令：tinbld  构建地形 TIN 数模并保存。
+''' 启动后先选择构网方式：
+'''  方式1：高程点 + 等高线，约束 Delaunay 构网；
+'''  方式2：等高线按步长离散加密后与高程点一起，纯 Delaunay 构网；
+''' 两种方式均输出图纸同名 .tin，落盘前做一道网格清洗（剔除零高飞点、共线退化面与狭长飞边）。
 ''' </summary>
 Public Class Command_TinBuild
+
+    Private Const DEFAULT_STEP As Double = 5.0
 
     <CommandMethod("tinbld")>
     Public Sub BuildTerrainModel()
@@ -21,23 +26,40 @@ Public Class Command_TinBuild
         ed.WriteMessage(vbLf & app_name & "构建地形数模 tinbld")
 
         Try
-            ' 1. 提取 GCD / DGX 原始节点与等高线约束边
+            ' 1. 选择构网方式
+            Dim modeStr As String = PromptHelper.GetChoice(
+                ed, "选择数模构网方式：1=高程点和等高线构网 2=等高线离散化后和高程点一起构网",
+                New String() {"1", "2"}, 0)
+            If modeStr = "" Then Return
+            Dim byPoints As Boolean = (modeStr = "2")
+
+            Dim stepVal As Double = DEFAULT_STEP
+            If byPoints Then
+                stepVal = PromptHelper.GetDouble(ed, "等高线离散步长(米)", DEFAULT_STEP)
+                If Double.IsNaN(stepVal) Then Return
+                If stepVal <= 1.0E-9 Then stepVal = DEFAULT_STEP
+            End If
+
+            ' 2. 提取 GCD 高程点 / DGX 等高线
             Dim gcdCount As Integer = 0
             Dim dgxCount As Integer = 0
             Dim constraints As List(Of (Integer, Integer)) = Nothing
             Dim raw As List(Of TerrainPoint)
             Using tr As Transaction = db.TransactionManager.StartTransaction()
-                raw = TerrainExtractor.Extract(db, tr, gcdCount, dgxCount, constraints)
+                raw = TerrainExtractor.Extract(db, tr, gcdCount, dgxCount, constraints,
+                                               If(byPoints, stepVal, 0.0), Not byPoints)
                 tr.Commit()
             End Using
 
             If raw Is Nothing OrElse raw.Count < 3 Then
-                ed.WriteMessage(vbLf & prefix_name & "GCD/DGX 提取到的节点不足 3 个，无法建模。")
+                ed.WriteMessage(vbLf & prefix_name & "提取到的节点不足 3 个，无法建模。")
                 Return
             End If
 
-            ' 2. 剖分与落盘在后台线程执行（纯内存几何 + 文件写盘，不触碰 CAD 数据库），主线程保活刷新
+            ' 3. 确定输出文件：两种构网方式均写图纸同名 .tin，不按方式区分文件名
             Dim tinPath As String = DefaultTinPath(db.Filename)
+
+            ' 4. 后台剖分、清洗并写盘
             Dim model As TerrainModel = BuildInBackground(raw, constraints, tinPath, ed)
             If model Is Nothing OrElse model.TriangleCount = 0 Then
                 ed.WriteMessage(vbLf & prefix_name & "三角剖分失败，未生成有效三角形。" & TinBuilder.LastError)
@@ -47,19 +69,22 @@ Public Class Command_TinBuild
                 ed.WriteMessage(vbLf & prefix_name & TinBuilder.LastError)
             End If
 
-            ed.WriteMessage(vbLf & prefix_name & "数模建立完成：高程点实体 " & gcdCount &
+            Dim modeName As String = If(byPoints, "离散散点方式（纯 Delaunay）", "等高线约束方式（约束 Delaunay）")
+            ed.WriteMessage(vbLf & prefix_name & "数模建立完成：" & modeName & "，高程点实体 " & gcdCount &
                             " 个，等高线实体 " & dgxCount & " 条，节点 " & model.PointCount &
                             " 个，三角形 " & model.TriangleCount & " 个。")
-            ed.WriteMessage(vbLf & prefix_name & "约束边：输入 " & TinBuilder.InputConstraints &
-                            " 条，保留 " & TinBuilder.OutputSegments &
-                            " 条，" & If(TinBuilder.UsedConstrained, "约束 Delaunay 构网", "已退回纯 Delaunay 构网。"))
+            If TinBuilder.CleanupDroppedTriangles > 0 OrElse TinBuilder.CleanupDroppedPoints > 0 Then
+                ed.WriteMessage(vbLf & prefix_name & "网格清洗：剔除退化/狭长三角形 " &
+                                TinBuilder.CleanupDroppedTriangles & " 个，孤立/零高节点 " &
+                                TinBuilder.CleanupDroppedPoints & " 个。")
+            End If
             ed.WriteMessage(vbLf & prefix_name & "数模文件：" & tinPath)
         Catch ex As System.Exception
             ed.WriteMessage(vbLf & prefix_name & "建模出错：" & ex.Message)
         End Try
     End Sub
 
-    ''' <summary>后台线程执行三角剖分与落盘；主线程分段等待并刷新消息循环。输入点集/约束为纯内存数据，不触碰 CAD 数据库。</summary>
+    ''' <summary>后台线程执行三角剖分、清洗与写盘；主线程分段等待并刷新消息循环。输入点集/约束为纯内存数据。</summary>
     Friend Shared Function BuildInBackground(raw As List(Of TerrainPoint),
                                        constraints As List(Of (Integer, Integer)),
                                        tinPath As String, ed As Editor) As TerrainModel
@@ -67,7 +92,12 @@ Public Class Command_TinBuild
         Dim buildTask As Task(Of TerrainModel) = Task.Run(
             Function()
                 Dim m As TerrainModel = TinBuilder.Build(raw, constraints)
-                If m IsNot Nothing AndAlso m.TriangleCount > 0 Then m.SaveTin(tinPath)
+                If m IsNot Nothing AndAlso m.TriangleCount > 0 Then
+                    Dim stats As TerrainModel.CleanupStats = m.Cleanup()
+                    TinBuilder.CleanupDroppedTriangles = stats.DroppedTriangles
+                    TinBuilder.CleanupDroppedPoints = stats.DroppedPoints
+                    m.SaveTin(tinPath)
+                End If
                 Return m
             End Function)
         Do

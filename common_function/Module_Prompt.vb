@@ -10,9 +10,10 @@ Imports ZwSoft.ZwCAD.Geometry
 ''' </summary>
 Public Module PromptHelper
 
-    ''' <summary>可回车取默认值的双精度输入；ESC 取消返回 NaN。</summary>
-    Public Function GetDouble(ed As Editor, label As String, defVal As Double) As Double
-        Dim opt As New PromptDoubleOptions(vbLf & prefix_name & label & " <默认 " & Fmt(defVal) & ">: ")
+    ''' <summary>可回车取默认值的双精度输入；ESC 取消返回 NaN。defaultLabel 指定括号内默认值的说明文字（缺省“默认”）。</summary>
+    Public Function GetDouble(ed As Editor, label As String, defVal As Double,
+                              Optional defaultLabel As String = "默认") As Double
+        Dim opt As New PromptDoubleOptions(vbLf & prefix_name & label & " <" & defaultLabel & " " & Fmt(defVal) & ">: ")
         opt.AllowNone = True
         Dim res As PromptDoubleResult = ed.GetDouble(opt)
         If res.Status = PromptStatus.Cancel Then Return Double.NaN
@@ -80,6 +81,19 @@ Public Module PromptHelper
         If res.Status <> PromptStatus.OK Then Return False
         Dim v As String = res.StringResult.Trim().ToLowerInvariant()
         Return v = "y" OrElse v = "yes"
+    End Function
+
+    ''' <summary>
+    ''' 是/否提问，默认是。提示统一为“问题？(Y/N) &lt;回车默认Y&gt;: ”；
+    ''' 回车、Y/y/Yes 视为是，N/n/No 视为否；ESC 取消视为否。
+    ''' </summary>
+    Public Function GetYesNoDefaultYes(ed As Editor, question As String) As Boolean
+        Dim q As String = If(question, "").Trim().TrimEnd("？"c, "?"c).Trim()
+        Dim opt As New PromptStringOptions(vbLf & prefix_name & q & "？(Y/N) <回车默认Y>: ")
+        Dim res As PromptResult = ed.GetString(opt)
+        If res.Status <> PromptStatus.OK Then Return False
+        Dim v As String = res.StringResult.Trim().ToLowerInvariant()
+        Return Not (v = "n" OrElse v = "no")
     End Function
 
     ''' <summary>数字去尾零格式化（提示用）。</summary>

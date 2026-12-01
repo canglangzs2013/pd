@@ -14,6 +14,9 @@ Public Module TerrainExtractor
     Private Const LAYER_GCD As String = "GCD"
     Private Const LAYER_DGX As String = "DGX"
 
+    ''' <summary>标签高程超出 GCD 高程包络上下各该余量时判为离群，弃用该标签、回退顶点 Z。</summary>
+    Private Const OUTLIER_PAD As Decimal = 50.0D
+
     ''' <summary>标高标签：位置 + 解析到的高程值。</summary>
     Private Structure ElevLabel
         Public Pos As Point3d
@@ -48,8 +51,8 @@ Public Module TerrainExtractor
             Dim ent As Entity = CType(tr.GetObject(entId, OpenMode.ForRead), Entity)
             Dim layer As String = ent.Layer
 
-            ' 收集全图标高标签（单行/多行文字、块属性），供等高线就近匹配
-            CollectLabel(tr, ent, labels)
+            ' 收集标高标签（仅 GCD / DGX 地形图层上的文字与块属性），供等高线就近匹配
+            CollectLabel(tr, ent, layer, labels)
 
             If String.Equals(layer, LAYER_GCD, StringComparison.OrdinalIgnoreCase) Then
                 ExtractGcd(tr, ent, pts)
@@ -67,10 +70,23 @@ Public Module TerrainExtractor
         Dim lMinX As Double = 0, lMaxX As Double = 0, lMinY As Double = 0, lMaxY As Double = 0
         BuildLabelGrid(labels, labelGrid, lMinX, lMaxX, lMinY, lMaxY)
 
+        ' 统计 GCD 高程包络：此时 pts 内仅含高程点（等高线尚未加入），作为标签量级校验基准
+        Dim gcdMin As Decimal? = Nothing
+        Dim gcdMax As Decimal? = Nothing
+        If pts.Count > 0 Then
+            gcdMin = CDec(pts(0).Z)
+            gcdMax = CDec(pts(0).Z)
+            For Each tp As TerrainPoint In pts
+                Dim zv As Decimal = CDec(tp.Z)
+                If zv < gcdMin.Value Then gcdMin = zv
+                If zv > gcdMax.Value Then gcdMax = zv
+            Next
+        End If
+
         ' 等高线：高程优先级 = 线自带标高(38) > 就近标高标注 > 顶点 Z；相邻顶点记入约束边
         Dim matched As Integer = 0
         For Each line As DgxLine In dgxLines
-            Dim labelElev As Decimal? = MatchLineElev(labelGrid, lMinX, lMaxX, lMinY, lMaxY, line.Pts)
+            Dim labelElev As Decimal? = MatchLineElev(labelGrid, lMinX, lMaxX, lMinY, lMaxY, line.Pts, gcdMin, gcdMax)
             If labelElev.HasValue Then matched += 1
             Dim densePts As List(Of Point3d) = If(lineStep > 1.0E-9, DensifyLine(line.Pts, lineStep), line.Pts)
             Dim startIdx As Integer = pts.Count
@@ -178,8 +194,12 @@ Public Module TerrainExtractor
         Return Nothing
     End Function
 
-    ''' <summary>收集实体上的标高标签：单行文字、多行文字、块属性。</summary>
-    Private Sub CollectLabel(tr As Transaction, ent As Entity, labels As List(Of ElevLabel))
+    ''' <summary>收集实体上的标高标签：单行文字、多行文字、块属性。仅收 GCD / DGX 地形图层，
+    ''' 其余图层（本工具节点编号、剖面刻度、设计标高注记等）一律不作为高程标签。</summary>
+    Private Sub CollectLabel(tr As Transaction, ent As Entity, layer As String, labels As List(Of ElevLabel))
+        If Not (String.Equals(layer, LAYER_GCD, StringComparison.OrdinalIgnoreCase) OrElse
+                String.Equals(layer, LAYER_DGX, StringComparison.OrdinalIgnoreCase)) Then Return
+
         If TypeOf ent Is DBText Then
             Dim txt As DBText = CType(ent, DBText)
             Dim elev As Decimal? = ParseElev(txt.TextString)
@@ -233,16 +253,20 @@ Public Module TerrainExtractor
         Next
     End Sub
 
-    ''' <summary>在标签网格邻近 3×3 桶内找离折线最近的标签；平方距离比较，不开方。</summary>
+    ''' <summary>在标签网格邻近 3×3 桶内找离折线最近的标签；平方距离比较，不开方。
+    ''' 候选标签高程超出 GCD 高程包络（含 OUTLIER_PAD 余量）时判为离群跳过，避免编号等小整数污染等高线。</summary>
     Private Function MatchLineElev(grid As Dictionary(Of Integer, List(Of ElevLabel)),
                                    minX As Double, maxX As Double, minY As Double, maxY As Double,
-                                   pts As List(Of Point3d)) As Decimal?
+                                   pts As List(Of Point3d), gcdMin As Decimal?, gcdMax As Decimal?) As Decimal?
         If grid Is Nothing OrElse pts.Count = 0 Then Return Nothing
 
         Dim best As Decimal? = Nothing
         Dim bestSq As Double = Double.MaxValue
         Dim spanX As Double = maxX - minX
         Dim spanY As Double = maxY - minY
+        Dim hasRange As Boolean = gcdMin.HasValue AndAlso gcdMax.HasValue
+        Dim lo As Decimal = If(hasRange, gcdMin.Value - OUTLIER_PAD, Decimal.Zero)
+        Dim hi As Decimal = If(hasRange, gcdMax.Value + OUTLIER_PAD, Decimal.Zero)
 
         For Each p As Point3d In pts
             Dim ix As Integer = LabelBucketIndex(p.X, minX, spanX)
@@ -254,6 +278,7 @@ Public Module TerrainExtractor
                     Dim bucket As List(Of ElevLabel) = Nothing
                     If Not grid.TryGetValue(nx * LABEL_GRID_N + ny, bucket) Then Continue For
                     For Each lab As ElevLabel In bucket
+                        If hasRange AndAlso (lab.Value < lo OrElse lab.Value > hi) Then Continue For
                         Dim ddx As Double = lab.Pos.X - p.X
                         Dim ddy As Double = lab.Pos.Y - p.Y
                         Dim d2 As Double = ddx * ddx + ddy * ddy

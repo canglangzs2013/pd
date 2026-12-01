@@ -6,7 +6,7 @@ Imports ZwSoft.ZwCAD.Geometry
 
 ''' <summary>
 ''' 地形图裁切命令：clipmap。
-''' 选择一条闭合多段线作为边界，清理边界外对象：
+''' 选择一条边界多段线（首尾相连即可，不要求闭合）作为边界，清理边界外对象：
 ''' 块参照 / 文字 / 点 / 属性按定位点判断；直线、多段线逐段与边界求交，只保留内侧段；
 ''' 圆弧 / 圆 / 椭圆及其他对象按中心（包围盒中心）判断。
 ''' 边界自身保留，仅处理模型空间顶级对象。
@@ -22,15 +22,15 @@ Public Class Class_ClipMap
 
         ed.WriteMessage(vbLf & app_name & "地形图裁切 clipmap")
 
-        ' 1. 选择边界闭合多段线
+        ' 1. 选择边界多段线（首尾相连即可，不要求闭合）
         Dim boundaryId As ObjectId
         If Not SelectBoundary(ed, boundaryId) Then Return
 
         Dim polygon As List(Of Point2d)
         Using tr As Transaction = db.TransactionManager.StartTransaction()
             Dim boundary As Polyline = TryCast(tr.GetObject(boundaryId, OpenMode.ForRead), Polyline)
-            If boundary Is Nothing OrElse Not boundary.Closed OrElse boundary.NumberOfVertices < 3 Then
-                ed.WriteMessage(vbLf & prefix_name & "边界不是有效闭合多段线，命令退出。")
+            If boundary Is Nothing OrElse boundary.NumberOfVertices < 3 Then
+                ed.WriteMessage(vbLf & prefix_name & "边界不是有效多段线，命令退出。")
                 Return
             End If
             polygon = ReadPolygon(boundary)
@@ -144,10 +144,10 @@ Public Class Class_ClipMap
         End If
     End Sub
 
-    ''' <summary>选择一条闭合多段线作为裁切边界；ESC / 取消返回 False。</summary>
+    ''' <summary>选择一条边界多段线（首尾相连即可，不要求闭合）作为裁切边界；ESC / 取消返回 False。</summary>
     Private Function SelectBoundary(ed As Editor, ByRef boundaryId As ObjectId) As Boolean
-        Dim opt As New PromptEntityOptions(vbLf & prefix_name & "请选择作为裁切边界的闭合多段线：")
-        opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择闭合多段线。")
+        Dim opt As New PromptEntityOptions(vbLf & prefix_name & "请选择作为裁切边界的多段线（首尾相连即可）：")
+        opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择多段线。")
         opt.AddAllowedClass(GetType(Polyline), False)
         Dim res As PromptEntityResult = ed.GetEntity(opt)
         If res.Status <> PromptStatus.OK Then Return False
@@ -280,7 +280,7 @@ Public Class Class_ClipMap
         Return False
     End Function
 
-    ''' <summary>裁断跨边界直线：保留在内侧的一端，外侧端点替换为与边界的最近交点。</summary>
+    ''' <summary>裁断跨边界直线：保留在内侧的一端，外侧端点替换为与边界的最近交点；交点 Z 按原线段端点标高插值。</summary>
     Private Shared Sub TrimLine(line As Line, boundary As Polyline, polygon As List(Of Point2d))
         Dim startIn = InPolygon(line.StartPoint, polygon)
         Dim endIn = InPolygon(line.EndPoint, polygon)
@@ -289,13 +289,27 @@ Public Class Class_ClipMap
         line.IntersectWith(boundary, Intersect.ExtendThis, intersections, IntPtr.Zero, IntPtr.Zero)
         If intersections.Count = 0 Then Return
 
+        Dim origStart = line.StartPoint
+        Dim origEnd = line.EndPoint
         If Not startIn Then
-            line.StartPoint = NearestPoint(intersections, line.EndPoint)
+            line.StartPoint = InterpolatePointZ(origStart, origEnd, NearestPoint(intersections, origEnd))
         End If
         If Not endIn Then
-            line.EndPoint = NearestPoint(intersections, line.StartPoint)
+            line.EndPoint = InterpolatePointZ(origStart, origEnd, NearestPoint(intersections, origStart))
         End If
     End Sub
+
+    ''' <summary>线段 a→b 上平面交点 ip 的 Z 按平面距离比例线性插值，返回保留标高的 3D 交点。</summary>
+    Private Shared Function InterpolatePointZ(a As Point3d, b As Point3d, ip As Point3d) As Point3d
+        Dim dx As Double = b.X - a.X
+        Dim dy As Double = b.Y - a.Y
+        Dim len2 As Double = dx * dx + dy * dy
+        If len2 < 1.0E-9 Then Return ip
+        Dim t As Double = ((ip.X - a.X) * dx + (ip.Y - a.Y) * dy) / len2
+        t = Math.Min(1.0, Math.Max(0.0, t))
+        Dim z As Double = a.Z + t * (b.Z - a.Z)
+        Return New Point3d(ip.X, ip.Y, z)
+    End Function
 
     ''' <summary>交点集合中距参考点最近的点。</summary>
     Private Shared Function NearestPoint(pts As Point3dCollection, reference As Point3d) As Point3d
@@ -325,7 +339,8 @@ Public Class Class_ClipMap
         Next
 
         Dim fragments = BuildFragments(pts, pl.Closed, boundary, polygon)
-        AppendFragments(fragments, pl.LayerId, pl.Color, pl.LinetypeId, pl.LineWeight, pl.LinetypeScale, btr, tr)
+        AppendFragments(fragments, pl.LayerId, pl.Color, pl.LinetypeId, pl.LineWeight, pl.LinetypeScale,
+                        pl.Elevation, btr, tr)
         pl.Erase()
         Return fragments.Count
     End Function
@@ -338,7 +353,8 @@ Public Class Class_ClipMap
         Dim pts = StretchPoints(ent)
         If pts.Count < 2 Then Return 0
         Dim fragments = BuildFragments(pts, False, boundary, polygon)
-        AppendFragments(fragments, ent.LayerId, ent.Color, ent.LinetypeId, ent.LineWeight, ent.LinetypeScale, btr, tr)
+        AppendFragments(fragments, ent.LayerId, ent.Color, ent.LinetypeId, ent.LineWeight, ent.LinetypeScale,
+                        LegacyElevation(ent), btr, tr)
         ent.Erase()
         Return fragments.Count
     End Function
@@ -352,6 +368,17 @@ Public Class Class_ClipMap
             pts.Add(New Point2d(p.X, p.Y))
         Next
         Return pts
+    End Function
+
+    ''' <summary>读取老式多段线的标高：取首个拉伸点的 Z；取不到返回 0。</summary>
+    Private Shared Function LegacyElevation(ent As Entity) As Double
+        Try
+            Dim pts3d As New Point3dCollection()
+            ent.GetStretchPoints(pts3d)
+            If pts3d.Count > 0 Then Return pts3d(0).Z
+        Catch
+        End Try
+        Return 0.0
     End Function
 
     ''' <summary>老式多段线是否存在落在边界内的顶点。</summary>
@@ -408,10 +435,11 @@ Public Class Class_ClipMap
         Return fragments
     End Function
 
-    ''' <summary>按原线属性把内侧片段写回为轻量多段线。</summary>
+    ''' <summary>按原线属性把内侧片段写回为轻量多段线；保留原线标高（Elevation）。</summary>
     Private Shared Sub AppendFragments(fragments As List(Of List(Of Point2d)), layerId As ObjectId,
                                        color As ZwSoft.ZwCAD.Colors.Color, linetypeId As ObjectId,
                                        lineWeight As LineWeight, linetypeScale As Double,
+                                       elevation As Double,
                                        btr As BlockTableRecord, tr As Transaction)
         For Each frag In fragments
             If frag.Count < 2 Then Continue For
@@ -425,6 +453,7 @@ Public Class Class_ClipMap
             np.LinetypeId = linetypeId
             np.LineWeight = lineWeight
             np.LinetypeScale = linetypeScale
+            np.Elevation = elevation
             btr.AppendEntity(np)
             tr.AddNewlyCreatedDBObject(np, True)
         Next

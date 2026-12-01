@@ -51,9 +51,10 @@ Public Module TextHelper
         Return _styleId
     End Function
 
-    ''' <summary>确保图层存在（缺省按 ACI 颜色建层），返回其 ObjectId。</summary>
+    ''' <summary>确保图层存在，返回其 ObjectId；显式传入颜色（非 7）或线宽（非 ByLayer）时，已存在图层也同步刷新。</summary>
     Public Function EnsureLayer(db As Database, tr As Transaction, layerName As String,
-                                Optional aciIndex As Integer = 7) As ObjectId
+                                Optional aciIndex As Integer = 7,
+                                Optional lineWeight As LineWeight = LineWeight.ByLayer) As ObjectId
         ResetCache(db)
         Dim oid As ObjectId
         If _layers.TryGetValue(layerName, oid) Then Return oid
@@ -66,9 +67,16 @@ Public Module TextHelper
             Dim rec As New LayerTableRecord()
             rec.Name = layerName
             rec.Color = Color.FromColorIndex(ColorMethod.ByAci, CShort(aciIndex))
+            If lineWeight <> LineWeight.ByLayer Then rec.LineWeight = lineWeight
             lt.Add(rec)
             tr.AddNewlyCreatedDBObject(rec, True)
             oid = lt(layerName)
+        End If
+
+        If aciIndex <> 7 OrElse lineWeight <> LineWeight.ByLayer Then
+            Dim rec As LayerTableRecord = CType(tr.GetObject(oid, OpenMode.ForWrite), LayerTableRecord)
+            rec.Color = Color.FromColorIndex(ColorMethod.ByAci, CShort(aciIndex))
+            If lineWeight <> LineWeight.ByLayer Then rec.LineWeight = lineWeight
         End If
         _layers(layerName) = oid
         Return oid

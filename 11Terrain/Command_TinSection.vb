@@ -9,7 +9,7 @@ Imports WinApp = System.Windows.Forms.Application
 
 ''' <summary>
 ''' 命令：tinsec  读取地形数模，选择一条剖切多段线，沿线内插高程并在当前图内绘制地形剖面图。
-''' 数模默认取与当前图纸同名同目录的 .tin；缺失时可手动选择 .tin 文件。
+''' 数模搜索当前图纸目录下的 .tin（不要求同名）：唯一时直接加载，多个时弹窗让用户选择；无 .tin 或解析失败时弹框让用户选择/重选。
 ''' 剖面绘图由独立绘图器 SectionPlotter 完成，本命令只负责取数模、选线与高程内插。
 ''' </summary>
 Public Class Command_TinSection
@@ -81,6 +81,7 @@ Public Class Command_TinSection
             ed.WriteMessage(vbLf & "✅ " & prefix_name & "剖面绘制完成！")
             ed.WriteMessage(vbLf & "💡 采样点 " & profile.Count & " 个，剖面长度 " & Fmt(length) &
                             " m，高程范围 " & Fmt(minElev) & " ~ " & Fmt(maxElev) & " m。")
+            ed.WriteMessage(vbLf & "💡 数模文件：" & model.SourcePath)
             If outsideCount > 0 Then
                 ed.WriteMessage(vbLf & "⚠ 提示：" & outsideCount & " 个采样点落在数模范围外，已跳过。")
             End If
@@ -95,27 +96,147 @@ Public Class Command_TinSection
         End Try
     End Sub
 
-    ''' <summary>加载默认同名 .tin；缺失时弹窗选择；均失败返回 Nothing。数模解析在后台线程执行，主线程循环保活刷新，避免大文件加载时界面冻结。</summary>
+    ''' <summary>
+    ''' 统一数模定位：搜索当前图纸目录下的 .tin（不要求与图纸同名）。
+    ''' 仅 1 个时直接加载；多于 1 个时弹窗列出候选让用户选择，绝不自动挑最新；
+    ''' 目录下无 .tin 或加载失败时，弹框让用户选择/重选（可选其他目录），取消则退出。
+    ''' 数模解析在后台线程执行，主线程循环保活刷新，避免大文件加载时界面冻结。
+    ''' </summary>
     Friend Shared Function LoadModel(db As Database, ed As Editor) As TerrainModel
-        Dim defaultPath As String = Command_TinBuild.DefaultTinPath(db.Filename)
-        If File.Exists(defaultPath) Then
-            Dim model As TerrainModel = LoadInBackground(defaultPath, ed)
-            If model IsNot Nothing Then Return model
+        Dim dir As String = Path.GetDirectoryName(db.Filename)
+        Dim candidates As New List(Of String)()
+
+        If Not String.IsNullOrEmpty(dir) AndAlso Directory.Exists(dir) Then
+            candidates.AddRange(Directory.GetFiles(dir, "*.tin"))
+        End If
+        ' 按修改时间从新到旧排列，仅作展示顺序，不自动选中加载
+        candidates.Sort(Function(a As String, b As String) File.GetLastWriteTime(b).CompareTo(File.GetLastWriteTime(a)))
+
+        ' 1. 唯一 .tin：直接加载
+        If candidates.Count = 1 Then
+            ed.WriteMessage(vbLf & prefix_name & "自动定位数模：" & candidates(0))
+            Dim m As TerrainModel = TryLoadModel(candidates(0), ed)
+            If m IsNot Nothing Then Return m
+            ed.WriteMessage(vbLf & prefix_name & "自动定位的数模解析失败，请手动选择。")
+
+        ' 2. 多个 .tin：弹窗让用户选择，不自动取最新
+        ElseIf candidates.Count > 1 Then
+            Do
+                ed.WriteMessage(vbLf & prefix_name & "当前图纸目录发现 " & candidates.Count & " 个 .tin 文件，请手动选择。")
+                Dim picked As String = Nothing
+                Using dlg As New TinPickerDialog(candidates, dir)
+                    If dlg.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then
+                        ed.WriteMessage(vbLf & prefix_name & "未选择数模文件，命令退出。")
+                        Return Nothing
+                    End If
+                    picked = dlg.SelectedPath
+                End Using
+                If picked Is Nothing Then
+                    ed.WriteMessage(vbLf & prefix_name & "未选择数模文件，命令退出。")
+                    Return Nothing
+                End If
+                Dim m As TerrainModel = TryLoadModel(picked, ed)
+                If m IsNot Nothing Then Return m
+                ed.WriteMessage(vbLf & prefix_name & "数模文件错误或无法解析：" & picked & "，请重新选择。")
+            Loop
         End If
 
-        Dim ofd As New System.Windows.Forms.OpenFileDialog()
-        ofd.Filter = "地形数模 (*.tin)|*.tin"
-        ofd.Title = "选择地形数模文件"
-        If ofd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then
-            ed.WriteMessage(vbLf & prefix_name & "未选择数模文件，命令退出。")
+        ' 3. 无 .tin，或唯一 .tin 自动加载失败：循环弹框，直到成功或用户取消
+        Do
+            Dim ofd As New System.Windows.Forms.OpenFileDialog()
+            ofd.Filter = "地形数模 (*.tin)|*.tin"
+            ofd.Title = "选择地形数模文件"
+            If Not String.IsNullOrEmpty(dir) AndAlso Directory.Exists(dir) Then
+                ofd.InitialDirectory = dir
+            End If
+            If ofd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then
+                ed.WriteMessage(vbLf & prefix_name & "未选择数模文件，命令退出。")
+                Return Nothing
+            End If
+            Dim m As TerrainModel = TryLoadModel(ofd.FileName, ed)
+            If m IsNot Nothing Then Return m
+            ed.WriteMessage(vbLf & prefix_name & "数模文件错误或无法解析：" & ofd.FileName & "，请重新选择。")
+        Loop
+    End Function
+
+    ''' <summary>
+    ''' 当前图纸目录存在多个 .tin 时的选择弹窗：列出文件名与修改时间，双击或点确定选择。
+    ''' 仅提供选择，不自动加载任何文件。
+    ''' </summary>
+    Private Class TinPickerDialog
+        Inherits System.Windows.Forms.Form
+
+        Private ReadOnly _paths As List(Of String)
+        Private ReadOnly _list As New System.Windows.Forms.ListBox()
+
+        Public ReadOnly Property SelectedPath As String
+            Get
+                If _list.SelectedIndex >= 0 AndAlso _list.SelectedIndex < _paths.Count Then
+                    Return _paths(_list.SelectedIndex)
+                End If
+                Return Nothing
+            End Get
+        End Property
+
+        Public Sub New(paths As List(Of String), dir As String)
+            _paths = paths
+            Me.Text = "检测到多个地形数模，请选择"
+            Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen
+            Me.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog
+            Me.MaximizeBox = False
+            Me.MinimizeBox = False
+            Me.ClientSize = New System.Drawing.Size(560, 300)
+
+            Dim tip As New System.Windows.Forms.Label()
+            tip.Text = "当前图纸目录发现 " & paths.Count & " 个 .tin 文件（按修改时间从新到旧），请选择一个：" &
+                       vbCrLf & dir
+            tip.Dock = System.Windows.Forms.DockStyle.Top
+            tip.Height = 42
+            tip.Padding = New System.Windows.Forms.Padding(8, 6, 8, 2)
+            Me.Controls.Add(tip)
+
+            _list.Dock = System.Windows.Forms.DockStyle.Fill
+            _list.IntegralHeight = False
+            _list.Font = New System.Drawing.Font("Consolas", 9.0F)
+            For Each p As String In paths
+                _list.Items.Add(Path.GetFileName(p) & "    " & File.GetLastWriteTime(p).ToString("yyyy-MM-dd HH:mm:ss"))
+            Next
+            If _list.Items.Count > 0 Then _list.SelectedIndex = 0
+            AddHandler _list.DoubleClick, Sub(sender As Object, e As EventArgs) Me.DialogResult = System.Windows.Forms.DialogResult.OK
+            Me.Controls.Add(_list)
+
+            Dim bar As New System.Windows.Forms.Panel()
+            bar.Dock = System.Windows.Forms.DockStyle.Bottom
+            bar.Height = 42
+            Dim btnOk As New System.Windows.Forms.Button()
+            btnOk.Text = "确定"
+            btnOk.DialogResult = System.Windows.Forms.DialogResult.OK
+            btnOk.Location = New System.Drawing.Point(380, 8)
+            btnOk.Size = New System.Drawing.Size(80, 26)
+            bar.Controls.Add(btnOk)
+            Dim btnCancel As New System.Windows.Forms.Button()
+            btnCancel.Text = "取消"
+            btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel
+            btnCancel.Location = New System.Drawing.Point(468, 8)
+            btnCancel.Size = New System.Drawing.Size(80, 26)
+            bar.Controls.Add(btnCancel)
+            Me.Controls.Add(bar)
+
+            Me.AcceptButton = btnOk
+            Me.CancelButton = btnCancel
+        End Sub
+    End Class
+
+    ''' <summary>加载单个 .tin；解析失败或抛异常返回 Nothing，不中断选择流程。</summary>
+    Private Shared Function TryLoadModel(path As String, ed As Editor) As TerrainModel
+        Try
+            Dim m As TerrainModel = LoadInBackground(path, ed)
+            If m Is Nothing OrElse m.PointCount = 0 Then Return Nothing
+            Return m
+        Catch ex As System.Exception
+            ed.WriteMessage(vbLf & prefix_name & "数模解析异常：" & ex.Message)
             Return Nothing
-        End If
-
-        Dim loaded As TerrainModel = LoadInBackground(ofd.FileName, ed)
-        If loaded Is Nothing Then
-            ed.WriteMessage(vbLf & prefix_name & "数模文件无法读取：" & ofd.FileName)
-        End If
-        Return loaded
+        End Try
     End Function
 
     ''' <summary>后台线程解析 .tin；主线程分段等待并刷新消息循环，加载完成后返回纯内存模型（不触碰 CAD 数据库）。</summary>
@@ -187,7 +308,7 @@ Public Class Command_TinSection
     End Sub
 
     ''' <summary>绘制数模外缘边界圈：闭合多段线，顶点 Z 恒为 0（纯平面圈）。</summary>
-    Private Sub DrawBoundary(btr As BlockTableRecord, tr As Transaction, db As Database, model As TerrainModel)
+    Friend Shared Sub DrawBoundary(btr As BlockTableRecord, tr As Transaction, db As Database, model As TerrainModel)
         Dim ring As List(Of TerrainPoint) = model.GetOuterBoundary()
         If ring.Count < 3 Then Return
 

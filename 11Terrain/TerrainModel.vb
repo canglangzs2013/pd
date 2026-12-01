@@ -38,6 +38,9 @@ Public Class TerrainModel
     Public ReadOnly Points As New List(Of TerrainPoint)
     Public ReadOnly Triangles As New List(Of TerrainTriangle)
 
+    ''' <summary>本次加载的 .tin 文件完整路径（命令行溯源提示用）。</summary>
+    Public SourcePath As String = String.Empty
+
     Private Const Eps As Double = 1.0E-9
     Private Const GRID_N As Integer = 80
 
@@ -45,6 +48,14 @@ Public Class TerrainModel
     Private grid As Dictionary(Of Integer, HashSet(Of Integer))
     Private gMinX As Double, gMaxX As Double, gMinY As Double, gMaxY As Double
     Private indexReady As Boolean = False
+
+    ' 查询候选缓冲：ElevateAt 每秒调用数十万次，复用可避免每次 new HashSet/List 的分配与 GC 压力。
+    Private candSet As New HashSet(Of Integer)()
+    Private candList As New List(Of Integer)()
+
+    ' 空间局部性提示：上次命中三角形索引（-1 无）。射线沿同一方向连续采样，相邻点几乎必在同一三角形，
+    ' 先测它可把单次查询从遍历约 2600 个候选降到 1 次三角形测试。高程结果严格等价（边上相邻三角形插值相同）。
+    Private hintTri As Integer = -1
 
     ''' <summary>追加节点，返回节点索引。</summary>
     Public Function AddPoint(x As Double, y As Double, z As Double) As Integer
@@ -56,6 +67,94 @@ Public Class TerrainModel
     Public Sub AddTriangle(i As Integer, j As Integer, k As Integer)
         Triangles.Add(New TerrainTriangle(i, j, k))
     End Sub
+
+    ' ===== 构网清洗阈值 =====
+    Private Const ZeroZ As Double = 1.0E-9          ' 高程绝对值小于该值视为零高飞点
+    Private Const DegenerateArea As Double = 1.0E-6 ' 平面面积 2 倍下限，低于判共线退化
+    Private Const LongEdgeLimit As Double = 100.0   ' 单边超过该长度(m)判狭长飞边
+
+    ''' <summary>清洗统计结果。</summary>
+    Public Class CleanupStats
+        Public DroppedTriangles As Integer
+        Public DroppedPoints As Integer
+    End Class
+
+    ''' <summary>
+    ''' 构网后清洗：剔除零高程无效点及其关联三角形，筛掉共线退化面与含超长边的狭长三角形；
+    ''' 清理未被任何三角形引用的孤立点并重排索引。返回剔除统计。
+    ''' </summary>
+    Public Function Cleanup() As CleanupStats
+        Dim stats As New CleanupStats()
+        If Points.Count = 0 OrElse Triangles.Count = 0 Then Return stats
+
+        Dim badPoint As New HashSet(Of Integer)()
+        For i As Integer = 0 To Points.Count - 1
+            If Math.Abs(Points(i).Z) < ZeroZ Then badPoint.Add(i)
+        Next
+
+        Dim keptTri As New List(Of TerrainTriangle)()
+        For Each t As TerrainTriangle In Triangles
+            If IsBadTriangle(t, badPoint) Then
+                stats.DroppedTriangles += 1
+                Continue For
+            End If
+            keptTri.Add(t)
+        Next
+
+        Dim used As New HashSet(Of Integer)()
+        For Each t As TerrainTriangle In keptTri
+            used.Add(t.I) : used.Add(t.J) : used.Add(t.K)
+        Next
+
+        Dim remap As New Dictionary(Of Integer, Integer)()
+        Dim newPoints As New List(Of TerrainPoint)()
+        For i As Integer = 0 To Points.Count - 1
+            If used.Contains(i) Then
+                remap(i) = newPoints.Count
+                newPoints.Add(Points(i))
+            End If
+        Next
+
+        Dim newTris As New List(Of TerrainTriangle)()
+        For Each t As TerrainTriangle In keptTri
+            newTris.Add(New TerrainTriangle(remap(t.I), remap(t.J), remap(t.K)))
+        Next
+
+        stats.DroppedPoints = Points.Count - newPoints.Count
+
+        Points.Clear()
+        For Each p As TerrainPoint In newPoints : Points.Add(p)
+        Next
+        Triangles.Clear()
+        For Each t As TerrainTriangle In newTris : Triangles.Add(t)
+        Next
+        Return stats
+    End Function
+
+    ''' <summary>判定三角形是否应剔除：顶点无效/越界、零高飞点、共线退化或含超长边。</summary>
+    Private Function IsBadTriangle(t As TerrainTriangle, badPoint As HashSet(Of Integer)) As Boolean
+        If t.I < 0 OrElse t.J < 0 OrElse t.K < 0 Then Return True
+        If t.I >= Points.Count OrElse t.J >= Points.Count OrElse t.K >= Points.Count Then Return True
+        If badPoint.Contains(t.I) OrElse badPoint.Contains(t.J) OrElse badPoint.Contains(t.K) Then Return True
+
+        Dim a As TerrainPoint = Points(t.I)
+        Dim b As TerrainPoint = Points(t.J)
+        Dim c As TerrainPoint = Points(t.K)
+
+        Dim cross As Double = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)
+        If Math.Abs(cross) < DegenerateArea Then Return True
+
+        If EdgeLen(a, b) > LongEdgeLimit OrElse EdgeLen(b, c) > LongEdgeLimit OrElse EdgeLen(c, a) > LongEdgeLimit Then
+            Return True
+        End If
+        Return False
+    End Function
+
+    Private Shared Function EdgeLen(a As TerrainPoint, b As TerrainPoint) As Double
+        Dim dx As Double = b.X - a.X
+        Dim dy As Double = b.Y - a.Y
+        Return Math.Sqrt(dx * dx + dy * dy)
+    End Function
 
     ''' <summary>节点数。</summary>
     Public ReadOnly Property PointCount As Integer
@@ -101,18 +200,42 @@ Public Class TerrainModel
         Dim start = adj.Keys.First
         Dim prev = -1
         Dim curr = start
+        Dim steps As Integer = 0
         Do
+            If curr < 0 OrElse curr >= Points.Count Then Exit Do
             result.Add(Points(curr))
-            Dim nextV = -1
+
+            ' 收集除上一节点外的候选邻居
+            Dim cands As New List(Of Integer)()
             For Each v As Integer In adj(curr)
-                If v <> prev Then
-                    nextV = v
-                    Exit For
-                End If
+                If v <> prev Then cands.Add(v)
             Next
-            If nextV = -1 Then Exit Do
+            If cands.Count = 0 Then Exit Do
+
+            Dim nextV As Integer
+            If cands.Count = 1 OrElse prev = -1 Then
+                nextV = cands(0)
+            Else
+                ' 分叉顶点：沿入边切线方向，选出边与入边点积最大（转角最顺）的邻居，避免走错局部环
+                Dim ix As Double = Points(curr).X - Points(prev).X
+                Dim iy As Double = Points(curr).Y - Points(prev).Y
+                Dim bestDot As Double = Double.NegativeInfinity
+                nextV = cands(0)
+                For Each v As Integer In cands
+                    Dim ox As Double = Points(v).X - Points(curr).X
+                    Dim oy As Double = Points(v).Y - Points(curr).Y
+                    Dim dot As Double = ix * ox + iy * oy
+                    If dot > bestDot Then
+                        bestDot = dot
+                        nextV = v
+                    End If
+                Next
+            End If
+
             prev = curr
             curr = nextV
+            steps += 1
+            If steps >= Points.Count Then Exit Do   ' 防护异常局部环：上限到点数即退出，避免无限追加耗尽内存
         Loop While curr <> start
 
         Return result
@@ -137,7 +260,7 @@ Public Class TerrainModel
             list = New List(Of Integer)()
             adj(a) = list
         End If
-        list.Add(b)
+        If Not list.Contains(b) Then list.Add(b)
     End Sub
 
     ''' <summary>
@@ -145,20 +268,37 @@ Public Class TerrainModel
     ''' 点落在数模范围外（无包含三角形）时返回 Nothing。
     ''' </summary>
     Public Function ElevateAt(x As Decimal, y As Decimal) As Decimal?
-        Dim px As Double = CDbl(x)
-        Dim py As Double = CDbl(y)
+        Dim z As Double? = ElevateAtD(CDbl(x), CDbl(y), False)
+        If z.HasValue Then Return New Decimal?(CDec(z.Value))
+        Return Nothing
+    End Function
 
+    ''' <summary>Double 版高程内插：供高频射线求交调用，避免 Decimal 往返转换；算法与 ElevateAt 完全一致。
+    ''' useHint=True 时用空间局部性提示加速（射线连续采样场景），结果等价。</summary>
+    Public Function ElevateAtD(px As Double, py As Double, Optional useHint As Boolean = True) As Double?
         EnsureIndex()
+
+        ' 空间局部性：先测上次命中的三角形。射线连续采样相邻点高程等价，命中即返回，省去候选桶遍历。
+        If useHint AndAlso hintTri >= 0 AndAlso hintTri < Triangles.Count Then
+            Dim hz As Double? = TestTriD(hintTri, px, py)
+            If hz.HasValue Then Return hz
+        End If
+
         If grid IsNot Nothing Then
             For Each ti As Integer In CandidateTris(px, py)
-                Dim z As Decimal? = TestTri(ti, px, py)
-                If z.HasValue Then Return z
+                Dim z As Double? = TestTriD(ti, px, py)
+                If z.HasValue Then
+                    If useHint Then hintTri = ti   ' 仅 hint 模式记录，供下次相邻采样复用
+                    Return z
+                End If
             Next
+            If useHint Then hintTri = -1
             Return Nothing
         End If
 
+        If useHint Then hintTri = -1
         For ti As Integer = 0 To Triangles.Count - 1
-            Dim z As Decimal? = TestTri(ti, px, py)
+            Dim z As Double? = TestTriD(ti, px, py)
             If z.HasValue Then Return z
         Next
         Return Nothing
@@ -180,26 +320,20 @@ Public Class TerrainModel
         Next
 
         grid = New Dictionary(Of Integer, HashSet(Of Integer))()
+        Dim spanX As Double = gMaxX - gMinX, spanY As Double = gMaxY - gMinY
         For ti As Integer = 0 To Triangles.Count - 1
             Dim t As TerrainTriangle = Triangles(ti)
-            For Each idx As Integer In New Integer() {t.I, t.J, t.K}
-                If idx < 0 OrElse idx >= Points.Count Then Continue For
-                Dim px As Double = Points(idx).X, py As Double = Points(idx).Y
-                Dim key As Integer = BucketKey(px, py)
-                Dim bucket As HashSet(Of Integer) = Nothing
-                If Not grid.TryGetValue(key, bucket) Then
-                    bucket = New HashSet(Of Integer)()
-                    grid(key) = bucket
-                End If
-                bucket.Add(ti)
-            Next
+            ' 展开三顶点，避免 For Each + New 数组（184 万三角形 × 一次数组分配）
+            AddToBucket(ti, t.I, spanX, spanY)
+            AddToBucket(ti, t.J, spanX, spanY)
+            AddToBucket(ti, t.K, spanX, spanY)
         Next
         indexReady = True
     End Sub
 
-    ''' <summary>取查询点所在网格桶及周围一圈桶内的候选三角形。</summary>
+    ''' <summary>取查询点所在网格桶及周围一圈桶内的候选三角形（复用缓冲，零分配）。</summary>
     Private Function CandidateTris(px As Double, py As Double) As List(Of Integer)
-        Dim result As New HashSet(Of Integer)()
+        candSet.Clear()
         Dim ix As Integer = BucketIndex(px, gMinX, gMaxX)
         Dim iy As Integer = BucketIndex(py, gMinY, gMaxY)
         For dx As Integer = -1 To 1
@@ -209,13 +343,31 @@ Public Class TerrainModel
                 Dim bucket As HashSet(Of Integer) = Nothing
                 If grid.TryGetValue(nx * GRID_N + ny, bucket) Then
                     For Each ti As Integer In bucket
-                        result.Add(ti)
+                        candSet.Add(ti)
                     Next
                 End If
             Next
         Next
-        Return New List(Of Integer)(result)
+        candList.Clear()
+        For Each ti As Integer In candSet : candList.Add(ti) : Next
+        Return candList
     End Function
+
+    ''' <summary>把三角形 ti 的顶点 idx 落入网格桶（建索引专用，span 预计算避免重复除法）。</summary>
+    Private Sub AddToBucket(ti As Integer, idx As Integer, spanX As Double, spanY As Double)
+        If idx < 0 OrElse idx >= Points.Count Then Return
+        Dim px As Double = Points(idx).X, py As Double = Points(idx).Y
+        Dim ix As Integer = 0, iy As Integer = 0
+        If spanX > 1.0E-9 Then ix = Math.Min(GRID_N - 1, Math.Max(0, CInt((px - gMinX) / spanX * GRID_N)))
+        If spanY > 1.0E-9 Then iy = Math.Min(GRID_N - 1, Math.Max(0, CInt((py - gMinY) / spanY * GRID_N)))
+        Dim key As Integer = ix * GRID_N + iy
+        Dim bucket As HashSet(Of Integer) = Nothing
+        If Not grid.TryGetValue(key, bucket) Then
+            bucket = New HashSet(Of Integer)()
+            grid(key) = bucket
+        End If
+        bucket.Add(ti)
+    End Sub
 
     Private Function BucketKey(px As Double, py As Double) As Integer
         Return BucketIndex(px, gMinX, gMaxX) * GRID_N + BucketIndex(py, gMinY, gMaxY)
@@ -229,6 +381,13 @@ Public Class TerrainModel
 
     ''' <summary>测试编号 ti 的三角形是否包含 (px,py)，包含则返回重心加权高程，否则 Nothing。</summary>
     Private Function TestTri(ti As Integer, px As Double, py As Double) As Decimal?
+        Dim z As Double? = TestTriD(ti, px, py)
+        If z.HasValue Then Return New Decimal?(CDec(z.Value))
+        Return Nothing
+    End Function
+
+    ''' <summary>TestTri 的 Double 版：算法完全一致，避免逐点 Decimal 转换。</summary>
+    Private Function TestTriD(ti As Integer, px As Double, py As Double) As Double?
         Dim tri As TerrainTriangle = Triangles(ti)
         If tri.I < 0 OrElse tri.J < 0 OrElse tri.K < 0 Then Return Nothing
         If tri.I >= Points.Count OrElse tri.J >= Points.Count OrElse tri.K >= Points.Count Then Return Nothing
@@ -261,7 +420,8 @@ Public Class TerrainModel
         If u >= -Eps AndAlso v >= -Eps AndAlso w >= -Eps Then
             Dim za As Double = a.Z, zb As Double = b.Z, zc As Double = c.Z
             Dim z As Double = u * za + v * zb + w * zc
-            Return CDec(z)
+            If Double.IsNaN(z) OrElse Double.IsInfinity(z) Then Return Nothing
+            Return New Double?(z)
         End If
         Return Nothing
     End Function
@@ -290,6 +450,7 @@ Public Class TerrainModel
         If Not File.Exists(path) Then Return Nothing
 
         Dim model As New TerrainModel()
+        model.SourcePath = path
         Dim pointCount As Integer = -1
         Dim triangleCount As Integer = -1
         Dim section As Integer = 0 ' 0=头, 1=点, 2=三角形

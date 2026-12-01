@@ -212,11 +212,13 @@
     <Compile Include="11Terrain\TinBuilder.vb" />
     <Compile Include="11Terrain\TerrainExtractor.vb" />
     <Compile Include="11Terrain\Command_TinBuild.vb" />
-    <Compile Include="11Terrain\Command_TinBuildPoints.vb" />
     <Compile Include="11Terrain\Command_TinSection.vb" />
     <Compile Include="11Terrain\SectionPlotter.vb" />
     <Compile Include="11Terrain\Command_TinView.vb" />
-    <Compile Include="11Terrain\TinPreviewForm.vb" />
+    <Compile Include="11Terrain\Module_Geometry.vb" />
+    <Compile Include="11Terrain\Command_SlopeCut.vb" />
+    <Compile Include="11Terrain\Command_SweepSlope.vb" />
+    <Compile Include="11Terrain\Command_CleanLayers.vb" />
     <Compile Include="03_Renumdwg\02_Class_titleexport.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">
@@ -285,6 +287,7 @@
     <None Include="Resources\rwtb.16.png" />
     <None Include="Resources\mgjs.16.png" />
     <None Include="Resources\graymap.16.png" />
+    <None Include="Resources\tinpts.16.png" />
     <None Include="Resources\ico_group.16.png" />
   </ItemGroup>
   <ItemGroup>

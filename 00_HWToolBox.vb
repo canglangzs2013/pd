@@ -74,6 +74,7 @@ Public Class SlopeToolPanel
         _imgList.Images.Add("xltb", My.Resources.xltb)
         _imgList.Images.Add("rwtb", My.Resources.rwtb)
         _imgList.Images.Add("graymap", My.Resources.graymap)
+        _imgList.Images.Add("tinpts", My.Resources.tinpts)
         _imgList.Images.Add("tncfg", My.Resources.rwcfg)
         _imgList.Images.Add("tndraw", My.Resources.mgdraw)
 
@@ -101,14 +102,19 @@ Public Class SlopeToolPanel
         gBz.Commands.Add(New ToolCommand("修改锚杆参数", "anchoredit", "aedt"))
         gBz.Commands.Add(New ToolCommand("锚杆格式刷", "anchorbrush", "abrs"))
         gBz.Commands.Add(New ToolCommand("读取xlsx文件绘制表格", "xltb", "xltb"))
-        gBz.Commands.Add(New ToolCommand("地形图一键置灰", "graymap", "graymap"))
-        gBz.Commands.Add(New ToolCommand("地形图裁切到边界内", "graymap", "clipmap"))
+
         groups.Add(gBz)
 
         Dim gTerrain As New ToolGroup("地形剖切")
-        gTerrain.Commands.Add(New ToolCommand("① 由 GCD/DGX 构建地形数模", "graymap", "tinbld"))
+        gTerrain.Commands.Add(New ToolCommand(" 清理非地形图层", "graymap", "clrlyr"))
+        gTerrain.Commands.Add(New ToolCommand("地形图一键置灰", "graymap", "graymap"))
+        gTerrain.Commands.Add(New ToolCommand("地形图裁切", "graymap", "clipmap"))
+        gTerrain.Commands.Add(New ToolCommand("① 构建地形数模文件", "graymap", "tinbld"))
         gTerrain.Commands.Add(New ToolCommand("② 剖切数模绘制剖面图", "mgdraw", "tinsec"))
-        gTerrain.Commands.Add(New ToolCommand("③ 三维预览数模", "mgdraw", "tinview"))
+        gTerrain.Commands.Add(New ToolCommand("③ 数模预览", "mgdraw", "tinview"))
+        gTerrain.Commands.Add(New ToolCommand("④ 挖方放坡", "graymap", "wfp"))
+        gTerrain.Commands.Add(New ToolCommand("⑤ 单点横断面", "graymap", "hsec"))
+        gTerrain.Commands.Add(New ToolCommand("⑦ 扫掠放坡", "graymap", "wfpsw"))
         groups.Add(gTerrain)
 
         Dim gPz As New ToolGroup("桩绘图")
