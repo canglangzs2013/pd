@@ -6,8 +6,8 @@ Imports ZwSoft.ZwCAD.EditorInput
 
 ''' <summary>
 ''' 非地形图层清理命令：clrlyr。
-''' 删除 GCD（高程点）、DGX（等高线）以外图层上的全部对象，并清空对应空图层；
-''' 保留 0、Defpoints、GCD、DGX。执行前提示用户确认，回车默认 N。
+''' 删除除 GCD（高程点）、DGX（等高线）以外图层上的全部对象（含 0、Defpoints 上的对象）；
+''' 图层删除时保留 0、Defpoints、GCD、DGX（系统层与地形层均不删图层本身）。执行前提示用户确认，回车默认 N。
 ''' </summary>
 Public Class Command_CleanLayers
 
@@ -15,7 +15,7 @@ Public Class Command_CleanLayers
     Private Const LAYER_DGX As String = "DGX"
     Private Const LAYER_DEFPOINTS As String = "Defpoints"
 
-    <CommandMethod("clrlyr")>
+    <CommandMethod("TNCLR")>
     Public Sub CleanNonTerrainLayers()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -32,7 +32,7 @@ Public Class Command_CleanLayers
                 Try
                     Dim ent As Entity = TryCast(tr.GetObject(oid, OpenMode.ForRead), Entity)
                     If ent Is Nothing Then Continue For
-                    If Not IsReservedLayer(ent.Layer) Then
+                    If Not IsObjectProtected(ent.Layer) Then
                         toErase.Add(oid)
                         dropLayers.Add(ent.Layer)
                     End If
@@ -80,7 +80,7 @@ Public Class Command_CleanLayers
             For Each layerId As ObjectId In lt
                 Try
                     Dim rec As LayerTableRecord = CType(tr.GetObject(layerId, OpenMode.ForWrite), LayerTableRecord)
-                    If IsReservedLayer(rec.Name) Then Continue For
+                    If IsLayerProtected(rec.Name) Then Continue For
                     rec.Erase()
                     droppedLayers += 1
                 Catch
@@ -96,10 +96,16 @@ Public Class Command_CleanLayers
         End If
     End Sub
 
-    ''' <summary>保留图层：0、Defpoints、GCD、DGX。</summary>
-    Private Shared Function IsReservedLayer(layerName As String) As Boolean
+    ''' <summary>图层保护（不删除图层本身）：0、Defpoints 系统层 + GCD、DGX 地形层。</summary>
+    Private Shared Function IsLayerProtected(layerName As String) As Boolean
         If String.Equals(layerName, "0", StringComparison.OrdinalIgnoreCase) Then Return True
         If String.Equals(layerName, LAYER_DEFPOINTS, StringComparison.OrdinalIgnoreCase) Then Return True
+        If IsObjectProtected(layerName) Then Return True
+        Return False
+    End Function
+
+    ''' <summary>对象保护（层上实体不删除）：仅地形图层 GCD、DGX；0、Defpoints 上的对象照常清理。</summary>
+    Private Shared Function IsObjectProtected(layerName As String) As Boolean
         If String.Equals(layerName, LAYER_GCD, StringComparison.OrdinalIgnoreCase) Then Return True
         If String.Equals(layerName, LAYER_DGX, StringComparison.OrdinalIgnoreCase) Then Return True
         Return False

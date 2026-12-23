@@ -11,7 +11,7 @@ Imports ZwSoft.ZwCAD.EditorInput
 ''' </summary>
 Public Class Class_AnchorBrush
 
-    <CommandMethod("abrs")>
+    <CommandMethod("ANBRS")>
     Public Sub MatchAnchors()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

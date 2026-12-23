@@ -6,4 +6,6 @@
     Public prefix_name As String = "【HW】"
     ' 图框数据库配置文件（导出图号图名、批量改图号共用），固定文件名，置于程序目录或桌面
     Public FRAME_DB_FILE As String = "HW图框数据库.txt"
+    ' 目录模板文件（一键生成/导出目录共用），固定文件名，置于程序目录或桌面
+    Public CATALOG_TPL_FILE As String = "HW目录模板.xlsx"
 End Module

@@ -1,4 +1,4 @@
-﻿Option Strict On
+Option Strict On
 Option Explicit On
 
 ' ============================================================
@@ -37,6 +37,7 @@ Imports System.Text
 Imports System.Text.RegularExpressions
 Imports System.Windows.Forms
 Imports System.Xml.Linq
+Imports ZwSoft.ZwCAD.ApplicationServices
 Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.EditorInput
 Imports ZwSoft.ZwCAD.Geometry
@@ -49,7 +50,7 @@ Namespace BatchRenumber
 
     Public Class RenumberCommands
 
-        <CommandMethod("renum")>
+        <CommandMethod("TTNUM")>
         Public Sub RunRenumber()
             Dim ed As Editor = ZwApp.DocumentManager.MdiActiveDocument.Editor
             Try
@@ -156,15 +157,6 @@ Namespace BatchRenumber
                 Return
             End If
 
-            ' ---- 记录已在编辑器中打开的文件（需跳过）----
-            Dim openNames As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-            For Each obj As Object In ZwApp.DocumentManager
-                Dim d As ZwSoft.ZwCAD.ApplicationServices.Document = TryCast(obj, ZwSoft.ZwCAD.ApplicationServices.Document)
-                If d IsNot Nothing AndAlso Not String.IsNullOrEmpty(d.Name) Then
-                    openNames.Add(d.Name)
-                End If
-            Next
-
             ' ---- 进度窗口 ----
             Dim prog As New Form()
             prog.Text = "批量改图号"
@@ -203,10 +195,37 @@ Namespace BatchRenumber
                 prog.Refresh()
                 WinApp.DoEvents()
 
-                If openNames.Contains(path) OrElse openNames.Contains(fn) Then
-                    results.Add(New String() {fn, "", "", "", "", "", "文件已在CAD中打开，跳过"})
-                    errFiles.Add(fn)
-                    ed.WriteMessage(vbLf & "[" & i.ToString() & "/" & dwgFiles.Count.ToString() & "] " & fn & " : 已在CAD中打开，跳过")
+                Dim openDoc As Document = FrameHelper.FindOpenDocument(path)
+                If openDoc IsNot Nothing Then
+                    If FrameHelper.IsReadOnlyDwg(openDoc, path) Then
+                        results.Add(New String() {fn, "", "", "", "", "", "文件为只读，未修改"})
+                        ed.WriteMessage(vbLf & "[{0}/{1}] {2} : 已打开但为只读，未修改", i, dwgFiles.Count, fn)
+                        nDone += 1
+                        Continue For
+                    End If
+                    Dim docLock As DocumentLock = Nothing
+                    Try
+                        Dim activeDoc As Document = ZwApp.DocumentManager.MdiActiveDocument
+                        If activeDoc Is Nothing OrElse Not String.Equals(openDoc.Name, activeDoc.Name, StringComparison.OrdinalIgnoreCase) Then
+                            docLock = openDoc.LockDocument()
+                        End If
+                        Dim openChanged As Boolean = ProcessDatabase(openDoc.Database, fn, frames, mapping, results)
+                        If openChanged Then
+                            nUpdatedFile += 1
+                            Try
+                                openDoc.Editor.Regen()
+                            Catch
+                            End Try
+                        End If
+                        ed.WriteMessage(vbLf & "[{0}/{1}] {2}: {3}", i, dwgFiles.Count, fn,
+                                        If(openChanged, "√ 已打开，已直接更新当前图形（请保存图纸）", "- 已打开，无需修改"))
+                    Catch ex As System.Exception
+                        results.Add(New String() {fn, "", "", "", "", "", "处理失败：" & ex.Message})
+                        errFiles.Add(fn)
+                        ed.WriteMessage(vbLf & "[{0}/{1}] {2}（已打开）处理失败：{3}", i, dwgFiles.Count, fn, ex.Message)
+                    Finally
+                        If docLock IsNot Nothing Then docLock.Dispose()
+                    End Try
                     nDone += 1
                     Continue For
                 End If
@@ -820,9 +839,8 @@ Namespace BatchRenumber
                 Return Nothing
             Catch
                 '对话框无法弹出（CAD模态、无桌面会话等），退到命令行手动输入路径
-                Dim res As PromptResult = ed.GetString(vbLf & prefix_name & title & " 请输入完整文件夹路径回车: ")
-                If res.Status = PromptStatus.OK Then
-                    Dim inputPath As String = res.StringResult.Trim().Trim(""""c)
+                Dim inputPath As String = PromptHelper.GetText(ed, title & " 请输入完整文件夹路径").Trim(""""c)
+                If inputPath <> "" Then
                     If System.IO.Directory.Exists(inputPath) Then
                         Return inputPath
                     Else
@@ -845,11 +863,9 @@ Namespace BatchRenumber
                     Return Nothing
                 End Using
             Catch
-                Dim res As PromptResult = ed.GetString(vbLf & prefix_name & title & "（对话框无法显示，请输入完整路径并回车）: ")
-                If res.Status = PromptStatus.OK Then
-                    Return res.StringResult.Trim().Trim(""""c)
-                End If
-                Return Nothing
+                Dim inputPath As String = PromptHelper.GetText(ed, title & "（对话框无法显示，请输入完整路径）").Trim(""""c)
+                If inputPath = "" Then Return Nothing
+                Return inputPath
             End Try
         End Function
 

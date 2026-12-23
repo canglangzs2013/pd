@@ -76,6 +76,21 @@ Public Module TableHelper
         Next
     End Sub
 
+    ''' <summary>估算表格外框尺寸（下标 0=宽、1=高），排版口径与 DrawDataTable 一致；
+    ''' 供一次绘制多张表时计算下一张表的位置。</summary>
+    Public Function MeasureDataTable(dt As DataTable, Optional textH As Double = 0.3) As Double()
+        If dt Is Nothing OrElse dt.Columns.Count = 0 Then Return New Double() {0.0, 0.0}
+        Dim w As Double = 0D
+        For c As Integer = 0 To dt.Columns.Count - 1
+            Dim widest As Double = TextWidth(HeaderText(dt.Columns(c)), textH)
+            For Each r As DataRow In dt.Rows
+                widest = Math.Max(widest, TextWidth(CellText(r, c), textH))
+            Next
+            w += Math.Max(MIN_COL_W, widest + 2D * PAD_X)
+        Next
+        Return New Double() {w, (dt.Rows.Count + 1) * textH * 1.7}
+    End Function
+
     ''' <summary>画一条 0 宽网格线。</summary>
     Private Sub AddLine(btr As BlockTableRecord, tr As Transaction, layerId As ObjectId,
                         x1 As Double, y1 As Double, x2 As Double, y2 As Double)
@@ -125,9 +140,9 @@ Public Module TableHelper
         Return r(c).ToString()
     End Function
 
-    ''' <summary>表头显示名：优先 Caption，为空回退 ColumnName。</summary>
+    ''' <summary>表头显示名：直接取 Caption（默认等于列名）；重名表头通过 Caption 保留原始显示文字。</summary>
     Private Function HeaderText(col As System.Data.DataColumn) As String
-        Return If(String.IsNullOrEmpty(col.Caption), col.ColumnName, col.Caption)
+        Return If(col.Caption Is Nothing, col.ColumnName, col.Caption)
     End Function
 
 End Module

@@ -1,4 +1,5 @@
-﻿Imports System.Drawing
+﻿Imports System.Collections.Generic
+Imports System.Drawing
 Imports System.Windows.Forms
 Imports ZwSoft.ZwCAD.ApplicationServices
 Imports ZwSoft.ZwCAD.DatabaseServices
@@ -37,6 +38,11 @@ Public Class SlopeToolPanel
 
     Private _imgList As ImageList
     Private _scroll As Panel
+    Private _tinDot As Label
+    Private _stateTimer As Timer
+    Private _tip As ToolTip
+    Private ReadOnly _textRows As New List(Of KeyValuePair(Of Panel, Label))()
+    Private _adjustingLayout As Boolean
 
     Public Sub New()
         Me.SuspendLayout()
@@ -46,37 +52,48 @@ Public Class SlopeToolPanel
         _imgList.ImageSize = New Size(20, 20)
         _imgList.ColorDepth = ColorDepth.Depth32Bit
         _imgList.Images.Add("group", My.Resources.ico_group)
-        _imgList.Images.Add("gpd", My.Resources.gpd)
-        _imgList.Images.Add("pdd", My.Resources.pdd)
-        _imgList.Images.Add("hzpz", My.Resources.hzpz)
-        _imgList.Images.Add("expz", My.Resources.expz)
-        _imgList.Images.Add("impz", My.Resources.impz)
-        _imgList.Images.Add("expyd", My.Resources.expyd)
-        _imgList.Images.Add("expjs", My.Resources.expjs)
-        _imgList.Images.Add("expdraw", My.Resources.expdraw)
-        _imgList.Images.Add("mgexp", My.Resources.mgexp)
-        _imgList.Images.Add("mgjs", My.Resources.mgjs)
-        _imgList.Images.Add("mgdraw", My.Resources.mgdraw)
-        _imgList.Images.Add("getdq", My.Resources.getdq)
-        _imgList.Images.Add("rwjs", My.Resources.rwjs)
-        _imgList.Images.Add("rwcfg", My.Resources.rwcfg)
-        _imgList.Images.Add("rwdraw", My.Resources.rwdraw)
-        _imgList.Images.Add("rwpm", My.Resources.rwpm)
-        _imgList.Images.Add("rwst", My.Resources.rwst)
-        _imgList.Images.Add("rwlay", My.Resources.rwlay)
-        _imgList.Images.Add("renum", My.Resources.renum)
-        _imgList.Images.Add("getdata", My.Resources.getdata)
-        _imgList.Images.Add("exptitle", My.Resources.exptitle)
-        _imgList.Images.Add("anchordraw", My.Resources.anchordraw)
-        _imgList.Images.Add("anchorsingle", My.Resources.anchorsingle)
-        _imgList.Images.Add("anchoredit", My.Resources.anchoredit)
-        _imgList.Images.Add("anchorbrush", My.Resources.anchorbrush)
-        _imgList.Images.Add("xltb", My.Resources.xltb)
-        _imgList.Images.Add("rwtb", My.Resources.rwtb)
-        _imgList.Images.Add("graymap", My.Resources.graymap)
-        _imgList.Images.Add("tinpts", My.Resources.tinpts)
-        _imgList.Images.Add("tncfg", My.Resources.rwcfg)
-        _imgList.Images.Add("tndraw", My.Resources.mgdraw)
+        _imgList.Images.Add("BSGRD", My.Resources.gpd)
+        _imgList.Images.Add("BSDRW", My.Resources.pdd)
+        _imgList.Images.Add("ANDRW", My.Resources.anchordraw)
+        _imgList.Images.Add("ANSGL", My.Resources.anchorsingle)
+        _imgList.Images.Add("ANEDT", My.Resources.anchoredit)
+        _imgList.Images.Add("ANBRS", My.Resources.anchorbrush)
+        _imgList.Images.Add("MXXLS", My.Resources.xltb)
+        _imgList.Images.Add("TNCLR", My.Resources.clrlyr)
+        _imgList.Images.Add("TNGRY", My.Resources.graymap)
+        _imgList.Images.Add("TNCLP", My.Resources.clipmap)
+        _imgList.Images.Add("TNBLD", My.Resources.tinbld)
+        _imgList.Images.Add("TNSET", My.Resources.tinpts)
+        _imgList.Images.Add("TNSEC", My.Resources.tinsec)
+        _imgList.Images.Add("DLELE", My.Resources.hwslope)
+        _imgList.Images.Add("DLIMP", My.Resources.impdx)
+        _imgList.Images.Add("TNPZ", My.Resources.tinpz)
+        _imgList.Images.Add("TNSHW", My.Resources.tinview)
+        _imgList.Images.Add("PILAY", My.Resources.hzpz)
+        _imgList.Images.Add("PIPLN", My.Resources.expz)
+        _imgList.Images.Add("PIPRF", My.Resources.expyd)
+        _imgList.Images.Add("PICAL", My.Resources.expjs)
+        _imgList.Images.Add("PIDRW", My.Resources.expdraw)
+        _imgList.Images.Add("PIIMP", My.Resources.impz)
+        _imgList.Images.Add("TUEDT", My.Resources.tncfg)
+        _imgList.Images.Add("TUDRW", My.Resources.tndraw)
+        _imgList.Images.Add("AWEXP", My.Resources.mgexp)
+        _imgList.Images.Add("AWCAL", My.Resources.mgjs)
+        _imgList.Images.Add("AWDRW", My.Resources.mgdraw)
+        _imgList.Images.Add("RWEXP", My.Resources.getdq)
+        _imgList.Images.Add("RWCAL", My.Resources.rwjs)
+        _imgList.Images.Add("RWDRW", My.Resources.rwdraw)
+        _imgList.Images.Add("RWEDT", My.Resources.rwcfg)
+        _imgList.Images.Add("RWPLN", My.Resources.rwpm)
+        _imgList.Images.Add("RWXY", My.Resources.rwst)
+        _imgList.Images.Add("RWLAY", My.Resources.rwlay)
+        _imgList.Images.Add("RWTAB", My.Resources.rwtb)
+        _imgList.Images.Add("TTEXP", My.Resources.exptitle)
+        _imgList.Images.Add("TTNUM", My.Resources.renum)
+        _imgList.Images.Add("MXEXP", My.Resources.getdata)
+
+        ' 程序目录 Icons\*.png 按文件名覆盖同名图标：换图标不用重编译，缺文件就沿用内置资源
+        LoadFolderIcons()
 
         _scroll = New Panel()
         _scroll.Dock = DockStyle.Fill
@@ -86,8 +103,45 @@ Public Class SlopeToolPanel
         Me.BackColor = Color.White
 
         BuildGroupPanels(BuildGroups())
+        AddHandler _scroll.Resize, Sub(s, e) AdjustRowHeights()
+        AdjustRowHeights()
+
+        _tip = New ToolTip()
+        RefreshState()
+        _stateTimer = New Timer()
+        _stateTimer.Interval = 1000
+        AddHandler _stateTimer.Tick, Sub(s, e) RefreshState()
+        _stateTimer.Start()
 
         Me.ResumeLayout(False)
+    End Sub
+
+    ''' <summary>
+    ''' 程序目录 Icons\ 下的 PNG 按文件名覆盖同名图标（40×40 母版，面板显示 20×20）。
+    ''' 换图标只换文件即可，不用重编译；目录不存在或某张图读不出来就沿用内置资源。
+    ''' </summary>
+    Private Sub LoadFolderIcons()
+        Try
+            Dim dir As String = IO.Path.Combine(
+                IO.Path.GetDirectoryName(Reflection.Assembly.GetExecutingAssembly().Location), "Icons")
+            If Not IO.Directory.Exists(dir) Then Return
+            For Each f As String In IO.Directory.GetFiles(dir, "*.png")
+                Dim key As String = IO.Path.GetFileNameWithoutExtension(f)
+                Using img As System.Drawing.Image = System.Drawing.Image.FromFile(f)
+                    ' 母版 40×40，按面板的 20×20 高质量缩放，避免 ImageList 自己插值糊掉
+                    Dim copy As New Bitmap(IconWidth, IconWidth)
+                    Using g As System.Drawing.Graphics = System.Drawing.Graphics.FromImage(copy)
+                        g.InterpolationMode = Drawing2D.InterpolationMode.HighQualityBicubic
+                        g.PixelOffsetMode = Drawing2D.PixelOffsetMode.HighQuality
+                        g.DrawImage(img, New Rectangle(0, 0, IconWidth, IconWidth))
+                    End Using
+                    If _imgList.Images.ContainsKey(key) Then _imgList.Images.RemoveByKey(key)
+                    _imgList.Images.Add(key, copy)
+                End Using
+            Next
+        Catch
+            ' 图标是可选项，读不出来就不换，不能因此让面板起不来
+        End Try
     End Sub
 
     ' ====== 分组与命令配置：新增命令只在这里加 ======
@@ -95,74 +149,126 @@ Public Class SlopeToolPanel
         Dim groups As New List(Of ToolGroup)
 
         Dim gBz As New ToolGroup("边坡绘制")
-        gBz.Commands.Add(New ToolCommand("标注边坡坡度", "gpd", "gpd"))
-        gBz.Commands.Add(New ToolCommand("根据输入坡度、坡高画线", "pdd", "pdd"))
-        gBz.Commands.Add(New ToolCommand("选边坡绘制锚杆", "anchordraw", "adrw"))
-        gBz.Commands.Add(New ToolCommand("绘制单根锚杆", "anchorsingle", "asgl"))
-        gBz.Commands.Add(New ToolCommand("修改锚杆参数", "anchoredit", "aedt"))
-        gBz.Commands.Add(New ToolCommand("锚杆格式刷", "anchorbrush", "abrs"))
-        gBz.Commands.Add(New ToolCommand("读取xlsx文件绘制表格", "xltb", "xltb"))
+        gBz.Commands.Add(New ToolCommand("标注边坡坡度", "BSGRD", "BSGRD"))
+        gBz.Commands.Add(New ToolCommand("根据输入坡度、坡高画线", "BSDRW", "BSDRW"))
+        gBz.Commands.Add(New ToolCommand("选边坡绘制锚杆", "ANDRW", "ANDRW"))
+        gBz.Commands.Add(New ToolCommand("绘制单根锚杆", "ANSGL", "ANSGL"))
+        gBz.Commands.Add(New ToolCommand("修改锚杆参数", "ANEDT", "ANEDT"))
+        gBz.Commands.Add(New ToolCommand("锚杆格式刷", "ANBRS", "ANBRS"))
+        gBz.Commands.Add(New ToolCommand("读取xlsx文件绘制表格", "MXXLS", "MXXLS"))
 
         groups.Add(gBz)
 
+        ' 文字统一两段式：工序用 ①…⑮ 顺序号（全组只出现一次），辅助命令用「·」，两者都是全角单字，
+        ' 后面的名称从同一列起排，面板上文字左边对齐。图标一律用命令名做键（Icons\*.png 可覆盖）。
         Dim gTerrain As New ToolGroup("地形剖切")
-        gTerrain.Commands.Add(New ToolCommand(" 清理非地形图层", "graymap", "clrlyr"))
-        gTerrain.Commands.Add(New ToolCommand("地形图一键置灰", "graymap", "graymap"))
-        gTerrain.Commands.Add(New ToolCommand("地形图裁切", "graymap", "clipmap"))
-        gTerrain.Commands.Add(New ToolCommand("① 构建地形数模文件", "graymap", "tinbld"))
-        gTerrain.Commands.Add(New ToolCommand("② 剖切数模绘制剖面图", "mgdraw", "tinsec"))
-        gTerrain.Commands.Add(New ToolCommand("③ 数模预览", "mgdraw", "tinview"))
-        gTerrain.Commands.Add(New ToolCommand("④ 挖方放坡", "graymap", "wfp"))
-        gTerrain.Commands.Add(New ToolCommand("⑤ 单点横断面", "graymap", "hsec"))
-        gTerrain.Commands.Add(New ToolCommand("⑦ 扫掠放坡", "graymap", "wfpsw"))
+        gTerrain.Commands.Add(New ToolCommand("------地形处理------", "", ""))
+        gTerrain.Commands.Add(New ToolCommand("· 清理非地形图层", "TNCLR", "TNCLR"))
+        gTerrain.Commands.Add(New ToolCommand("· 地形图一键置灰", "TNGRY", "TNGRY"))
+        gTerrain.Commands.Add(New ToolCommand("· 地形图裁切", "TNCLP", "TNCLP"))
+
+        gTerrain.Commands.Add(New ToolCommand("------数模相关------", "", ""))
+        gTerrain.Commands.Add(New ToolCommand("① 构建地形数模文件", "TNBLD", "TNBLD"))
+        gTerrain.Commands.Add(New ToolCommand("② 指定项目数模文件", "TNSET", "TNSET"))
+        gTerrain.Commands.Add(New ToolCommand("· 标注平面构造物", "TNOBJ", "TNOBJ"))
+        gTerrain.Commands.Add(New ToolCommand("· 切地形剖面图", "TNSEC", "TNSEC"))
+        gTerrain.Commands.Add(New ToolCommand("· 标注剖面高程", "TNELE", "TNELE"))
+
+        gTerrain.Commands.Add(New ToolCommand("------放坡设计------", "", ""))
+        gTerrain.Commands.Add(New ToolCommand("③ 设置设计纵线设计高程", "DLELE", "DLELE"))
+        gTerrain.Commands.Add(New ToolCommand("④ 导入设计纵线文件绘制平面", "DLIMP", "DLIMP"))
+        gTerrain.Commands.Add(New ToolCommand("⑤ 导出设计纵线数据到文件", "DLEXP", "DLEXP"))
+        gTerrain.Commands.Add(New ToolCommand("⑥ 按填挖分界截断设计纵线", "DLSEP", "DLSEP"))
+        gTerrain.Commands.Add(New ToolCommand("⑦ 放坡", "BSRAY", "BSRAY"))
+        gTerrain.Commands.Add(New ToolCommand("⑦-2 高级放坡", "BSADV", "BSADV"))
+        gTerrain.Commands.Add(New ToolCommand("⑧ 生成边坡3d曲面", "BSFCX", "BSFCX"))
+        gTerrain.Commands.Add(New ToolCommand("⑨ 三维边坡预览", "BSVW", "BSVW"))
+
+        gTerrain.Commands.Add(New ToolCommand("⑩ 三维剖切横断面（基于设计线）", "BSSEC", "BSSEC"))
+        gTerrain.Commands.Add(New ToolCommand("⑪ 三维剖切横断面（基于设计面）", "BSSFC", "BSSFC"))
+        gTerrain.Commands.Add(New ToolCommand("⑫ 指定桩号切横断面（基于设计线）", "BSXS", "BSXS"))
+        gTerrain.Commands.Add(New ToolCommand("⑬ 指定桩号切横断面（基于设计面）", "BSXSF", "BSXSF"))
+        gTerrain.Commands.Add(New ToolCommand("⑭ 绘制边坡立面图（基于设计线）", "BSELV", "BSELV"))
+
+        gTerrain.Commands.Add(New ToolCommand("· 3D属性查询", "BSINF", "BSINF"))
+        gTerrain.Commands.Add(New ToolCommand("⑮ 算边坡工程量", "BSQTY", "BSQTY"))
+
+        gTerrain.Commands.Add(New ToolCommand("------放坡绘图------", "", ""))
+        gTerrain.Commands.Add(New ToolCommand("· 计算边坡线马道线", "BERMOFF", "BERMOFF"))
+        gTerrain.Commands.Add(New ToolCommand("⑯ 绘制边坡平面布置图", "BSPLN", "BSPLN"))
+
+        gTerrain.Commands.Add(New ToolCommand("------数模其它工具------", "", ""))
+        gTerrain.Commands.Add(New ToolCommand("· 计算地形表面积", "TNARE", "TNARE"))
+        gTerrain.Commands.Add(New ToolCommand("· 数模点查高程", "TNPZ", "TNPZ"))
+        gTerrain.Commands.Add(New ToolCommand("· 数模两点查坡度", "TNSLP", "TNSLP"))
+        gTerrain.Commands.Add(New ToolCommand("· 简易方格网法计算", "TNGRD", "TNGRD"))
+        gTerrain.Commands.Add(New ToolCommand("· 数模预览", "TNSHW", "TNSHW"))
         groups.Add(gTerrain)
 
         Dim gPz As New ToolGroup("桩绘图")
-        gPz.Commands.Add(New ToolCommand("① 平面布桩", "hzpz", "hzpz"))
-        gPz.Commands.Add(New ToolCommand("② 导出桩平面数据到文件", "expz", "expz"))
-        gPz.Commands.Add(New ToolCommand("③ 导出桩纵断面数据到文件", "expyd", "expyd"))
-        gPz.Commands.Add(New ToolCommand("④ 桩纵断面设计计算", "expjs", "expjs"))
-        gPz.Commands.Add(New ToolCommand("⑤ 绘制桩立面布置图", "expdraw", "expdraw"))
-        gPz.Commands.Add(New ToolCommand("  从文件导入桩平面布置（可选）", "impz", "impz"))
+        gPz.Commands.Add(New ToolCommand("① 平面布桩", "PILAY", "PILAY"))
+        gPz.Commands.Add(New ToolCommand("② 导出桩平面数据到文件", "PIPLN", "PIPLN"))
+        gPz.Commands.Add(New ToolCommand("③ 导出桩纵断面数据到文件", "PIPRF", "PIPRF"))
+        gPz.Commands.Add(New ToolCommand("④ 桩纵断面设计计算", "PICAL", "PICAL"))
+        gPz.Commands.Add(New ToolCommand("⑤ 绘制桩立面布置图", "PIDRW", "PIDRW"))
+        gPz.Commands.Add(New ToolCommand("  从文件导入桩平面布置", "PIIMP", "PIIMP"))
         groups.Add(gPz)
 
         Dim gTunnel As New ToolGroup("隧洞绘图")
-        gTunnel.Commands.Add(New ToolCommand("① 修改隧洞参数文件", "tncfg", "tncfg"))
-        gTunnel.Commands.Add(New ToolCommand("② 读取参数文件绘制隧洞断面", "tndraw", "tndraw"))
+        gTunnel.Commands.Add(New ToolCommand("① 修改隧洞参数文件", "TUEDT", "TUEDT"))
+        gTunnel.Commands.Add(New ToolCommand("② 读取参数文件绘制隧洞断面", "TUDRW", "TUDRW"))
         groups.Add(gTunnel)
 
         Dim gMg As New ToolGroup("锚杆挡墙绘图")
-        gMg.Commands.Add(New ToolCommand("① 导出锚杆挡墙纵断面数据到文件", "mgexp", "mgexp"))
-        gMg.Commands.Add(New ToolCommand("② 锚杆挡墙纵断面设计计算", "mgjs", "mgjs"))
-        gMg.Commands.Add(New ToolCommand("③ 绘制锚杆挡墙立面布置图", "mgdraw", "mgdraw"))
+        gMg.Commands.Add(New ToolCommand("① 导出锚杆挡墙纵断面数据到文件", "AWEXP", "AWEXP"))
+        gMg.Commands.Add(New ToolCommand("② 锚杆挡墙纵断面设计计算", "AWCAL", "AWCAL"))
+        gMg.Commands.Add(New ToolCommand("③ 绘制锚杆挡墙立面布置图", "AWDRW", "AWDRW"))
         groups.Add(gMg)
 
         'Dim gHz As New ToolGroup("边坡绘制")
-        'gHz.Commands.Add(New ToolCommand("根据输入坡度画线", "pdd", "pdd"))
+        'gHz.Commands.Add(New ToolCommand("根据输入坡度画线", "BSDRW", "BSDRW"))
         'groups.Add(gHz)
 
-        Dim gDq As New ToolGroup("挡墙绘制1-立面")
-        gDq.Commands.Add(New ToolCommand("① 导出挡墙纵断面数据到文件", "getdq", "getdq"))
-        gDq.Commands.Add(New ToolCommand("② 挡墙纵断面设计计算", "rwjs", "rwjs"))
-        gDq.Commands.Add(New ToolCommand("③ 绘制挡墙立面布置图", "rwdraw", "rwdraw"))
-        gDq.Commands.Add(New ToolCommand("  修改挡墙高度列表", "rwcfg", "rwcfg"))
+        Dim gDq As New ToolGroup("挡墙绘图")
+        gDq.Commands.Add(New ToolCommand("------挡墙立面------", "", ""))
+        gDq.Commands.Add(New ToolCommand("① 导出挡墙纵断面数据到文件", "RWEXP", "RWEXP"))
+        gDq.Commands.Add(New ToolCommand("② 挡墙纵断面设计计算", "RWCAL", "RWCAL"))
+        gDq.Commands.Add(New ToolCommand("③ 绘制挡墙立面布置图", "RWDRW", "RWDRW"))
+        gDq.Commands.Add(New ToolCommand("  修改挡墙高度列表", "RWEDT", "RWEDT"))
+        'groups.Add(gDq)
+
+        'Dim gDq2 As New ToolGroup("挡墙绘制2-平面")
+        gDq.Commands.Add(New ToolCommand("------挡墙平面------", "", ""))
+        gDq.Commands.Add(New ToolCommand("④ 导出挡墙平面中心线到数据文件", "RWPLN", "RWPLN"))
+        gDq.Commands.Add(New ToolCommand("⑤ 挡墙平面坐标计算", "RWXY", "RWXY"))
+        gDq.Commands.Add(New ToolCommand("⑥ 从挡墙平面文件绘制平面布置图", "RWLAY", "RWLAY"))
+        gDq.Commands.Add(New ToolCommand("⑦ 从挡墙平面文件绘制挡墙坐标表", "RWTAB", "RWTAB"))
         groups.Add(gDq)
 
-        Dim gDq2 As New ToolGroup("挡墙绘制2-平面")
-        gDq2.Commands.Add(New ToolCommand("④ 导出挡墙平面中心线到数据文件", "rwpm", "rwpm"))
-        gDq2.Commands.Add(New ToolCommand("⑤ 挡墙平面坐标计算", "rwst", "rwst"))
-        gDq2.Commands.Add(New ToolCommand("⑥ 从挡墙平面文件绘制平面布置图", "rwlay", "rwlay"))
-        gDq2.Commands.Add(New ToolCommand("⑦ 从挡墙平面文件绘制挡墙坐标表", "rwtb", "rwtb"))
-        groups.Add(gDq2)
-
         Dim gTkth As New ToolGroup("图框图号")
-        gTkth.Commands.Add(New ToolCommand("① 一键导出图号图名到文件", "exptitle", "exptitle"))
-        gTkth.Commands.Add(New ToolCommand("② 读文件批量修改图号", "renum", "renum"))
+
+
+        gTkth.Commands.Add(New ToolCommand("① 标记图框", "HW_TK", "HW_TK"))
+        gTkth.Commands.Add(New ToolCommand("· 查看（调整）图框属性", "TKEDT", "TKEDT"))
+        gTkth.Commands.Add(New ToolCommand("· 亮显图框", "TKHL", "TKHL"))
+        gTkth.Commands.Add(New ToolCommand("· 关闭亮显图框", "TKHLOFF", "TKHLOFF"))
+        gTkth.Commands.Add(New ToolCommand("② 标记图名图号", "TMTAG", "TMTAG"))
+        gTkth.Commands.Add(New ToolCommand("③ 刷新图框的图名图号属性", "TKRF", "TKRF"))
+        gTkth.Commands.Add(New ToolCommand("④ 设置图纸打印顺序", "TKEXP", "TKEXP"))
+        gTkth.Commands.Add(New ToolCommand("· 导出图名图号到文件", "TKOUT", "TKOUT"))
+        gTkth.Commands.Add(New ToolCommand("· 读图名图号文件更新图纸", "TKUPD", "TKUPD"))
+        gTkth.Commands.Add(New ToolCommand("⑤ 一键导出目录", "TKTOC", "TKTOC"))
+        gTkth.Commands.Add(New ToolCommand("· 读图名图号文件生成目录", "TKML", "TKML"))
+        gTkth.Commands.Add(New ToolCommand("⑥ 一键打印PDF", "TKPDF", "TKPDF"))
+
+        gTkth.Commands.Add(New ToolCommand("① 一键导出图号图名到文件（旧）", "TTEXP", "TTEXP"))
+        gTkth.Commands.Add(New ToolCommand("② 读文件批量修改图号（旧）", "TTNUM", "TTNUM"))
+
         groups.Add(gTkth)
 
 
         Dim gHp As New ToolGroup("滑坡计算")
-        gHp.Commands.Add(New ToolCommand("导出滑坡剖面数据到文件", "getdata", "getdata"))
+        gHp.Commands.Add(New ToolCommand("导出滑坡剖面数据到文件", "MXEXP", "MXEXP"))
         groups.Add(gHp)
 
         Return groups
@@ -189,6 +295,12 @@ Public Class SlopeToolPanel
             For j As Integer = grp.Commands.Count - 1 To 0 Step -1
                 Dim cmd As ToolCommand = grp.Commands(j)
 
+                ' Cmd 为空的是分隔标题行：只显示文字，不可执行
+                If String.IsNullOrEmpty(cmd.Cmd) Then
+                    body.Controls.Add(NewSeparatorRow(cmd.Text))
+                    Continue For
+                End If
+
                 Dim row As New Panel()
                 row.Dock = DockStyle.Top
                 row.Height = RowHeight
@@ -198,7 +310,7 @@ Public Class SlopeToolPanel
                 Dim ico As New Label()
                 ico.Dock = DockStyle.Left
                 ico.Width = IconWidth
-                ico.Image = _imgList.Images(cmd.IconKey)
+                ico.Image = If(_imgList.Images.ContainsKey(cmd.IconKey), _imgList.Images(cmd.IconKey), Nothing)
                 ico.ImageAlign = ContentAlignment.MiddleCenter
                 ico.BackColor = Color.Transparent
 
@@ -207,6 +319,7 @@ Public Class SlopeToolPanel
                 txt.Text = $"{cmd.Text} ({cmd.Cmd})"
                 txt.TextAlign = ContentAlignment.MiddleLeft
                 txt.BackColor = Color.Transparent
+                _textRows.Add(New KeyValuePair(Of Panel, Label)(row, txt))
 
                 row.Controls.Add(txt)
                 row.Controls.Add(ico)
@@ -238,12 +351,83 @@ Public Class SlopeToolPanel
             header.Tag = body
             AddHandler header.Click, AddressOf Header_Click
 
+            ' 地形剖切分组：标题右侧状态圆点（绿=内存已有数模，灰=未指定）
+            If grp.Name = "地形剖切" Then
+                _tinDot = New Label()
+                _tinDot.Dock = DockStyle.Right
+                _tinDot.Width = 12
+                _tinDot.BackColor = Color.FromArgb(180, 180, 180)
+                _tinDot.Margin = New Padding(0, 0, 8, 0)
+                header.Controls.Add(_tinDot)
+            End If
+
             groupPanel.Controls.Add(body)
             groupPanel.Controls.Add(header)
+            groupPanel.Tag = body
             groupPanel.Height = HeaderHeight + body.Height
 
             _scroll.Controls.Add(groupPanel)
         Next
+    End Sub
+
+    ''' <summary>分组内的分隔标题行：灰底、居中灰字，不绑定点击（Cmd 为空的命令项用它占一行）。</summary>
+    Private Shared Function NewSeparatorRow(text As String) As Panel
+        Dim row As New Panel()
+        row.Dock = DockStyle.Top
+        row.Height = RowHeight
+        row.BackColor = Color.FromArgb(240, 240, 240)
+        Dim lbl As New Label()
+        lbl.Dock = DockStyle.Fill
+        lbl.Text = text
+        lbl.TextAlign = ContentAlignment.MiddleCenter
+        lbl.ForeColor = Color.FromArgb(110, 110, 110)
+        lbl.Font = New System.Drawing.Font("微软雅黑", 8.5F, FontStyle.Bold)
+        lbl.BackColor = Color.Transparent
+        lbl.AutoEllipsis = True
+        row.Controls.Add(lbl)
+        Return row
+    End Function
+
+    ''' <summary>刷新地形组状态圆点：绿=内存已有数模，灰=未指定；悬停提示绑定路径。</summary>
+    Public Sub RefreshState()
+        If _tinDot Is Nothing Then Return
+        Dim loaded As Boolean = TinModelManager.IsLoaded
+        _tinDot.BackColor = If(loaded, Color.FromArgb(76, 175, 80), Color.FromArgb(180, 180, 180))
+        If _tip IsNot Nothing Then
+            _tip.SetToolTip(_tinDot, If(loaded, "已加载数模：" & TinModelManager.BoundPath, "未指定数模（运行 tinset 指定）"))
+        End If
+    End Sub
+
+    ''' <summary>按面板当前宽度重新测量命令文字换行后的行高，避免窄面板时换行文字被裁切。</summary>
+    Private Sub AdjustRowHeights()
+        If _adjustingLayout OrElse _scroll Is Nothing Then Return
+        _adjustingLayout = True
+        Me.SuspendLayout()
+        Try
+            Dim availW As Integer = Math.Max(80, _scroll.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 4)
+            Dim textW As Integer = Math.Max(40, availW - IconWidth - 4)
+            For Each kv As KeyValuePair(Of Panel, Label) In _textRows
+                Dim sz As Size = TextRenderer.MeasureText(kv.Value.Text, kv.Value.Font, New Size(textW, Integer.MaxValue), TextFormatFlags.WordBreak)
+                Dim h As Integer = Math.Max(RowHeight, sz.Height + 8)
+                If kv.Key.Height <> h Then kv.Key.Height = h
+            Next
+            For Each c As Control In _scroll.Controls
+                Dim groupPanel As Panel = TryCast(c, Panel)
+                If groupPanel Is Nothing Then Continue For
+                Dim body As Panel = TryCast(groupPanel.Tag, Panel)
+                If body Is Nothing Then Continue For
+                Dim bodyH As Integer = 0
+                For Each rowCtrl As Control In body.Controls
+                    bodyH += rowCtrl.Height
+                Next
+                If body.Height <> bodyH Then body.Height = bodyH
+                Dim wantH As Integer = If(body.Visible, HeaderHeight + body.Height, HeaderHeight)
+                If groupPanel.Height <> wantH Then groupPanel.Height = wantH
+            Next
+        Finally
+            _adjustingLayout = False
+            Me.ResumeLayout()
+        End Try
     End Sub
 
     Private Sub Header_Click(sender As Object, e As EventArgs)
@@ -273,15 +457,10 @@ Public Class SlopeToolPanel
         Dim row As Panel = GetRow(CType(sender, Control))
         Dim cmdName As String = row.Tag.ToString()
 
-        ' 中望ZWCAD .NET 稳定获取文档（无 ActiveDocument 歧义）
-        Dim db As Database = HostApplicationServices.WorkingDatabase
-        If db Is Nothing Then
-            MessageBox.Show("请先打开图纸！")
-            Return
-        End If
-        Dim doc As Document = ZwSoft.ZwCAD.ApplicationServices.Application.DocumentManager.GetDocument(db)
+        ' 通用取活动文档（中望/AutoCAD 托管 API 均提供 DocumentManager.MdiActiveDocument）
+        Dim doc As Document = ZwSoft.ZwCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then
-            MessageBox.Show("获取文档失败！")
+            MessageBox.Show("请先打开图纸！")
             Return
         End If
 
@@ -303,7 +482,7 @@ Public Class SlopeToolBoxManager
         _paletteSet.Dock = DockSides.Left
     End Sub
 
-    <CommandMethod("sxy")>
+    <CommandMethod("MXTOL")>
     Public Sub ToggleSlopeToolBox()
         If _paletteSet Is Nothing Then CreatePalette()
         _paletteSet.Visible = Not _paletteSet.Visible

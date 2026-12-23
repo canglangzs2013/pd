@@ -1,0 +1,1267 @@
+Imports System.Collections.Generic
+Imports ZwSoft.ZwCAD.ApplicationServices
+Imports ZwSoft.ZwCAD.DatabaseServices
+Imports ZwSoft.ZwCAD.EditorInput
+Imports ZwSoft.ZwCAD.Geometry
+Imports ZwSoft.ZwCAD.Runtime
+
+''' <summary>
+''' 试验命令 TOEDSN（坡口线 设计面求交）：不用射线、不用断面，直接按「面」来做。
+'''   ① 设计纵线每一段直线段建一张真面：横断面坡型（逐级 1:m ＋ 马道 ＋ 末级外延）沿该段方向平移复制，
+'''      即棱柱面 z(x,y) = 纵线高程(t) + sgn·坡型(|v|)。段内处处精确平面，没有任何采样；
+'''   ② 计算单元：先按零点（设计高程 × 地形，解析求交）把纵线平面分段再拆开，单元内挖填性质唯一；
+'''      建面按单元，不再按平面分段，坡型按单元性质取（挖用挖的参数、填用填的参数）；
+'''   ③ 斜角模式：段端沿轴向延长 DSN_EXT_LEN，转角两侧自然重叠，重叠区按「挖取低、填取高」的包络裁剪，
+'''      裁出来的折痕就是凹点谷线／凸点尖棱，既不用虚拟射线，也不用 1/cos 缩放和锥角截断平面；
+'''   ④ 圆角模式：凸侧把两段面收到转角法线为止，空出的扇形由一张「以凸点为锥顶、坡型为母线」的圆锥面填满；
+'''   ⑤ 裁剪后的复合面（不重叠、无缝隙、缝隙处就是折痕）可直接落成 3DFACE，避开自己拼面在凸点凹点的老问题；
+'''   ⑥ 面与地形 TIN 解析求交（平面 × 平面，线性裁剪）：交线即坡口线，与断面步长完全无关。
+''' 与 TOEOFF / TOETIN 并存，互不影响；原有放坡代码一行未改。
+''' </summary>
+Partial Public Class Command_SweepSlope
+
+    ''' <summary>坡口线图层（斜角/圆角分开，便于与另两条路线的结果叠看）。</summary>
+    Private Const DSN_TOE_LAYER As String = "HW_试验_坡口线设计面"
+
+    ''' <summary>最终设计曲面图层：裁剪后的复合面，直接以 3DFACE 落图。</summary>
+    Private Const DSN_MESH_LAYER As String = "HW_试验_设计曲面"
+
+    ''' <summary>试验用第二张曲面图层：内存网格直译成的 3DFACE 落这里，与 TOEDSF 的图层分开，互不覆盖。</summary>
+    Private Const DSN_FACE3D_LAYER As String = "HW_试验_设计面3D"
+
+    ''' <summary>段端沿轴向的外延长度(m)：凸点两侧的坡面靠它相交成棱线。</summary>
+    Private Const DSN_EXT_LEN As Double = 100.0
+
+    ''' <summary>末级坡面的最小竖向外延(m)：坡型至少走这么高，地形平缓处不必再找。</summary>
+    Private Const DSN_TAIL_RISE As Double = 40.0
+
+    ''' <summary>末级竖向外延的上限(m)：找交地时坡面最多升／降这么高，防止深沟里无限外延。</summary>
+    Private Const DSN_TAIL_RISE_MAX As Double = 400.0
+
+    ''' <summary>找交地时沿法向探测数模边界的扫描上限与步长(m)；上限只是防死循环，不截断坡面。</summary>
+    Private Const DSN_TAIL_LIMIT As Double = 3000.0
+    Private Const DSN_TAIL_STEP As Double = 5.0
+
+    ''' <summary>圆角锥面的扇形弦高容差(m)：决定圆周方向划几格，与偏距成比例自适应。</summary>
+    Private Const DSN_ARC_SAG As Double = 0.02
+
+    ''' <summary>
+    ''' 首交判定容差(m)：内侧采样点只要没高出地面这个量，就算「仍在地面以下」，交线照留。
+    ''' 取 0.5 m 是为了容忍地面小起伏贴着坡面走的情况，避免坡口线被无谓地切碎。
+    ''' </summary>
+    Private Const DSN_FIRST_TOL As Double = 0.5
+
+    ''' <summary>交线段接成线时的端点归并容差(m)：求交是闭式解，同一条棱由相邻三角各算一次，误差在 1e-9 量级。</summary>
+    Private Const DSN_CHAIN_TOL As Double = 1.0E-3
+
+    Private Function DsnToeLayer() As String
+        Return DSN_TOE_LAYER & If(_toeMiter, "_斜角", "_圆角")
+    End Function
+
+    ' ===== 一张设计面 =====
+
+    ''' <summary>
+    ''' 一张设计面：Kind=0 为直线段棱柱面（沿轴向 t、法向 v 展开），Kind=1 为凸点圆角锥面（锥顶 + 方位角 + 半径）。
+    ''' z = Pz + Grade·t + Sgn·EdgeZ(|v|)，两种面共用同一套坡型 EdgeZ。
+    ''' </summary>
+    Private Class DesignFace
+        Public Id As Integer = 0
+        Public Tag As String = ""
+        Public Kind As Integer
+        Public IsCut As Boolean = True
+        Public Px As Double, Py As Double, Pz As Double      ' 段起点 / 锥顶
+        Public Ux As Double, Uy As Double, Grade As Double   ' 轴向单位向量、纵坡
+        Public Nx As Double, Ny As Double                    ' 左法向
+        Public Side As Integer = 1                           ' +1 左 / -1 右（圆角锥面为所在侧）
+        Public Vb As Double() = New Double() {}              ' 坡型偏距断点（0 起到末级外延止）
+        Public T0 As Double, T1 As Double                    ' 棱柱面沿轴范围（含两端外延）
+        Public Len As Double                                 ' 本计算单元的真实轴向长度（不含外延）
+        Public A0 As Double, A1 As Double                    ' 锥面起止方位角（弧度）
+    End Class
+
+    ''' <summary>图上取设计纵线 → 逐段建面 → 与地形求交 → 包络筛选 → 落坡口线（不出曲面）。</summary>
+    <CommandMethod("TOEDSN")>
+    Public Sub DrawToeByDesignFace()
+        Dim doc As Document = Application.DocumentManager.MdiActiveDocument
+        If doc Is Nothing Then Return
+        Dim ed As Editor = doc.Editor
+        ed.WriteMessage(vbLf & app_name & "坡口线 设计面求交（试验）TOEDSN")
+
+        Dim ctx As TrimContext = Nothing, faces As List(Of DesignFace) = Nothing
+        Dim mesh As List(Of Tri3) = PickDesignMesh(doc, ed, ctx, faces)
+        If mesh Is Nothing Then
+            ed.WriteMessage(vbLf & prefix_name & "坡口线不绘。")
+            Return
+        End If
+
+        ' 精确求交：设计面三角 × 地形三角逐对求线段，线段只由几何决定，不设站距、不设步长
+        Dim segs As New List(Of Point3d()), dummy As New HashSet(Of Integer)()
+        IntersectTin(mesh, _model, segs, dummy)
+        If segs.Count = 0 Then
+            ed.WriteMessage(vbLf & prefix_name & "设计面与地形无交线（末级未穿出地面或全在界外），坡口线未生成。")
+            ReportDsn(ed, faces, mesh, ctx.Verts, 0, 0, 0)
+            Return
+        End If
+
+        ' 交线段拼成平面图再走线：T 形接点、X 交叉全部连通；首次交地之后的分支照样保留
+        Dim lines As List(Of List(Of Point3d)) = ChainGraph(segs, DSN_CHAIN_TOL)
+        Dim nPt As Integer = 0
+        For Each ln As List(Of Point3d) In lines : nPt += ln.Count : Next
+        DumpDsnLines(lines)
+        DrawDsnPolylines(ed, doc.Database, lines)
+        ReportDsn(ed, faces, mesh, ctx.Verts, segs.Count, lines.Count, nPt)
+        DumpDsnDiag(doc, ed, ctx, faces, mesh, lines)
+    End Sub
+
+    ''' <summary>把最终落图的坡口线（收口之后）导出，供离线比对。</summary>
+    Private Sub DumpDsnLines(lines As List(Of List(Of Point3d)))
+        Try
+            Dim sb As New Text.StringBuilder()
+            sb.AppendLine("[LINES]" & vbTab & lines.Count)
+            For Each ln As List(Of Point3d) In lines
+                For Each p As Point3d In ln
+                    sb.AppendLine("line" & vbTab & p.X.ToString("F6") & vbTab & p.Y.ToString("F6") & vbTab & p.Z.ToString("F6"))
+                Next
+                sb.AppendLine("end")
+            Next
+            IO.File.WriteAllText(IO.Path.Combine(IO.Path.GetTempPath(), "TOEDSN_坡口线.txt"), sb.ToString(), Text.Encoding.UTF8)
+        Catch
+        End Try
+    End Sub
+
+    ''' <summary>只出设计曲面：选设计纵线 → 计算单元面 → 复合面 → 3DFACE（带 XData），不求交、不出坡口线。</summary>
+    <CommandMethod("TOEDSF")>
+    Public Sub DrawDesignSurface()
+        Dim doc As Document = Application.DocumentManager.MdiActiveDocument
+        If doc Is Nothing Then Return
+        Dim ed As Editor = doc.Editor
+        ed.WriteMessage(vbLf & app_name & "设计面 3DFACE（试验）TOEDSF")
+
+        Dim ctx As TrimContext = Nothing, faces As List(Of DesignFace) = Nothing
+        Dim mesh As List(Of Tri3) = PickDesignMesh(doc, ed, ctx, faces)
+        If mesh Is Nothing Then Return
+        DrawDsnFaces(ed, doc.Database, mesh, faces)
+    End Sub
+
+    ''' <summary>
+    ''' 试验：内存里的设计曲面先按地形坡口线裁掉坡口线以外那部分，再逐三角直译成 3DFACE。
+    ''' 不修三角面、不重拼面，凸点凹点因此不可能出现拼面错误。
+    ''' </summary>
+    <CommandMethod("TOED3F")>
+    Public Sub DumpDesignMeshFaces()
+        Dim doc As Document = Application.DocumentManager.MdiActiveDocument
+        If doc Is Nothing Then Return
+        Dim ed As Editor = doc.Editor
+        ed.WriteMessage(vbLf & app_name & "设计面 3DFACE（内存网格+地形裁剪）TOED3F")
+
+        Dim ctx As TrimContext = Nothing, faces As List(Of DesignFace) = Nothing
+        Dim mesh As List(Of Tri3) = PickTrimmedMesh(doc, ed, ctx, faces)
+        If mesh Is Nothing Then Return
+        DrawDsnFaces(ed, doc.Database, mesh, faces, DSN_FACE3D_LAYER)
+        ed.WriteMessage(vbLf & prefix_name & "裁剪后的设计面 " & mesh.Count & " 个三角已落成 3DFACE（图层 " &
+                        DSN_FACE3D_LAYER & "）；同一个面的三维预览用 TOEDVW。")
+    End Sub
+
+    ''' <summary>
+    ''' 试验：新窗口看上面那张 3DFACE。复用三维预览窗体，坡面走本命令自己的网格（UseOwnTris），
+    ''' ⑨ 三维边坡预览 BSVW 的数据来源与行为一行未改。
+    ''' </summary>
+    <CommandMethod("TOEDVW")>
+    Public Sub PreviewDesignMesh3d()
+        Dim doc As Document = Application.DocumentManager.MdiActiveDocument
+        If doc Is Nothing Then Return
+        Dim ed As Editor = doc.Editor
+        ed.WriteMessage(vbLf & app_name & "设计面 三维预览（内存网格+地形裁剪）TOEDVW")
+
+        Dim ctx As TrimContext = Nothing, faces As List(Of DesignFace) = Nothing
+        Dim mesh As List(Of Tri3) = PickTrimmedMesh(doc, ed, ctx, faces)
+        If mesh Is Nothing Then Return
+
+        Dim data As Preview3DData = BuildMeshPreviewData(mesh, ctx.Verts)
+        AddCutTrimTerrain(data, _model)     ' 地形按本面范围取一圈，窗口里用「地形」开关控制
+        ed.WriteMessage(vbLf & prefix_name & "预览数据：曲面三角 " & data.Tris.Count & "，地形三角 " &
+                        data.TerrainTris.Count & "，结构线 " & data.Lines.Count & " 条（设计纵线）")
+        ShowMeshPreview3d(data)
+    End Sub
+
+    ''' <summary>内存网格 → 预览数据：三角直译（挖填原样带过去），设计纵线作为结构线，包围盒给地形裁剪留余量。</summary>
+    Private Shared Function BuildMeshPreviewData(mesh As List(Of Tri3), verts As List(Of Point3d)) As Preview3DData
+        Dim data As New Preview3DData() With {.UseOwnTris = True}
+        Dim minX As Double = Double.MaxValue, minY As Double = Double.MaxValue, minZ As Double = Double.MaxValue
+        Dim maxX As Double = Double.MinValue, maxY As Double = Double.MinValue, maxZ As Double = Double.MinValue
+        For Each t As Tri3 In mesh
+            data.Tris.Add(New Preview3DTri() With {
+                .X0 = t.A.X, .Y0 = t.A.Y, .Z0 = t.A.Z,
+                .X1 = t.B.X, .Y1 = t.B.Y, .Z1 = t.B.Z,
+                .X2 = t.C.X, .Y2 = t.C.Y, .Z2 = t.C.Z,
+                .IsFill = Not t.Cut, .GroupNo = 0, .Level = 0})
+            For Each p As Point3d In New Point3d() {t.A, t.B, t.C}
+                minX = Math.Min(minX, p.X) : maxX = Math.Max(maxX, p.X)
+                minY = Math.Min(minY, p.Y) : maxY = Math.Max(maxY, p.Y)
+                minZ = Math.Min(minZ, p.Z) : maxZ = Math.Max(maxZ, p.Z)
+            Next
+        Next
+        If mesh.Count = 0 Then Return data
+        Dim dx As Double = maxX - minX, dy As Double = maxY - minY, dz As Double = maxZ - minZ
+        data.Center = New Double() {(minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2}
+        data.Radius = Math.Max(1.0, 0.5 * Math.Sqrt(dx * dx + dy * dy + dz * dz))
+        For i As Integer = 0 To verts.Count - 2
+            data.Lines.Add(New Preview3DLine() With {
+                .X0 = verts(i).X, .Y0 = verts(i).Y, .Z0 = verts(i).Z,
+                .X1 = verts(i + 1).X, .Y1 = verts(i + 1).Y, .Z1 = verts(i + 1).Z,
+                .Kind = Preview3DLine.KIND_DESIGN, .GroupNo = 0})
+        Next
+        Return data
+    End Function
+
+    ''' <summary>开三维预览窗口（与 ⑨ 同一窗体，仅数据不同）。</summary>
+    Private Shared Sub ShowMeshPreview3d(data As Preview3DData)
+        Dim f As New SlopePreview3DWindow(data)
+        Try
+            Dim owner As IntPtr = Application.MainWindow.Handle
+            If owner <> IntPtr.Zero Then
+                Dim helper As New System.Windows.Interop.WindowInteropHelper(f)
+                helper.Owner = owner
+            End If
+        Catch
+        End Try
+        f.ShowDialog()
+    End Sub
+
+    ''' <summary>
+    ''' 两条命令共用前段：选设计纵线 → 按计算单元建面 → 裁出复合面网格。
+    ''' 任一环节不成立返回 Nothing（提示已写进命令栏）。
+    ''' </summary>
+    Private Function PickDesignMesh(doc As Document, ed As Editor,
+                                    ByRef ctx As TrimContext, ByRef faces As List(Of DesignFace)) As List(Of Tri3)
+        ctx = New TrimContext()
+        If Not PrepareTrim(doc, ed, ctx) Then Return Nothing
+        _toeMiter = _par.ConvexMiter
+        If _model Is Nothing OrElse _model.Triangles.Count = 0 Then
+            ed.WriteMessage(vbLf & prefix_name & "地形数模不可用。")
+            Return Nothing
+        End If
+        If Not _par.EnabledOf(True) AndAlso Not _par.EnabledOf(False) Then
+            ed.WriteMessage(vbLf & prefix_name & "挖方、填方都未启用。")
+            Return Nothing
+        End If
+        ' 计算单元：纵线平面分段 → 遇零点再拆，单元内挖填性质唯一（坡型按该性质各取一套参数）
+        faces = BuildDesignFaces(ctx.Verts, ctx.SideSign)
+        If faces.Count = 0 Then
+            ed.WriteMessage(vbLf & prefix_name & "没有可用的设计面（纵线节点不足）。")
+            Return Nothing
+        End If
+        Dim mesh As List(Of Tri3) = BuildCompositeMesh(faces)
+        If mesh.Count = 0 Then
+            ed.WriteMessage(vbLf & prefix_name & "复合面网格为空。")
+            Return Nothing
+        End If
+        Return mesh
+    End Function
+
+    ' ===== 建面 =====
+
+    ''' <summary>
+    ''' 逐计算单元建面：纵线平面分段先按零点（解析求交）拆开，单元内挖填性质唯一，坡型取该性质那一套参数。
+    ''' 段端外延只在转角两侧单元性质相同时才做（异性质的两张坡面互不相干，延长只会叠面）。
+    ''' 圆角模式下再给该侧凸角补圆角锥面。
+    ''' </summary>
+    Private Function BuildDesignFaces(verts As List(Of Point3d), side As Integer) As List(Of DesignFace)
+        Dim faces As New List(Of DesignFace)()
+        Dim segs As New List(Of Point3d())() : Dim lens As New List(Of Double)() : Dim src As New List(Of Integer)()
+        For i As Integer = 0 To verts.Count - 2
+            Dim L As Double = Math.Sqrt((verts(i + 1).X - verts(i).X) ^ 2 + (verts(i + 1).Y - verts(i).Y) ^ 2)
+            If L < 1.0E-6 Then Continue For
+            segs.Add(New Point3d() {verts(i), verts(i + 1)}) : lens.Add(L) : src.Add(i)
+        Next
+        If segs.Count = 0 Then Return faces
+
+        ' 零点：设计纵线 × 数模解析求交（与 wfpsw 同一口径），SEG 段号 / OFFSET 段内偏距
+        Dim zs As New List(Of Double)() : For Each p As Point3d In verts : zs.Add(p.Z) : Next
+        Dim zeros As System.Data.DataTable = ZeroPointFinder.Find(ZeroPointFinder.LineTable(verts, zs.ToArray()), _model, 0.5)
+
+        ' 一、先按零点切出计算单元：{段号, 起偏距, 止偏距, 1=挖 0=填}
+        ' 凸点、凹点（纵线折点）永远是单元边界：单元只在一个平面分段内切分，零点只在分段内部再拆
+        Dim units As New List(Of Double())()
+        For k As Integer = 0 To segs.Count - 1
+            Dim offs As New List(Of Double)()
+            offs.Add(0.0)
+            For Each r As DataRow In zeros.Rows
+                If CInt(r(ZeroPointFinder.Z_SEG)) = src(k) Then
+                    Dim o As Double = CDbl(r(ZeroPointFinder.Z_OFF))
+                    If o > 1.0E-6 AndAlso o < lens(k) - 1.0E-6 Then offs.Add(o)
+                End If
+            Next
+            offs.Sort() : offs.Add(lens(k))
+            For j As Integer = 0 To offs.Count - 2
+                If offs(j + 1) - offs(j) < 1.0E-3 Then Continue For
+                Dim isCut As Boolean = UnitIsCut(k, offs(j), offs(j + 1), segs, lens)
+                If _par.EnabledOf(isCut) Then                       ' 该性质未启用放坡参数时整段不建面
+                    units.Add(New Double() {k, offs(j), offs(j + 1), If(isCut, 1.0, 0.0)})
+                End If
+            Next
+        Next
+
+        ' 二、逐单元建棱柱面：方向、纵坡全取本单元所在那一段直线，单元内不可能转折
+        ' 段端外延只在相邻单元同性质时做（异性质的两张坡面互不相干，延长只会叠面）
+        For i As Integer = 0 To units.Count - 1
+            Dim u As Double() = units(i), k As Integer = CInt(u(0))
+            Dim a As Point3d = segs(k)(0), b As Point3d = segs(k)(1), L As Double = lens(k)
+            Dim isCut As Boolean = u(3) > 0.5
+            Dim extS As Double = 0.0, extE As Double = 0.0
+            If u(1) <= 1.0E-6 AndAlso i > 0 AndAlso CInt(units(i - 1)(0)) = k - 1 AndAlso units(i - 1)(3) = u(3) Then
+                extS = EndExt(k, side, segs, lens, True)
+            End If
+            If u(2) >= L - 1.0E-6 AndAlso i < units.Count - 1 AndAlso CInt(units(i + 1)(0)) = k + 1 AndAlso units(i + 1)(3) = u(3) Then
+                extE = EndExt(k, side, segs, lens, False)
+            End If
+            Dim f As New DesignFace()
+            f.Kind = 0 : f.IsCut = isCut : f.Side = side : f.Vb = ProfileBreaks(isCut, DSN_TAIL_RISE)
+            f.Ux = (b.X - a.X) / L : f.Uy = (b.Y - a.Y) / L : f.Nx = -f.Uy : f.Ny = f.Ux
+            f.Grade = (b.Z - a.Z) / L
+            f.Px = a.X + f.Ux * u(1) : f.Py = a.Y + f.Uy * u(1) : f.Pz = a.Z + f.Grade * u(1)
+            f.T0 = -extS : f.T1 = (u(2) - u(1)) + extE : f.Len = u(2) - u(1)
+            f.Vb = ProfileBreaks(isCut, TailRiseOf(f))           ' 末级按本单元地面深浅自适应，确保能交地
+            f.Tag = "段" & (k + 1) & If(isCut, "挖", "填") & If(side > 0, "左", "右") & Format(u(1), "0.#") & "-" & Format(u(2), "0.#")
+            faces.Add(f)
+        Next
+
+        ' 三、圆角模式：凸侧两段面收到转角法线为止，空出的扇形由锥面填满（锥顶=凸点，母线=坡型）
+        If _toeMiter Then Return TagFaces(faces)
+        For k As Integer = 1 To segs.Count - 1
+            If Not IsConvexCorner(segs, lens, k, side) Then Continue For
+            Dim c As Point3d = segs(k)(0)
+            Dim nc As Double = CornerNature(units, lens, k)          ' 转角两侧单元性质，不一致（转角正落在零点）不建锥面
+            If nc < 0.0 Then Continue For
+            Dim cornerCut As Boolean = nc > 0.5
+            Dim u1 As Double() = SegDir(segs(k - 1), lens(k - 1))
+            Dim u2 As Double() = SegDir(segs(k), lens(k))
+            Dim f As New DesignFace()
+            f.Kind = 1 : f.IsCut = cornerCut : f.Side = side : f.Vb = ProfileBreaks(cornerCut, DSN_TAIL_RISE)
+            f.Px = c.X : f.Py = c.Y : f.Pz = c.Z
+            Dim th0 As Double = Math.Atan2(u1(0) * side, -u1(1) * side)
+            Dim d As Double = Math.Atan2(u2(0) * side, -u2(1) * side) - th0
+            While d > Math.PI : d -= 2.0 * Math.PI : End While
+            While d <= -Math.PI : d += 2.0 * Math.PI : End While
+            f.A0 = th0 : f.A1 = th0 + d
+            f.Vb = ProfileBreaks(cornerCut, TailRiseOf(f))       ' 锥面同样按扇向地面深浅自适应
+            f.Tag = "凸角" & k & If(side > 0, "左", "右") & "圆角"
+            faces.Add(f)
+        Next
+        Return TagFaces(faces)
+    End Function
+
+    ''' <summary>单元挖填性质：取单元中部一点比「设计高程 − 地形高程」，设计低于地形为挖。</summary>
+    Private Function UnitIsCut(k As Integer, ta As Double, tb As Double,
+                                segs As List(Of Point3d()), lens As List(Of Double)) As Boolean
+        Dim a As Point3d = segs(k)(0), b As Point3d = segs(k)(1)
+        Dim ux As Double = (b.X - a.X) / lens(k), uy As Double = (b.Y - a.Y) / lens(k)
+        Dim m As Double = (ta + tb) / 2.0
+        Dim zD As Double = a.Z + (b.Z - a.Z) * (m / lens(k))
+        Dim g As Double? = If(_model Is Nothing, Nothing, _model.ElevateAtD(a.X + ux * m, a.Y + uy * m, False))
+        If Not g.HasValue OrElse Double.IsNaN(g.Value) Then Return True      ' 无地形时按挖方处理（与原默认一致）
+        Return g.Value > zD
+    End Function
+
+    ''' <summary>转角两侧单元的性质（1 挖 / 0 填）；两侧不一致返回 -1（转角正落在零点上）。</summary>
+    Private Shared Function CornerNature(units As List(Of Double()), lens As List(Of Double), k As Integer) As Double
+        Dim prev As Double = -1.0, nextU As Double = -1.0
+        For Each u As Double() In units
+            If CInt(u(0)) = k - 1 AndAlso Math.Abs(u(2) - lens(k - 1)) < 1.0E-6 Then prev = u(3)
+            If CInt(u(0)) = k AndAlso u(1) < 1.0E-6 Then nextU = u(3)
+        Next
+        Return If(prev = nextU, prev, -1.0)
+    End Function
+
+    ''' <summary>统一编号（网格颜色与命令栏汇报共用）。</summary>
+    Private Shared Function TagFaces(faces As List(Of DesignFace)) As List(Of DesignFace)
+        For i As Integer = 0 To faces.Count - 1 : faces(i).Id = i : Next
+        Return faces
+    End Function
+
+    ''' <summary>段的平面单位方向。</summary>
+    Private Shared Function SegDir(s As Point3d(), L As Double) As Double()
+        Return New Double() {(s(1).X - s(0).X) / L, (s(1).Y - s(0).Y) / L}
+    End Function
+
+    ''' <summary>
+    ''' 段端外延量：自由端（纵线首尾）不延长，坡口线在端部法向截面上收口；
+    ''' 圆角模式下凸侧也不延长（交给锥面）；其余情况延长 DSN_EXT_LEN，让转角两侧的面互相穿过、交出折痕。
+    ''' </summary>
+    Private Function EndExt(k As Integer, side As Integer, segs As List(Of Point3d()), lens As List(Of Double),
+                            atStart As Boolean) As Double
+        Dim corner As Integer = If(atStart, k, k + 1)      ' 转角序号：第 corner-1 段与第 corner 段之间
+        If corner <= 0 OrElse corner >= segs.Count Then Return 0.0
+        If Not _toeMiter AndAlso IsConvexCorner(segs, lens, corner, side) Then Return 0.0
+        Return DSN_EXT_LEN
+    End Function
+
+    ''' <summary>第 corner 个转角（第 corner-1 段与第 corner 段之间）在该侧是不是凸角（转角外侧）。</summary>
+    Private Shared Function IsConvexCorner(segs As List(Of Point3d()), lens As List(Of Double),
+                                           corner As Integer, side As Integer) As Boolean
+        Dim u1 As Double() = SegDir(segs(corner - 1), lens(corner - 1))
+        Dim u2 As Double() = SegDir(segs(corner), lens(corner))
+        Return side * (u1(0) * u2(1) - u1(1) * u2(0)) < 0.0
+    End Function
+
+    ''' <summary>坡型偏距断点：0 → 各级坡顶/马道外缘 → 末级外延到 VEnd（断点之间坡型严格线性）。</summary>
+    Private Function ProfileBreaks(isCut As Boolean, tailRise As Double) As Double()
+        Dim n As Integer = _par.CountOf(isCut)
+        Dim vs As New List(Of Double) From {0.0}
+        For j As Integer = 1 To n
+            vs.Add(_par.TopO(isCut, j, 1.0))
+            vs.Add(_par.BermO(isCut, j, 1.0))
+        Next
+        vs.Add(TailVEnd(isCut, tailRise))
+        Dim res As New List(Of Double)()
+        For Each v As Double In vs
+            If v < 0.0 Then Continue For
+            If res.Count = 0 OrElse v - res(res.Count - 1) > 1.0E-6 Then res.Add(v)
+        Next
+        Return res.ToArray()
+    End Function
+
+    ''' <summary>末级外延的水平量：按末级坡率的横向增量；末级为垂直级或「垂直延伸交地」时按 1:0.02 近似（面必须是 z=f(x,y)）。</summary>
+    Private Function TailVEnd(isCut As Boolean, tailRise As Double) As Double
+        Dim n As Integer = _par.CountOf(isCut)
+        Dim vB As Double = _par.BermO(isCut, n, 1.0)
+        Return vB + TailSlope(isCut) * tailRise
+    End Function
+
+    ''' <summary>
+    ''' 这张面的末级外延高差(m)：末级按坡比一直延到数模边界（再往外没有地形数据）为止。
+    ''' 首个交地点之后还可能再出地、再交地，只有延到边界才都算得到；边界由逐站向外探测得到，
+    ''' 不设固定最大偏距，也不用「第一次穿出地面」当截断条件。
+    ''' </summary>
+    Private Function TailRiseOf(f As DesignFace) As Double
+        Dim vB As Double = _par.BermO(f.IsCut, _par.CountOf(f.IsCut), 1.0)
+        Dim s0 As Double = If(f.Kind = 0, f.T0, f.A0), s1 As Double = If(f.Kind = 0, f.T1, f.A1)
+        Dim nS As Integer = Math.Max(8, Math.Min(24, CInt(Math.Abs(s1 - s0) / 20.0) + 1))
+        Dim far As Double = 0.0
+        For i As Integer = 0 To nS
+            Dim a As Double = s0 + (s1 - s0) * i / nS
+            Dim v As Double = vB
+            Do While v <= DSN_TAIL_LIMIT
+                Dim p As Point3d = If(f.Kind = 0, FacePt(f, a, v), ConePt(f, a, v))
+                Dim g As Double? = If(_model Is Nothing, Nothing, _model.ElevateAtD(p.X, p.Y, False))
+                If Not g.HasValue OrElse Double.IsNaN(g.Value) Then Exit Do
+                far = Math.Max(far, v)
+                v += DSN_TAIL_STEP
+            Loop
+        Next
+        If far <= vB Then Return DSN_TAIL_RISE
+        Return (far - vB + DSN_TAIL_STEP) / TailSlope(f.IsCut)
+    End Function
+
+    Private Function TailSlope(isCut As Boolean) As Double
+        Dim m As Double = _par.MAt(isCut, _par.CountOf(isCut))
+        If _par.TailModeOf(isCut) = 2 OrElse m <= 0.01 Then Return 0.02
+        Return m
+    End Function
+
+    ''' <summary>
+    ''' 坡型上升量（正值）：0 起逐级 1:m 爬升 + 马道平台，走完设定级数后按末级坡率外延。
+    ''' 末级坡率按「1:m 的 m」理解（与 TailVEnd 一致），上升量是 (v−vB)/m；原先乘 m，填方 1:0.5 被做成了 1:2，坡面明显变缓。
+    ''' </summary>
+    Private Function EdgeZ(isCut As Boolean, v As Double) As Double
+        Dim n As Integer = _par.CountOf(isCut)
+        Dim vB As Double = _par.BermO(isCut, n, 1.0)
+        Dim m As Double = TailSlope(isCut)
+        If v <= vB + 1.0E-9 Then Return _par.ProfileZ(isCut, 0.0, 1, v)
+        Return _par.ProfileZ(isCut, 0.0, 1, vB) + (v - vB) / m
+    End Function
+
+    ' ===== 网格 =====
+
+    ''' <summary>把一张面吐成三角形：棱柱面每条坡型带一片四边形（严格平面）；锥面按弦高容差划扇格。</summary>
+    Private Sub EmitFace(mesh As List(Of Tri3), f As DesignFace, Optional unitRange As Boolean = False)
+        Dim t0 As Double = If(unitRange, 0.0, f.T0), t1 As Double = If(unitRange, f.Len, f.T1)
+        If f.Kind = 0 Then
+            For i As Integer = 0 To f.Vb.Length - 2
+                AddMeshTri(mesh, FacePt(f, t0, f.Vb(i)), FacePt(f, t1, f.Vb(i)),
+                           FacePt(f, t1, f.Vb(i + 1)), FacePt(f, t0, f.Vb(i + 1)), f.IsCut, f.Id)
+            Next
+            Return
+        End If
+        Dim span As Double = f.A1 - f.A0
+        ' 扇格细分只为坡面本身够圆滑，末级外延到几百米后再跟着加密，锥顶附近全是细条，交线必碎
+        Dim vMax As Double = Math.Max(f.Vb(Math.Max(0, f.Vb.Length - 2)), 1.0)
+        Dim stepA As Double = 2.0 * Math.Acos(Math.Max(-1.0, 1.0 - DSN_ARC_SAG / vMax))
+        Dim nA As Integer = Math.Max(2, CInt(Math.Ceiling(Math.Abs(span) / stepA)))
+        For i As Integer = 0 To nA - 1
+            Dim th0 As Double = f.A0 + span * i / nA, th1 As Double = f.A0 + span * (i + 1) / nA
+            For j As Integer = 0 To f.Vb.Length - 2
+                AddMeshTri(mesh,
+                           ConePt(f, th0, f.Vb(j)), ConePt(f, th1, f.Vb(j)),
+                           ConePt(f, th1, f.Vb(j + 1)), ConePt(f, th0, f.Vb(j + 1)), f.IsCut, f.Id)
+            Next
+        Next
+    End Sub
+
+    Private Function FacePt(f As DesignFace, t As Double, v As Double) As Point3d
+        Dim x As Double = f.Px + f.Ux * t + f.Nx * f.Side * v
+        Dim y As Double = f.Py + f.Uy * t + f.Ny * f.Side * v
+        Return New Point3d(x, y, f.Pz + f.Grade * t + If(f.IsCut, 1.0, -1.0) * EdgeZ(f.IsCut, v))
+    End Function
+
+    Private Function ConePt(f As DesignFace, th As Double, v As Double) As Point3d
+        Return New Point3d(f.Px + Math.Cos(th) * v, f.Py + Math.Sin(th) * v,
+                           f.Pz + If(f.IsCut, 1.0, -1.0) * EdgeZ(f.IsCut, v))
+    End Function
+
+    ' ===== 复合面：每张面裁到「自己是包络」的区域，拼成不重叠的整面 =====
+
+    ''' <summary>
+    ''' 复合面网格：棱柱面逐带裁剪到包络内（挖取低／填取高），裁出来的边就是折痕；
+    ''' 圆角锥面只出现在圆角模式、且两段面已收到转角法线，接缝天然对齐，不再参与裁剪。
+    ''' </summary>
+    Private Function BuildCompositeMesh(faces As List(Of DesignFace)) As List(Of Tri3)
+        Dim mesh As New List(Of Tri3)()
+        For Each f As DesignFace In faces
+            If f.Kind = 1 Then
+                EmitFace(mesh, f)
+            Else
+                EmitClippedFace(mesh, f, faces)
+            End If
+        Next
+        Return mesh
+    End Function
+
+
+    ''' <summary>
+    ''' 一张棱柱面：两端各取一条截面射线（转角处沿角平分方向、自由端沿本面法向），逐带拉成四边形。
+    ''' 转角两侧取同一根射线、同一组坡型断点，接缝上的点逐点重合；截面点高程取转角点自身高程，
+    ''' 两侧不会因为沿各自轴线外推而错开——斜角模式也不再有缝、不叠面。
+    ''' </summary>
+    Private Sub EmitClippedFace(mesh As List(Of Tri3), f As DesignFace, faces As List(Of DesignFace))
+        Dim wS As Double() = Nothing, wE As Double() = Nothing
+        Dim pS As Point3d = EndCross(f, faces, True, wS)
+        Dim pE As Point3d = EndCross(f, faces, False, wE)
+        For i As Integer = 0 To f.Vb.Length - 2
+            AddMeshTri(mesh, CrossPt(f, pS, wS, f.Vb(i)), CrossPt(f, pS, wS, f.Vb(i + 1)),
+                       CrossPt(f, pE, wE, f.Vb(i + 1)), CrossPt(f, pE, wE, f.Vb(i)), f.IsCut, f.Id)
+        Next
+    End Sub
+
+    ''' <summary>
+    ''' 端点截面：转角处返回转角点、射线取两面法向之和（角平分方向）；自由端返回本面轴线端点、射线取本面法向。
+    ''' 圆角模式的凸角由锥面填楔口，棱柱只收到自己端点的法线上。
+    ''' </summary>
+    Private Function EndCross(f As DesignFace, faces As List(Of DesignFace), atStart As Boolean,
+                              ByRef w As Double()) As Point3d
+        Dim nx As Double = f.Nx * f.Side, ny As Double = f.Ny * f.Side
+        Dim ax As Double = If(atStart, f.Px, f.Px + f.Ux * f.Len)
+        Dim ay As Double = If(atStart, f.Py, f.Py + f.Uy * f.Len)
+        Dim az As Double = If(atStart, f.Pz, f.Pz + f.Grade * f.Len)
+        w = New Double() {nx, ny}
+        If ConeAt(faces, ax, ay) Then Return New Point3d(ax, ay, az)
+        For Each g As DesignFace In faces
+            If g Is f OrElse g.Kind <> 0 OrElse g.IsCut <> f.IsCut Then Continue For
+            If Not (Near(g.Px, g.Py, ax, ay) OrElse
+                    Near(g.Px + g.Ux * g.Len, g.Py + g.Uy * g.Len, ax, ay)) Then Continue For
+            Dim bx As Double = nx + g.Nx * g.Side, by As Double = ny + g.Ny * g.Side
+            Dim bl As Double = Math.Sqrt(bx * bx + by * by)
+            If bl > 1.0E-9 Then w = New Double() {bx / bl, by / bl}
+            Return New Point3d(ax, ay, az)
+        Next
+        Dim t As Double = If(atStart, f.T0, f.T1)
+        Return New Point3d(f.Px + f.Ux * t, f.Py + f.Uy * t, f.Pz + f.Grade * t)
+    End Function
+
+    ''' <summary>截面射线上偏距 v 处的点：沿射线走 v/(射线·本面法向)，高程按坡型从截面点落下。</summary>
+    Private Function CrossPt(f As DesignFace, c As Point3d, w As Double(), v As Double) As Point3d
+        Dim cosA As Double = f.Nx * f.Side * w(0) + f.Ny * f.Side * w(1)
+        If Math.Abs(cosA) < 0.2 Then cosA = If(cosA < 0.0, -0.2, 0.2)
+        Dim s As Double = v / cosA
+        Return New Point3d(c.X + w(0) * s, c.Y + w(1) * s,
+                           c.Z + If(f.IsCut, 1.0, -1.0) * EdgeZ(f.IsCut, v))
+    End Function
+    ''' <summary>该转角点是否有锥面（圆角模式才建锥面）。</summary>
+    Private Shared Function ConeAt(faces As List(Of DesignFace), x As Double, y As Double) As Boolean
+        For Each g As DesignFace In faces
+            If g.Kind = 1 AndAlso Near(g.Px, g.Py, x, y) Then Return True
+        Next
+        Return False
+    End Function
+
+    Private Shared Function Near(ax As Double, ay As Double, bx As Double, by As Double) As Boolean
+        Return Math.Abs(ax - bx) < 0.5 AndAlso Math.Abs(ay - by) < 0.5
+    End Function
+
+    ''' <summary>
+    ''' 最终设计曲面在 (x,y) 处的高程；不在面上返回 NaN，cut 回传该处的挖填性质，strip 回传所属面号。
+    ''' 复合面理论上不重叠，裁剪残余的叠面则按包络取（挖取低／填取高），不按三角形先后取第一个。
+    ''' </summary>
+    Private Shared Function MeshZAt(mesh As List(Of Tri3), x As Double, y As Double,
+                                    ByRef cut As Boolean, ByRef strip As Integer) As Double
+        Dim best As Double = Double.NaN
+        strip = -1
+        For Each t As Tri3 In mesh
+            If x < t.MinX OrElse x > t.MaxX OrElse y < t.MinY OrElse y > t.MaxY Then Continue For
+            Dim x1 As Double = t.A.X, y1 As Double = t.A.Y, x2 As Double = t.B.X, y2 As Double = t.B.Y
+            Dim den As Double = (y2 - t.C.Y) * (x1 - t.C.X) + (t.C.X - x2) * (y1 - t.C.Y)
+            If Math.Abs(den) < 1.0E-12 Then Continue For
+            Dim l1 As Double = ((y2 - t.C.Y) * (x - t.C.X) + (t.C.X - x2) * (y - t.C.Y)) / den
+            Dim l2 As Double = ((t.C.Y - y1) * (x - t.C.X) + (x1 - t.C.X) * (y - t.C.Y)) / den
+            Dim l3 As Double = 1.0 - l1 - l2
+            If l1 < -1.0E-6 OrElse l2 < -1.0E-6 OrElse l3 < -1.0E-6 Then Continue For
+            Dim z As Double = l1 * t.A.Z + l2 * t.B.Z + l3 * t.C.Z
+            If Double.IsNaN(best) Then
+                cut = t.Cut : best = z : strip = t.Strip
+            ElseIf t.Cut = cut AndAlso (If(cut, z < best, z > best)) Then
+                best = z : strip = t.Strip
+            End If
+        Next
+        Return best
+    End Function
+
+    Private Shared Function MeshZAt(mesh As List(Of Tri3), x As Double, y As Double, ByRef cut As Boolean) As Double
+        Dim strip As Integer = -1
+        Return MeshZAt(mesh, x, y, cut, strip)
+    End Function
+
+    ''' <summary>设计纵线上的最近点（平面垂足，端点内收）。</summary>
+    Private Shared Sub AxisFoot(verts As List(Of Point3d), x As Double, y As Double,
+                                     ByRef fx As Double, ByRef fy As Double)
+        Dim best As Double = Double.MaxValue
+        fx = verts(0).X : fy = verts(0).Y
+        For i As Integer = 0 To verts.Count - 2
+            Dim ax As Double = verts(i).X, ay As Double = verts(i).Y
+            Dim dx As Double = verts(i + 1).X - ax, dy As Double = verts(i + 1).Y - ay
+            Dim l2 As Double = dx * dx + dy * dy
+            Dim t As Double = If(l2 < 1.0E-12, 0.0, ((x - ax) * dx + (y - ay) * dy) / l2)
+            t = Math.Max(0.0, Math.Min(1.0, t))
+            Dim px As Double = ax + dx * t, py As Double = ay + dy * t
+            Dim d As Double = (x - px) ^ 2 + (y - py) ^ 2
+            If d < best Then
+                best = d : fx = px : fy = py
+            End If
+        Next
+    End Sub
+
+    ' ===== 接线：拼成平面图再走线 =====
+
+    ''' <summary>一个切点：参数位置 + 该点的坐标（T 形接点直接取对方端点，保证两边落到同一个节点）。</summary>
+    Private Class CutPt
+        Public T As Double
+        Public P As Point3d
+    End Class
+
+    ''' <summary>
+    ''' 交线段拼成平面图再走线：端点落在别的线段中间（T 形）、两段中间交叉（X 形）都要先切成节点，
+    ''' 只认端点对端点会把一条线画成几十截。分叉处取转角最小的延续，避免把线走成折返。
+    ''' </summary>
+    Private Shared Function ChainGraph(segs As List(Of Point3d()), tol As Double) As List(Of List(Of Point3d))
+        Dim lines As New List(Of List(Of Point3d))()
+        If segs.Count = 0 Then Return lines
+        Dim tol2 As Double = tol * tol
+
+        ' 一、每段记下要切开的切点：两端 + 与别的段交叉处 + 被别的段端点搭上处
+        Dim cuts As New List(Of List(Of CutPt))()
+        For i As Integer = 0 To segs.Count - 1
+            cuts.Add(New List(Of CutPt) From {New CutPt With {.T = 0.0, .P = segs(i)(0)},
+                                              New CutPt With {.T = 1.0, .P = segs(i)(1)}})
+        Next
+        For i As Integer = 0 To segs.Count - 1
+            For j As Integer = i + 1 To segs.Count - 1
+                Dim a As Point3d() = segs(i), b As Point3d() = segs(j)
+                Dim dx1 As Double = a(1).X - a(0).X, dy1 As Double = a(1).Y - a(0).Y
+                Dim dx2 As Double = b(1).X - b(0).X, dy2 As Double = b(1).Y - b(0).Y
+                Dim den As Double = dx1 * dy2 - dy1 * dx2
+                If Math.Abs(den) > 1.0E-12 Then
+                    Dim t As Double = ((b(0).X - a(0).X) * dy2 - (b(0).Y - a(0).Y) * dx2) / den
+                    Dim u As Double = ((b(0).X - a(0).X) * dy1 - (b(0).Y - a(0).Y) * dx1) / den
+                    If t > 0.0 AndAlso t < 1.0 AndAlso u > 0.0 AndAlso u < 1.0 AndAlso
+                       Math.Abs(a(0).Z + (a(1).Z - a(0).Z) * t - (b(0).Z + (b(1).Z - b(0).Z) * u)) < 0.02 Then
+                        Dim x As Double = a(0).X + dx1 * t, y As Double = a(0).Y + dy1 * t
+                        cuts(i).Add(New CutPt With {.T = t, .P = New Point3d(x, y, a(0).Z + (a(1).Z - a(0).Z) * t)})
+                        cuts(j).Add(New CutPt With {.T = u, .P = New Point3d(x, y, b(0).Z + (b(1).Z - b(0).Z) * u)})
+                    End If
+                End If
+                AddTCut(cuts(i), a, b(0), tol2) : AddTCut(cuts(i), a, b(1), tol2)
+                AddTCut(cuts(j), b, a(0), tol2) : AddTCut(cuts(j), b, a(1), tol2)
+            Next
+        Next
+
+        ' 二、按切点重排成小段，节点坐标量化为 tol 的整数倍（同一个点只建一个节点）
+        Dim nodeIds As New Dictionary(Of Long, Integer)()
+        Dim pts As New List(Of Point3d)()
+        Dim e0 As New List(Of Integer)(), e1 As New List(Of Integer)()
+        Dim edgeKeys As New HashSet(Of Long)()
+        For i As Integer = 0 To segs.Count - 1
+            cuts(i).Sort(Function(x, y) x.T.CompareTo(y.T))
+            For k As Integer = 0 To cuts(i).Count - 2
+                If cuts(i)(k + 1).T - cuts(i)(k).T < 1.0E-9 Then Continue For
+                Dim n0 As Integer = NodeOf(nodeIds, pts, cuts(i)(k).P, tol)
+                Dim n1 As Integer = NodeOf(nodeIds, pts, cuts(i)(k + 1).P, tol)
+                If n0 = n1 Then Continue For
+                '同一个交点被两侧面各算一次：只留一条，否则走线会在该处折回成发卡
+                If Not edgeKeys.Add(CLng(Math.Min(n0, n1)) * 100000000L + Math.Max(n0, n1)) Then Continue For
+                e0.Add(n0) : e1.Add(n1)
+            Next
+        Next
+        If e0.Count = 0 Then Return lines
+
+        ' 三、走线：先从断头、分叉起步走开放线；剩下的边收成闭环
+        Dim adj As New List(Of List(Of Integer))()
+        For i As Integer = 0 To pts.Count - 1 : adj.Add(New List(Of Integer)()) : Next
+        For e As Integer = 0 To e0.Count - 1
+            adj(e0(e)).Add(e) : adj(e1(e)).Add(e)
+        Next
+        Dim used(e0.Count - 1) As Boolean
+        For pass As Integer = 0 To 1
+            For n As Integer = 0 To pts.Count - 1
+                If pass = 0 AndAlso adj(n).Count = 2 Then Continue For
+                If pass = 1 AndAlso adj(n).Count <> 2 Then Continue For
+                For Each e As Integer In adj(n)
+                    If used(e) Then Continue For
+                    lines.Add(WalkGraph(n, e, pts, e0, e1, adj, used))
+                Next
+            Next
+        Next
+        Return lines
+    End Function
+
+    ''' <summary>把端点 p 落到线段 s 上：距段不超过 tol 且不在两端，就记一个切点（切点坐标直接取 p）。</summary>
+    Private Shared Sub AddTCut(cuts As List(Of CutPt), s As Point3d(), p As Point3d, tol2 As Double)
+        Dim dx As Double = s(1).X - s(0).X, dy As Double = s(1).Y - s(0).Y
+        Dim l2 As Double = dx * dx + dy * dy
+        If l2 < 1.0E-12 Then Return
+        Dim t As Double = ((p.X - s(0).X) * dx + (p.Y - s(0).Y) * dy) / l2
+        If t <= 1.0E-9 OrElse t >= 1.0 - 1.0E-9 Then Return
+        Dim qx As Double = s(0).X + dx * t, qy As Double = s(0).Y + dy * t
+        If (qx - p.X) ^ 2 + (qy - p.Y) ^ 2 > tol2 Then Return
+        cuts.Add(New CutPt With {.T = t, .P = p})
+    End Sub
+
+    ''' <summary>取节点号：先把坐标量化到 tol 的整数倍，同一个量化点复用同一个节点。</summary>
+    Private Shared Function NodeOf(dict As Dictionary(Of Long, Integer), pts As List(Of Point3d),
+                                   p As Point3d, tol As Double) As Integer
+        Dim k As Long = CLng(Math.Round(p.X / tol)) * 1000003L + CLng(Math.Round(p.Y / tol))
+        Dim id As Integer
+        If Not dict.TryGetValue(k, id) Then
+            id = pts.Count : dict(k) = id : pts.Add(p)
+        End If
+        Return id
+    End Function
+
+    ''' <summary>从一个节点往外走到底：每步取转角最小的未用边，接不上即止。</summary>
+    Private Shared Function WalkGraph(start As Integer, first As Integer, pts As List(Of Point3d),
+                                      e0 As List(Of Integer), e1 As List(Of Integer),
+                                      adj As List(Of List(Of Integer)), used As Boolean()) As List(Of Point3d)
+        Dim path As New List(Of Point3d)()
+        Dim node As Integer = start, edge As Integer = first
+        Do
+            used(edge) = True
+            Dim nxt As Integer = If(e0(edge) = node, e1(edge), e0(edge))
+            If path.Count = 0 Then path.Add(pts(node))
+            path.Add(pts(nxt))
+            Dim inAng As Double = Math.Atan2(pts(nxt).Y - pts(node).Y, pts(nxt).X - pts(node).X)
+            Dim bestE As Integer = -1, bestTurn As Double = Double.MaxValue
+            For Each e As Integer In adj(nxt)
+                If used(e) Then Continue For
+                Dim o As Integer = If(e0(e) = nxt, e1(e), e0(e))
+                Dim turn As Double = Math.Abs(Math.IEEERemainder(Math.Atan2(pts(o).Y - pts(nxt).Y, pts(o).X - pts(nxt).X) - inAng, 2.0 * Math.PI))
+                If turn < bestTurn Then bestTurn = turn : bestE = e
+            Next
+            If bestE < 0 Then Exit Do
+            node = nxt : edge = bestE
+        Loop
+        Return path
+    End Function
+
+    ' ===== 按地形坡口线裁剪：只留坡口线以内的坡面 =====
+
+    ''' <summary>坡口线上界折线的分组格宽：棱柱面按轴向(m)，锥面按方位角(rad，0.5°)。</summary>
+    Private Const DSN_TOE_BIN_T As Double = 0.5
+    Private Const DSN_TOE_BIN_A As Double = 0.008726646259971648
+
+    ''' <summary>切条带时坡口折线的弦高容差(m)：抽稀后边界与真实坡口线的偏差不超过它。</summary>
+    Private Const DSN_TRIM_SAG As Double = 0.02
+
+    ''' <summary>单个三角切条带的采样上限（病态数据防爆）。</summary>
+    Private Const DSN_TRIM_MAX As Integer = 1500
+
+    ''' <summary>平面点在该面参数系里的 (参数, 偏距)：棱柱面 = 轴向投影/法向投影，锥面 = 方位角/半径。</summary>
+    Private Shared Sub PlanParamOf(f As DesignFace, x As Double, y As Double, ByRef param As Double, ByRef perp As Double)
+        If f.Kind = 0 Then
+            param = (x - f.Px) * f.Ux + (y - f.Py) * f.Uy
+            perp = f.Side * ((x - f.Px) * f.Nx + (y - f.Py) * f.Ny)
+            Return
+        End If
+        param = Math.Atan2(y - f.Py, x - f.Px)
+        param = f.A0 + Math.IEEERemainder(param - f.A0, 2.0 * Math.PI)
+        perp = Math.Sqrt((x - f.Px) ^ 2 + (y - f.Py) ^ 2)
+    End Sub
+
+    ''' <summary>面上的 (参数, 偏距) 反算平面坐标。</summary>
+    Private Shared Function PlanPt(f As DesignFace, param As Double, perp As Double) As Double()
+        If f.Kind = 0 Then
+            Return New Double() {f.Px + f.Ux * param + f.Nx * f.Side * perp,
+                                 f.Py + f.Uy * param + f.Ny * f.Side * perp}
+        End If
+        Return New Double() {f.Px + Math.Cos(param) * perp, f.Py + Math.Sin(param) * perp}
+    End Function
+
+    ''' <summary>平面三角在 (x,y) 处的高程：按投影重心坐标插值（三角本身是平面，插值即该面）。</summary>
+    Private Shared Function ZOnTri(t As Tri3, x As Double, y As Double) As Double
+        Dim bx As Double = t.B.X - t.A.X, by As Double = t.B.Y - t.A.Y
+        Dim cx As Double = t.C.X - t.A.X, cy As Double = t.C.Y - t.A.Y
+        Dim den As Double = bx * cy - by * cx
+        If Math.Abs(den) < 1.0E-12 Then Return t.A.Z
+        Dim dx As Double = x - t.A.X, dy As Double = y - t.A.Y
+        Dim w1 As Double = (dx * cy - dy * cx) / den
+        Dim w2 As Double = (bx * dy - by * dx) / den
+        Return (1.0 - w1 - w2) * t.A.Z + w1 * t.B.Z + w2 * t.C.Z
+    End Function
+
+    ''' <summary>该平面点落在哪个三角上（只认复合面里那一个面号，-1 表示不在面上）。</summary>
+    Private Shared Function StripAt(mesh As List(Of Tri3), x As Double, y As Double) As Integer
+        For Each t As Tri3 In mesh
+            If x < t.MinX OrElse x > t.MaxX OrElse y < t.MinY OrElse y > t.MaxY Then Continue For
+            Dim bx As Double = t.B.X - t.A.X, by As Double = t.B.Y - t.A.Y
+            Dim cx As Double = t.C.X - t.A.X, cy As Double = t.C.Y - t.A.Y
+            Dim den As Double = bx * cy - by * cx
+            If Math.Abs(den) < 1.0E-12 Then Continue For
+            Dim dx As Double = x - t.A.X, dy As Double = y - t.A.Y
+            Dim w1 As Double = (dx * cy - dy * cx) / den
+            Dim w2 As Double = (bx * dy - by * dx) / den
+            If w1 >= -1.0E-6 AndAlso w2 >= -1.0E-6 AndAlso w1 + w2 <= 1.0 + 1.0E-6 Then Return t.Strip
+        Next
+        Return -1
+    End Function
+
+    ''' <summary>
+    ''' 逐面求坡口线的外边界：坡口点先按复合面归到所属面，再在同一参数格里取最大偏距。
+    ''' 得到「偏距上界折线」，偏距不超过它的那部分坡面就是坡口线以内的实坡面。
+    ''' </summary>
+    Private Shared Function ToeUpperOf(faces As List(Of DesignFace), mesh As List(Of Tri3),
+                                       toe As List(Of List(Of Point3d))) As Dictionary(Of Integer, List(Of Double()))
+        Dim binsAll As New Dictionary(Of Integer, SortedDictionary(Of Long, Double))()
+        For Each ln As List(Of Point3d) In toe
+            For Each p As Point3d In ln
+                Dim strip As Integer = StripAt(mesh, p.X, p.Y)
+                If strip < 0 OrElse strip >= faces.Count Then Continue For
+                Dim f As DesignFace = faces(strip)
+                Dim param As Double = 0.0, perp As Double = 0.0
+                PlanParamOf(f, p.X, p.Y, param, perp)
+                If perp < -1.0E-6 Then Continue For
+                Dim bw As Double = If(f.Kind = 0, DSN_TOE_BIN_T, DSN_TOE_BIN_A)
+                Dim bins As SortedDictionary(Of Long, Double) = Nothing
+                If Not binsAll.TryGetValue(strip, bins) Then
+                    bins = New SortedDictionary(Of Long, Double)() : binsAll(strip) = bins
+                End If
+                Dim k As Long = CLng(Math.Floor(param / bw))
+                Dim old As Double
+                If Not bins.TryGetValue(k, old) OrElse perp > old Then bins(k) = perp
+            Next
+        Next
+        Dim res As New Dictionary(Of Integer, List(Of Double()))()
+        For Each kv As KeyValuePair(Of Integer, SortedDictionary(Of Long, Double)) In binsAll
+            Dim bw As Double = If(faces(kv.Key).Kind = 0, DSN_TOE_BIN_T, DSN_TOE_BIN_A)
+            Dim curve As New List(Of Double())()
+            For Each b As KeyValuePair(Of Long, Double) In kv.Value
+                curve.Add(New Double() {b.Key * bw, b.Value})
+            Next
+            res(kv.Key) = curve
+        Next
+        Return res
+    End Function
+
+    ''' <summary>上界折线在参数处的偏距：两端取端点值，中间线性插值。</summary>
+    Private Shared Function UpperAt(curve As List(Of Double()), param As Double) As Double
+        If param <= curve(0)(0) Then Return curve(0)(1)
+        If param >= curve(curve.Count - 1)(0) Then Return curve(curve.Count - 1)(1)
+        Dim lo As Integer = 0, hi As Integer = curve.Count - 1
+        While hi - lo > 1
+            Dim mid As Integer = (lo + hi) \ 2
+            If curve(mid)(0) <= param Then lo = mid Else hi = mid
+        End While
+        Dim span As Double = curve(hi)(0) - curve(lo)(0)
+        If span < 1.0E-12 Then Return curve(lo)(1)
+        Return curve(lo)(1) + (curve(hi)(1) - curve(lo)(1)) * (param - curve(lo)(0)) / span
+    End Function
+
+    ''' <summary>参数采样：区间端点 + 上界折线落在区间内的点，再按弦高容差抽稀（边界偏差不超过 DSN_TRIM_SAG）。</summary>
+    Private Shared Function TrimSamples(pMin As Double, pMax As Double, curve As List(Of Double())) As List(Of Double)
+        Dim raw As New List(Of Double)() : raw.Add(pMin)
+        For Each c As Double() In curve
+            If c(0) > pMin AndAlso c(0) < pMax Then raw.Add(c(0))
+        Next
+        raw.Add(pMax) : raw.Sort()
+        Dim kept As New List(Of Double)() : kept.Add(raw(0))
+        Dim i As Integer = 0
+        While i < raw.Count - 1
+            Dim j As Integer = i + 1, cutAt As Integer = -1
+            While j < raw.Count
+                Dim u0 As Double = UpperAt(curve, raw(i)), u1 As Double = UpperAt(curve, raw(j))
+                Dim dev As Double = 0.0
+                For k As Integer = i + 1 To j - 1
+                    Dim w As Double = (raw(k) - raw(i)) / Math.Max(1.0E-12, raw(j) - raw(i))
+                    dev = Math.Max(dev, Math.Abs(UpperAt(curve, raw(k)) - (u0 + (u1 - u0) * w)))
+                Next
+                If dev > DSN_TRIM_SAG Then cutAt = Math.Max(i + 1, j - 1) : Exit While
+                j += 1
+            End While
+            If cutAt < 0 Then kept.Add(raw(raw.Count - 1)) : Exit While
+            kept.Add(raw(cutAt)) : i = cutAt
+        End While
+        If kept.Count <= DSN_TRIM_MAX Then Return kept
+        Dim thin As New List(Of Double)()
+        Dim stride As Double = kept.Count / CDbl(DSN_TRIM_MAX)
+        For k As Integer = 0 To DSN_TRIM_MAX - 1
+            thin.Add(kept(CInt(Math.Floor(k * stride))))
+        Next
+        thin.Add(kept(kept.Count - 1))
+        Return thin
+    End Function
+
+    ''' <summary>参数平面上的三角在参数 t 处的偏距区间（竖直线与三条边的交点）。</summary>
+    Private Shared Sub VSpanAt(pr As Double(), pv As Double(), t As Double, ByRef lo As Double, ByRef hi As Double)
+        lo = Double.MaxValue : hi = Double.MinValue
+        For k As Integer = 0 To 2
+            Dim k2 As Integer = (k + 1) Mod 3
+            If Math.Abs(pr(k2) - pr(k)) > 1.0E-12 Then
+                If t < Math.Min(pr(k), pr(k2)) OrElse t > Math.Max(pr(k), pr(k2)) Then Continue For
+                Dim w As Double = (t - pr(k)) / (pr(k2) - pr(k))
+                Dim v As Double = pv(k) + (pv(k2) - pv(k)) * w
+                lo = Math.Min(lo, v) : hi = Math.Max(hi, v)
+            ElseIf Math.Abs(t - pr(k)) < 1.0E-9 Then
+                lo = Math.Min(lo, pv(k)) : hi = Math.Max(hi, pv(k))
+            End If
+        Next
+    End Sub
+
+    ''' <summary>参数平面的点回算成 3D：平面坐标按面参数系反算，高程按原三角重心坐标插值。</summary>
+    Private Shared Function TrimPt(f As DesignFace, tri As Tri3, t As Double, v As Double) As Point3d
+        Dim xy As Double() = PlanPt(f, t, v)
+        Return New Point3d(xy(0), xy(1), ZOnTri(tri, xy(0), xy(1)))
+    End Function
+
+    ''' <summary>
+    ''' 一个三角按偏距上界裁掉外侧：在该面的 (参数, 偏距) 平面上按上界折线切条，条带回算成三角。
+    ''' 新点全部落在原三角所定的平面上，边界压在坡口线上；内侧整块不动，只有沿坡口一条窄带被切开。
+    ''' </summary>
+    Private Shared Sub TrimTri(f As DesignFace, tri As Tri3, curve As List(Of Double()), res As List(Of Tri3))
+        Dim pr(2) As Double, pv(2) As Double
+        PlanParamOf(f, tri.A.X, tri.A.Y, pr(0), pv(0))
+        PlanParamOf(f, tri.B.X, tri.B.Y, pr(1), pv(1))
+        PlanParamOf(f, tri.C.X, tri.C.Y, pr(2), pv(2))
+        Dim pMin As Double = Math.Min(pr(0), Math.Min(pr(1), pr(2)))
+        Dim pMax As Double = Math.Max(pr(0), Math.Max(pr(1), pr(2)))
+        If pMax - pMin < 1.0E-9 Then res.Add(tri) : Return
+        Dim ts As List(Of Double) = TrimSamples(pMin, pMax, curve)
+        If ts.Count < 2 Then res.Add(tri) : Return
+
+        ' 先整块判：上界全程在三角外侧就整块留，全程在内侧就整块丢
+        Dim uMin As Double = Double.MaxValue, uMax As Double = Double.MinValue
+        Dim wLo As Double = Double.MaxValue, wHi As Double = Double.MinValue
+        For Each t As Double In ts
+            Dim lo As Double = 0.0, hi As Double = 0.0
+            VSpanAt(pr, pv, t, lo, hi)
+            Dim u As Double = UpperAt(curve, t)
+            uMin = Math.Min(uMin, u) : uMax = Math.Max(uMax, u)
+            wLo = Math.Min(wLo, lo) : wHi = Math.Max(wHi, hi)
+        Next
+        If uMin >= wHi Then res.Add(tri) : Return
+        If uMax <= wLo Then Return
+
+        Dim hasLast As Boolean = False, lastT As Double = 0.0, lastLo As Double = 0.0, lastHi As Double = 0.0
+        For Each t As Double In ts
+            Dim lo As Double = 0.0, hi As Double = 0.0
+            VSpanAt(pr, pv, t, lo, hi)
+            Dim top As Double = Math.Min(hi, UpperAt(curve, t))
+            If top <= lo + 1.0E-9 Then
+                hasLast = False
+                Continue For
+            End If
+            If hasLast Then
+                AddMeshTri(res, TrimPt(f, tri, lastT, lastLo), TrimPt(f, tri, t, lo),
+                           TrimPt(f, tri, t, top), TrimPt(f, tri, lastT, lastHi), tri.Cut, tri.Strip)
+            End If
+            hasLast = True : lastT = t : lastLo = lo : lastHi = top
+        Next
+    End Sub
+
+    ''' <summary>复合面按地形坡口线裁剪：只留坡口线以内那块坡面（填方地面上方、挖方地面下方）。</summary>
+    Private Shared Function BuildTrimmedMesh(faces As List(Of DesignFace), mesh As List(Of Tri3),
+                                             toe As List(Of List(Of Point3d))) As List(Of Tri3)
+        Dim res As New List(Of Tri3)()
+        Dim upper As Dictionary(Of Integer, List(Of Double())) = ToeUpperOf(faces, mesh, toe)
+        For Each t As Tri3 In mesh
+            Dim curve As List(Of Double()) = Nothing
+            If t.Strip < 0 OrElse t.Strip >= faces.Count OrElse Not upper.TryGetValue(t.Strip, curve) Then
+                res.Add(t)
+                Continue For
+            End If
+            TrimTri(faces(t.Strip), t, curve, res)
+        Next
+        Return res
+    End Function
+
+    ''' <summary>网格空间面积合计(m²)。</summary>
+    Private Shared Function AreaOf(mesh As List(Of Tri3)) As Double
+        Dim s As Double = 0.0
+        For Each t As Tri3 In mesh : s += Area3d(t) : Next
+        Return s
+    End Function
+
+    ''' <summary>坡口线总点数。</summary>
+    Private Shared Function ToePointCount(toe As List(Of List(Of Point3d))) As Integer
+        Dim n As Integer = 0
+        For Each ln As List(Of Point3d) In toe : n += ln.Count : Next
+        Return n
+    End Function
+
+    ''' <summary>裁剪面落盘（供离线核对坡口边界是否压线）。</summary>
+    Private Shared Sub DumpTrimMesh(mesh As List(Of Tri3))
+        Try
+            Dim sb As New Text.StringBuilder()
+            sb.AppendLine("[TRIMTRI]" & vbTab & mesh.Count & vbTab & AreaOf(mesh).ToString("F3"))
+            For Each t As Tri3 In mesh
+                sb.AppendLine("t" & vbTab & t.A.X.ToString("F6") & vbTab & t.A.Y.ToString("F6") & vbTab & t.A.Z.ToString("F6") &
+                              vbTab & t.B.X.ToString("F6") & vbTab & t.B.Y.ToString("F6") & vbTab & t.B.Z.ToString("F6") &
+                              vbTab & t.C.X.ToString("F6") & vbTab & t.C.Y.ToString("F6") & vbTab & t.C.Z.ToString("F6"))
+            Next
+            IO.File.WriteAllText(IO.Path.Combine(IO.Path.GetTempPath(), "TOED3F_裁剪面.txt"), sb.ToString(), Text.Encoding.UTF8)
+        Catch
+        End Try
+    End Sub
+
+    ''' <summary>前段 + 求交 + 裁剪：返回只留坡口线以内的坡面网格（求交段与坡口线同源，边界严格压线）。</summary>
+    Private Function PickTrimmedMesh(doc As Document, ed As Editor, ByRef ctx As TrimContext,
+                                     ByRef faces As List(Of DesignFace)) As List(Of Tri3)
+        Dim mesh As List(Of Tri3) = PickDesignMesh(doc, ed, ctx, faces)
+        If mesh Is Nothing Then Return Nothing
+        Dim segs As New List(Of Point3d()), dummy As New HashSet(Of Integer)()
+        IntersectTin(mesh, _model, segs, dummy)
+        Dim toe As List(Of List(Of Point3d)) = ChainGraph(segs, DSN_CHAIN_TOL)
+        Dim trim As List(Of Tri3) = BuildTrimmedMesh(faces, mesh, toe)
+        ed.WriteMessage(vbLf & prefix_name & "设计面按地形裁剪：原 " & mesh.Count & " 三角 " & AreaOf(mesh).ToString("F1") &
+                        " m2 → 裁剪后 " & trim.Count & " 三角 " & AreaOf(trim).ToString("F1") & " m2（坡口线 " &
+                        toe.Count & " 条、" & ToePointCount(toe) & " 点）")
+        DumpTrimMesh(trim)
+        Return trim
+    End Function
+
+    ''' <summary>清本图层后逐条落坡口线，并汇报线数、点数与总长。</summary>
+    Private Sub DrawDsnPolylines(ed As Editor, db As Database, lines As List(Of List(Of Point3d)))
+        Dim ptCnt As Integer = 0, len As Double = 0.0
+        Using tr As Transaction = db.TransactionManager.StartTransaction()
+            Dim btr As BlockTableRecord = CType(tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite), BlockTableRecord)
+            Dim lid As ObjectId = TextHelper.EnsureLayer(db, tr, DsnToeLayer(), CUT_ACI)
+            ClearToeLayer(tr, btr, lid)
+            XDataHelper.EnsureRegApp(db, tr, CUT_XDATA_APP)
+            Dim segNo As Integer = 0
+            For Each ln As List(Of Point3d) In lines
+                segNo += 1
+                Dim ent As Entity = AddPlanPolyline(tr, btr, lid, ToeFlat(ln), CUT_ACI, ToeZs(ln), 0.0)
+                ' 与 ⑥ 放坡同一条属性口径：BSSEC 只认带「对象类型=坡口线」的线
+                If TypeOf ent Is Polyline3d Then TagToeLine(CType(ent, Polyline3d), Nothing, segNo)
+                ptCnt += ln.Count
+                For i As Integer = 0 To ln.Count - 2
+                    len += ln(i).DistanceTo(ln(i + 1))
+                Next
+            Next
+            tr.Commit()
+        End Using
+        ed.WriteMessage(vbLf & prefix_name & "设计面求交坡口线完成（凸角" & If(_toeMiter, "斜角", "圆角") & "）：" &
+                        lines.Count & " 条线、" & ptCnt & " 个点，总长 " & len.ToString("F2") &
+                        " m（图层 " & DsnToeLayer() & "，已写 XData " & CUT_XDATA_APP & "/坡口线，BSSEC 可直接剖）")
+    End Sub
+
+    ''' <summary>设计面网格落成 3DFACE：按面号配色（2~7 循环），命令栏给出「颜色=面」对照。layerName 空则用 TOEDSF 的曲面图层。</summary>
+    Private Sub DrawDsnFaces(ed As Editor, db As Database, mesh As List(Of Tri3), faces As List(Of DesignFace),
+                             Optional layerName As String = "")
+        Dim n As Integer = 0
+        If String.IsNullOrEmpty(layerName) Then layerName = DSN_MESH_LAYER
+        Using tr As Transaction = db.TransactionManager.StartTransaction()
+            Dim btr As BlockTableRecord = CType(tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite), BlockTableRecord)
+            Dim lid As ObjectId = TextHelper.EnsureLayer(db, tr, layerName, CUT_ACI)
+            ClearToeLayer(tr, btr, lid)
+            XDataHelper.EnsureRegApp(db, tr, CUT_XDATA_APP)
+            For Each t As Tri3 In mesh
+                Dim f As New Face(t.A, t.B, t.C, t.C, True, True, True, True)
+                f.LayerId = lid : f.ColorIndex = 2 + (t.Strip Mod 6)
+                btr.AppendEntity(f)
+                tr.AddNewlyCreatedDBObject(f, True)
+                n += 1
+                TagDesignFace(f, n, t, If(t.Strip >= 0 AndAlso t.Strip < faces.Count, faces(t.Strip).Tag, ""))
+            Next
+            tr.Commit()
+        End Using
+        Dim sb As New Text.StringBuilder()
+        For i As Integer = 0 To Math.Min(faces.Count, 12) - 1
+            sb.Append(" " & (2 + (faces(i).Id Mod 6)) & "=" & faces(i).Tag)
+        Next
+        ed.WriteMessage(vbLf & prefix_name & "设计面已落图：" & n & " 个 3DFACE（图层 " & layerName &
+                        "，颜色→面：" & sb.ToString() & If(faces.Count > 12, " …", "") & "；3DFACE 已写 XData " &
+                        CUT_XDATA_APP & "，BSINF 可查；3DORBIT 查看）")
+    End Sub
+
+    ''' <summary>
+    ''' 与放坡命令同口径的面属性：程序名 CUT_XDATA_APP，字段依次
+    ''' 对象类型 / 编号 / 边坡编号 / 级别 / 部位 / 挖填 / 边坡类型 / 空间面积 / 投影面积 / 边坡名称。
+    ''' 试验面没有边坡分级，边坡编号与级别写 0，部位固定「坡面」，边坡名称写计算单元标签。
+    ''' </summary>
+    Private Shared Sub TagDesignFace(f As Face, no As Integer, t As Tri3, unitTag As String)
+        XDataHelper.Write(f, CUT_XDATA_APP, New TypedValue() {
+            New TypedValue(DxfCode.ExtendedDataAsciiString, OT_FACE),
+            New TypedValue(DxfCode.ExtendedDataInteger16, CShort(no)),
+            New TypedValue(DxfCode.ExtendedDataInteger16, CShort(0)),
+            New TypedValue(DxfCode.ExtendedDataInteger16, CShort(0)),
+            New TypedValue(DxfCode.ExtendedDataAsciiString, "坡面"),
+            New TypedValue(DxfCode.ExtendedDataAsciiString, If(t.Cut, "挖方", "填方")),
+            New TypedValue(DxfCode.ExtendedDataAsciiString, ""),
+            New TypedValue(DxfCode.ExtendedDataReal, Area3d(t)),
+            New TypedValue(DxfCode.ExtendedDataReal, AreaPlan(t)),
+            New TypedValue(DxfCode.ExtendedDataAsciiString, unitTag)})
+    End Sub
+
+    ''' <summary>三角形空间面积（叉积模的一半）与 XY 投影面积。</summary>
+    Private Shared Function Area3d(t As Tri3) As Double
+        Dim ux As Double = t.B.X - t.A.X, uy As Double = t.B.Y - t.A.Y, uz As Double = t.B.Z - t.A.Z
+        Dim vx As Double = t.C.X - t.A.X, vy As Double = t.C.Y - t.A.Y, vz As Double = t.C.Z - t.A.Z
+        Dim cx As Double = uy * vz - uz * vy, cy As Double = uz * vx - ux * vz, cz As Double = ux * vy - uy * vx
+        Return 0.5 * Math.Sqrt(cx * cx + cy * cy + cz * cz)
+    End Function
+
+    Private Shared Function AreaPlan(t As Tri3) As Double
+        Return 0.5 * Math.Abs((t.B.X - t.A.X) * (t.C.Y - t.A.Y) - (t.B.Y - t.A.Y) * (t.C.X - t.A.X))
+    End Function
+
+    ''' <summary>诊断汇报：单元构成、曲面三角形、裁空的面、数模沿途覆盖、筛选各环节淘汰数。</summary>
+    Private Sub ReportDsn(ed As Editor, faces As List(Of DesignFace), mesh As List(Of Tri3),
+                          verts As List(Of Point3d), nSeg As Integer, nLine As Integer, nPt As Integer)
+        Dim seen As New HashSet(Of Integer)()
+        For Each t As Tri3 In mesh : seen.Add(t.Strip) : Next
+        Dim nCut As Integer = 0, nFill As Integer = 0
+        Dim emptyTag As New Text.StringBuilder()
+        For Each f As DesignFace In faces
+            If f.Kind <> 0 Then Continue For
+            If f.IsCut Then nCut += 1 Else nFill += 1
+            If Not seen.Contains(f.Id) AndAlso emptyTag.Length < 160 Then emptyTag.Append(f.Tag & " ")
+        Next
+        ed.WriteMessage(vbLf & prefix_name & "计算单元 " & faces.Count & " 张（棱柱面 " & (nCut + nFill) &
+                        "：挖 " & nCut & " 填 " & nFill & "；圆角锥面 " & (faces.Count - nCut - nFill) &
+                        "），曲面三角形 " & mesh.Count & " 个")
+        Dim cg As String = GroundCover(verts)
+        ed.WriteMessage(vbLf & prefix_name & "数模沿途覆盖 " & cg & "（每隔 10 m 取点，有值/总点）")
+        If emptyTag.Length > 0 Then ed.WriteMessage(vbLf & prefix_name & "裁完为空的面：" & emptyTag.ToString())
+        ed.WriteMessage(vbLf & prefix_name & "坡面与地形交线段 " & nSeg & " 条 → 连成 " & nLine & " 条线，共 " & nPt & " 点")
+    End Sub
+
+    ''' <summary>沿纵线每 10 m 取一点，统计数模有高程的点数。</summary>
+    Private Function GroundCover(verts As List(Of Point3d)) As String
+        Dim hit As Integer = 0, all As Integer = 0
+        For i As Integer = 0 To verts.Count - 2
+            Dim a As Point3d = verts(i), b As Point3d = verts(i + 1)
+            Dim L As Double = Math.Sqrt((b.X - a.X) ^ 2 + (b.Y - a.Y) ^ 2)
+            Dim n As Integer = Math.Max(1, CInt(L / 10.0))
+            For j As Integer = 0 To n
+                all += 1
+                Dim f As Double = j / n
+                If _model.ElevateAtD(a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f, False).HasValue Then hit += 1
+            Next
+        Next
+        Return hit & "/" & all
+    End Function
+
+    ' ===== 诊断数据落盘 =====
+
+    ''' <summary>
+    ''' 把诊断数据写成制表符文本（与 DWG 同目录，图纸未保存时落到临时目录），按节分块：
+    ''' [STAT] 汇总 / [UNIT] 计算单元 / [FACE] 设计面参数 / [TRI] 曲面三角形 / [VERT] 纵线 / [GROUND] 沿线地面与设计高程。
+    ''' </summary>
+    Private Sub DumpDsnDiag(doc As Document, ed As Editor, ctx As TrimContext, faces As List(Of DesignFace),
+                            mesh As List(Of Tri3), lines As List(Of List(Of Point3d)))
+        Dim dir As String = IO.Path.GetTempPath()
+        Try
+            Dim dn As String = IO.Path.GetDirectoryName(doc.Name)
+            If Not String.IsNullOrEmpty(dn) AndAlso IO.Directory.Exists(dn) Then dir = dn
+        Catch
+        End Try
+        Dim path As String = IO.Path.Combine(dir, "TOEDSN_诊断.txt")
+        Dim cnt As New Dictionary(Of Integer, Integer)()
+        For Each t As Tri3 In mesh
+            If Not cnt.ContainsKey(t.Strip) Then cnt(t.Strip) = 0
+            cnt(t.Strip) += 1
+        Next
+        Dim nPt As Integer = 0
+        For Each ln As List(Of Point3d) In lines : nPt += ln.Count : Next
+        Dim sb As New Text.StringBuilder()
+        sb.AppendLine("#TOEDSN 诊断 " & DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") & " 侧别=" & If(ctx.SideSign > 0, "左", "右"))
+        sb.AppendLine("[STAT]	单元=" & faces.Count & "	三角形=" & mesh.Count & "	坡口线=" & lines.Count & "	点数=" & nPt)
+        sb.AppendLine("[UNIT]	编号	类型	挖填	标签	轴向范围0	轴向范围1	末级偏距	三角形数	偏距断点")
+        For Each f As DesignFace In faces
+            Dim n As Integer = If(cnt.ContainsKey(f.Id), cnt(f.Id), 0)
+            sb.AppendLine("	" & f.Id & "	" & If(f.Kind = 0, "棱柱", "锥面") & "	" & If(f.IsCut, "挖", "填") & "	" & f.Tag &
+                          "	" & f.T0.ToString("0.###") & "	" & f.T1.ToString("0.###") & "	" &
+                          f.Vb(f.Vb.Length - 1).ToString("0.###") & "	" & n & "	" & String.Join(",", Array.ConvertAll(f.Vb, Function(v) v.ToString("0.###"))))
+        Next
+        sb.AppendLine("[FACE]	编号	类型	Px	Py	Pz	Ux	Uy	Nx	Ny	侧	纵坡	T0	T1	A0	A1")
+        For Each f As DesignFace In faces
+            sb.AppendLine("	" & f.Id & "	" & f.Kind & "	" & f.Px.ToString("0.####") & "	" & f.Py.ToString("0.####") & "	" &
+                          f.Pz.ToString("0.####") & "	" & f.Ux.ToString("0.######") & "	" & f.Uy.ToString("0.######") & "	" &
+                          f.Nx.ToString("0.######") & "	" & f.Ny.ToString("0.######") & "	" & f.Side & "	" &
+                          f.Grade.ToString("0.######") & "	" & f.T0.ToString("0.###") & "	" & f.T1.ToString("0.###") & "	" &
+                          f.A0.ToString("0.######") & "	" & f.A1.ToString("0.######"))
+        Next
+        sb.AppendLine("[TRI]	序号	面	挖填	X1	Y1	Z1	X2	Y2	Z2	X3	Y3	Z3	空间面积	投影面积")
+        For i As Integer = 0 To mesh.Count - 1
+            Dim t As Tri3 = mesh(i)
+            sb.AppendLine("	" & i & "	" & t.Strip & "	" & If(t.Cut, "挖", "填") & "	" &
+                          t.A.X.ToString("0.######") & "	" & t.A.Y.ToString("0.######") & "	" & t.A.Z.ToString("0.######") & "	" &
+                          t.B.X.ToString("0.######") & "	" & t.B.Y.ToString("0.######") & "	" & t.B.Z.ToString("0.######") & "	" &
+                          t.C.X.ToString("0.######") & "	" & t.C.Y.ToString("0.######") & "	" & t.C.Z.ToString("0.######") & "	" &
+                          Area3d(t).ToString("0.###") & "	" & AreaPlan(t).ToString("0.###"))
+        Next
+        sb.AppendLine("[VERT]	序号	X	Y	设计Z")
+        For i As Integer = 0 To ctx.Verts.Count - 1
+            Dim v As Point3d = ctx.Verts(i)
+            sb.AppendLine("	" & i & "	" & v.X.ToString("0.###") & "	" & v.Y.ToString("0.###") & "	" & v.Z.ToString("0.###"))
+        Next
+        sb.AppendLine("[GROUND]	序号	X	Y	设计Z	地面Z	设计减地面")
+        Dim h As Integer = 0
+        For i As Integer = 0 To ctx.Verts.Count - 2
+            Dim a As Point3d = ctx.Verts(i), b As Point3d = ctx.Verts(i + 1)
+            Dim L As Double = Math.Sqrt((b.X - a.X) ^ 2 + (b.Y - a.Y) ^ 2)
+            Dim n As Integer = Math.Max(1, CInt(L / 10.0))
+            For j As Integer = 0 To n
+                Dim fr As Double = j / n
+                Dim px As Double = a.X + (b.X - a.X) * fr, py As Double = a.Y + (b.Y - a.Y) * fr
+                Dim zD As Double = a.Z + (b.Z - a.Z) * fr
+                Dim g As Double? = _model.ElevateAtD(px, py, False)
+                h += 1
+                sb.AppendLine("	" & h & "	" & px.ToString("0.###") & "	" & py.ToString("0.###") & "	" &
+                              zD.ToString("0.###") & "	" & If(g.HasValue, g.Value.ToString("0.###"), "") & "	" &
+                              If(g.HasValue, (zD - g.Value).ToString("0.###"), ""))
+            Next
+        Next
+        IO.File.WriteAllText(path, sb.ToString(), New Text.UTF8Encoding(True))
+        ed.WriteMessage(vbLf & prefix_name & "诊断数据已导出：" & path)
+    End Sub
+
+    ''' <summary>线段中点往纵线方向内侧采样的最大越出量（挖取曲面高出地面的最大值，填取反之）；无数据返回 NaN。</summary>
+    Private Function InnerExcess(verts As List(Of Point3d), mesh As List(Of Tri3), x As Double, y As Double) As Double
+        Dim fx As Double = 0.0, fy As Double = 0.0
+        AxisFoot(verts, x, y, fx, fy)
+        Dim best As Double = Double.NaN
+        For Each fr As Double In New Double() {0.25, 0.5, 0.75, 0.9}
+            Dim px As Double = fx + (x - fx) * fr, py As Double = fy + (y - fy) * fr
+            Dim cut As Boolean = True
+            Dim e As Double = MeshZAt(mesh, px, py, cut)
+            Dim g As Double? = _model.ElevateAtD(px, py, False)
+            If Double.IsNaN(e) OrElse Not g.HasValue Then Continue For
+            Dim ex As Double = If(cut, e - g.Value, g.Value - e)
+            If Double.IsNaN(best) OrElse ex > best Then best = ex
+        Next
+        Return best
+    End Function
+
+    Private Shared Function DiagNum(v As Double) As String
+        Return If(Double.IsNaN(v), "", v.ToString("0.###"))
+    End Function
+
+End Class
+

@@ -15,7 +15,7 @@ Imports DataTable = System.Data.DataTable
 ''' </summary>
 Public Class Class_RetainMatch
 
-    <CommandMethod("rwst")>
+    <CommandMethod("RWXY")>
     Public Sub MatchStationCoords()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

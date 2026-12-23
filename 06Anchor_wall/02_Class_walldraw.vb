@@ -31,7 +31,7 @@ Public Class Class_walldraw
     Private m_ox As Double = 0.0
     Private m_oy As Double = 0.0
 
-    <CommandMethod("mgdraw")>
+    <CommandMethod("AWDRW")>
     Public Sub DrawWall()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

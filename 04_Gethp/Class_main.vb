@@ -1,4 +1,4 @@
-﻿'Imports Autodesk.AutoCAD
+'Imports Autodesk.AutoCAD
 'Imports System.Runtime.InteropServices
 'Imports Autodesk
 
@@ -55,7 +55,7 @@ Public Class Class_main
     '    ed.WriteMessage(vbLf & "🎉『SITUO 传递系数法』 Getslidedata.dll 已成功加载！")
     '    ed.WriteMessage(vbLf & "📋 可用命令: Getslidedata")
     'End Sub
-    <CommandMethod("getdata", CommandFlags.UsePickSet)> Public Sub Test()
+    <CommandMethod("MXEXP", CommandFlags.UsePickSet)> Public Sub Test()
         Try
 
             Dim docs As DocumentCollection = Application.DocumentManager

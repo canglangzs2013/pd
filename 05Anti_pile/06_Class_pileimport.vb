@@ -17,7 +17,7 @@ Public Class Class_pileimport
     Private Const SHEET_PM As String = "桩坐标"
     Private Const SHEET_CENTER As String = "桩中心线"
 
-    <CommandMethod("impz")>
+    <CommandMethod("PIIMP")>
     Public Sub ImportPileLayout()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

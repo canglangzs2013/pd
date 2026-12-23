@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>NetOccProto</AssemblyName>
+    <RootNamespace>NetOccProto</RootNamespace>
+    <NetOccModules>FoundationClasses;ModelingData;ModelingAlgorithms</NetOccModules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NetOcc" Version="8.0.1.1" />
+  </ItemGroup>
+
+</Project>

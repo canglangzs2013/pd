@@ -79,6 +79,14 @@
     <Reference Include="NPOI.OpenXmlFormats, Version=2.8.1.0, Culture=neutral, PublicKeyToken=0df73ec7942b34e1, processorArchitecture=MSIL">
       <HintPath>packages\NPOI.2.8.1\lib\net472\NPOI.OpenXmlFormats.dll</HintPath>
     </Reference>
+    <Reference Include="PdfSharp">
+      <HintPath>packages\PDFsharp.1.50.5147\lib\net20\PdfSharp.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Clipper2Lib">
+      <HintPath>packages\Clipper2.2.0.0\content\lib\netstandard2.0\Clipper2Lib.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="netDxf, Version=2023.11.10.0, Culture=neutral, PublicKeyToken=618c63290969e781, processorArchitecture=MSIL">
       <HintPath>packages\netDxf.2023.11.10\lib\net48\netDxf.dll</HintPath>
       <Private>True</Private>
@@ -120,7 +128,12 @@
       <HintPath>packages\System.Threading.Tasks.Extensions.4.5.2\lib\netstandard2.0\System.Threading.Tasks.Extensions.dll</HintPath>
     </Reference>
     <Reference Include="System.ValueTuple" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
     <Reference Include="System.Xml" />
     <Reference Include="System.Core" />
     <Reference Include="System.Xml.Linq" />
@@ -159,6 +172,7 @@
     <Compile Include="Class_autorun.vb" />
     <Compile Include="02_Class_getdq.vb" />
     <Compile Include="00_HWToolBox.vb" />
+    <Compile Include="CommonForm.vb" />
     <Compile Include="common_function\Module_declear.vb" />
     <Compile Include="common_function\Module_Export.vb" />
     <Compile Include="common_function\Module_Interp.vb" />
@@ -168,11 +182,14 @@
     <Compile Include="common_function\Module_BondLength.vb" />
     <Compile Include="common_function\Module_Rounding.vb" />
     <Compile Include="common_function\Module_XData.vb" />
+    <Compile Include="common_function\Module_DrawOrder.vb" />
     <Compile Include="common_function\Module_SlopeAnchor.vb" />
     <Compile Include="common_function\Module_WallGrade.vb" />
     <Compile Include="common_function\Module_Station.vb" />
     <Compile Include="common_function\Module_Text.vb" />
     <Compile Include="common_function\Module_Table.vb" />
+    <Compile Include="common_function\Module_SectionMarker.vb" />
+    <Compile Include="common_function\Module_Frame.vb" />
     <Compile Include="01_Class_sloperatio.vb" />
     <Compile Include="05Anti_pile\01_Class_pile.vb" />
     <Compile Include="05Anti_pile\Module_PileBlock.vb" />
@@ -209,16 +226,73 @@
     <Compile Include="10Tunnel\Class_TunnelEditor.vb" />
     <Compile Include="10Tunnel\Class_web.vb" />
     <Compile Include="11Terrain\TerrainModel.vb" />
+    <Compile Include="11Terrain\ZeroPointFinder.vb" />
+    <Compile Include="11Terrain\Command_CutProfile.vb" />
+    <Compile Include="11Terrain\CutProfileFace.vb" />
+    <Compile Include="11Terrain\Command_TinSurfaceArea.vb" />
+    <Compile Include="11Terrain\Module_TinModel.vb" />
     <Compile Include="11Terrain\TinBuilder.vb" />
     <Compile Include="11Terrain\TerrainExtractor.vb" />
     <Compile Include="11Terrain\Command_TinBuild.vb" />
+    <Compile Include="11Terrain\Command_TinBind.vb" />
     <Compile Include="11Terrain\Command_TinSection.vb" />
+    <Compile Include="11Terrain\Command_TinElev.vb" />
     <Compile Include="11Terrain\SectionPlotter.vb" />
     <Compile Include="11Terrain\Command_TinView.vb" />
+    <Compile Include="11Terrain\Command_TinPointZ.vb" />
+    <Compile Include="11Terrain\Command_TinSlope.vb" />
+    <Compile Include="11Terrain\Command_GridEarthwork.vb" />
     <Compile Include="11Terrain\Module_Geometry.vb" />
-    <Compile Include="11Terrain\Command_SlopeCut.vb" />
+    <Compile Include="11Terrain\Command_HwSlope.vb" />
+    <Compile Include="11Terrain\Module_SlopeParams.vb" />
+    <Compile Include="11Terrain\Form_SlopeParams.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="11Terrain\Form_SlopeParams.Designer.vb">
+      <DependentUpon>Form_SlopeParams.vb</DependentUpon>
+      <SubType>Designer</SubType>
+    </Compile>
+    <EmbeddedResource Include="11Terrain\Form_SlopeParams.resx">
+      <DependentUpon>Form_SlopeParams.vb</DependentUpon>
+    </EmbeddedResource>
     <Compile Include="11Terrain\Command_SweepSlope.vb" />
+    <Compile Include="11Terrain\SlopeQuantity.vb" />
+    <Compile Include="11Terrain\SweepSlopeV2.vb" />
+    <Compile Include="11Terrain\SweepSlopeV3.vb" />
+    <Compile Include="11Terrain\TrimRayProfile.vb" />
+    <Compile Include="11Terrain\TrimRaySection.vb" />
+    <Compile Include="11Terrain\FeatLineTables.vb" />
+    <Compile Include="11Terrain\PlanOffset.vb" />
+    <Compile Include="11Terrain\PlanCutTrim.vb" />
+    <Compile Include="11Terrain\Trial_ToeFan.vb" />
+    <Compile Include="11Terrain\Trial_BermOffset.vb" />
+    <Compile Include="11Terrain\Trial_RayDump.vb" />
+    <Compile Include="11Terrain\Trial_ToeFace.vb" />
+    <Compile Include="11Terrain\Trial_LineFace.vb" />
+    <Compile Include="11Terrain\Trial_TinToe.vb" />
+    <Compile Include="11Terrain\Trial_DesignFace.vb" />
+    <Compile Include="11Terrain\SlopeQty.vb" />
+    <Compile Include="11Terrain\PlanSurface.vb" />
+    <Compile Include="11Terrain\Command_ImportDesignLine.vb" />
+    <Compile Include="11Terrain\Command_ExportDesignLine.vb" />
+    <Compile Include="11Terrain\Command_SplitDesignLine.vb" />
+    <Compile Include="11Terrain\Preview3DData.vb" />
+    <Compile Include="11Terrain\Form_SlopePreview3D.vb" />
+    <Compile Include="11Terrain\FaceSurface.vb" />
+    <Compile Include="11Terrain\FaceSurfaceBuild.vb" />
+    <Compile Include="11Terrain\FaceTrialBuild.vb" />
+    <Compile Include="11Terrain\PlanLayout.vb" />
+    <Compile Include="11Terrain\Command_PlanObject.vb" />
     <Compile Include="11Terrain\Command_CleanLayers.vb" />
+    <Compile Include="11Terrain\Command_FrameInfo.vb" />
+    <Compile Include="11Terrain\Command_FrameText.vb" />
+    <Compile Include="11Terrain\Command_FrameExtract.vb" />
+    <Compile Include="11Terrain\Command_FrameRenum.vb" />
+    <Compile Include="11Terrain\Command_FramePdf.vb" />
+    <Compile Include="11Terrain\Command_FrameEdit.vb" />
+    <Compile Include="11Terrain\Command_FrameCatalog.vb" />
+    <Compile Include="11Terrain\Command_FrameCatalogExport.vb" />
+    <Compile Include="11Terrain\Command_FrameHighlight.vb" />
     <Compile Include="03_Renumdwg\02_Class_titleexport.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">
@@ -289,6 +363,19 @@
     <None Include="Resources\graymap.16.png" />
     <None Include="Resources\tinpts.16.png" />
     <None Include="Resources\ico_group.16.png" />
+    <None Include="Resources\clrlyr.16.png" />
+    <None Include="Resources\clipmap.16.png" />
+    <None Include="Resources\tinbld.16.png" />
+    <None Include="Resources\hsec.16.png" />
+    <None Include="Resources\wfpsw.16.png" />
+    <None Include="Resources\tinsec.16.png" />
+    <None Include="Resources\tinview.16.png" />
+    <None Include="Resources\wfpq.16.png" />
+    <None Include="Resources\tndraw.16.png" />
+    <None Include="Resources\hwslope.16.png" />
+    <None Include="Resources\impdx.16.png" />
+    <None Include="Resources\tncfg.16.png" />
+    <None Include="Resources\wfp3d.16.png" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Resources\钢筋混凝土.pat">
@@ -306,5 +393,5 @@
     <Error Condition="!Exists('packages\NPOI.2.8.1\build\NPOI.targets')" Text="$([System.String]::Format('$(ErrorText)', 'packages\NPOI.2.8.1\build\NPOI.targets'))" />
   </Target>
   <Import Project="packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets" Condition="Exists('packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets')" />
-  <Import Project="packages\NPOI.2.8.1\build\NPOI.targets" Condition="Exists('packages\NPOI.2.8.1\build\NPOI.targets')" />
+<Import Project="packages\NPOI.2.8.1\build\NPOI.targets" Condition="Exists('packages\NPOI.2.8.1\build\NPOI.targets')" />
 </Project>

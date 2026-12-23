@@ -113,7 +113,9 @@ Module Module_Export
     '    Return True
     'End Function
 
-    Function Export_dataset_to_excel(ByVal dataset_temp As DataSet, ByVal workbookname As String, ByVal sheetname As ArrayList) As Boolean
+    Function Export_dataset_to_excel(ByVal dataset_temp As DataSet, ByVal workbookname As String, ByVal sheetname As ArrayList,
+                                     Optional ByVal grayCols As String() = Nothing,
+                                     Optional ByVal comboCols As System.Collections.Generic.Dictionary(Of String, String()) = Nothing) As Boolean
         '提取cad数据到excel
 
         '保存前检查：目标文件被占用（如已在Excel中打开）则放弃保存
@@ -152,6 +154,14 @@ Module Module_Export
         For ss = 0 To dataset_temp.Tables.Count - 1
 
             Dim datatable_temp As DataTable = dataset_temp.Tables(ss).Copy
+            Dim colCount As Integer = datatable_temp.Columns.Count
+            Dim grayFlags(colCount - 1) As Boolean
+            Dim comboMap As New Dictionary(Of Integer, String())()
+            For j = 0 To colCount - 1
+                Dim colName As String = datatable_temp.Columns(j).ColumnName
+                If grayCols IsNot Nothing AndAlso Array.IndexOf(grayCols, colName) >= 0 Then grayFlags(j) = True
+                If comboCols IsNot Nothing AndAlso comboCols.ContainsKey(colName) Then comboMap(j) = comboCols(colName)
+            Next
 
             Dim sheet1 As ISheet = wb.CreateSheet(sheetname(ss))
             Dim row_tablename As IRow
@@ -188,6 +198,15 @@ Module Module_Export
             'font.FontName = "宋体"
             font.IsBold = False
             cellStyle.SetFont(font)
+
+            Dim grayStyle As ICellStyle = Nothing
+            If grayCols IsNot Nothing Then
+                grayStyle = wb.CreateCellStyle()
+                grayStyle.CloneStyleFrom(cellStyle)
+                grayStyle.FillPattern = FillPattern.SolidForeground
+                grayStyle.FillForegroundColor = IndexedColors.Grey25Percent.Index
+            End If
+
             Dim row As IRow
             Dim cell As ICell
             Dim rowIndex As Integer = 0
@@ -207,7 +226,7 @@ Module Module_Export
                             cell.SetCellValue(v.ToString())
                         End If
                     End If
-                    cell.CellStyle = cellStyle
+                    cell.CellStyle = If(grayFlags(j) AndAlso grayStyle IsNot Nothing, grayStyle, cellStyle)
                 Next
 
                 'While colIndex <= rowIndex
@@ -217,6 +236,22 @@ Module Module_Export
                 'End While
                 'System.Math.Max(System.Threading.Interlocked.Increment(rowIndex), rowIndex - 1)
             Next
+
+            If comboCols IsNot Nothing AndAlso datatable_temp.Rows.Count > 0 Then
+                Dim helper As IDataValidationHelper = sheet1.GetDataValidationHelper()
+                For j = 0 To colCount - 1
+                    If Not comboMap.ContainsKey(j) Then Continue For
+                    Dim constraint As IDataValidationConstraint = helper.CreateExplicitListConstraint(comboMap(j))
+                    Dim range As New NPOI.SS.Util.CellRangeAddressList(2, datatable_temp.Rows.Count + 1, j, j)
+                    Dim dv As IDataValidation = helper.CreateValidation(constraint, range)
+                    dv.CreateErrorBox("输入无效", "请从下拉列表中选择允许的值。")
+                    dv.ShowErrorBox = True
+                    ' NPOI 的 XSSF 写 showDropDown 属性与“是否隐藏箭头”相反：这里赋 True 才会在 Excel/WPS 中显示下拉箭头。
+                    dv.SuppressDropDownArrow = True
+                    dv.EmptyCellAllowed = False
+                    sheet1.AddValidationData(dv)
+                Next
+            End If
 
             AutoFitColumns(sheet1, datatable_temp, 40)
 
@@ -626,8 +661,17 @@ Module Module_Export
                         Next
                     End If
                     If cols.Count = 0 Then cols.AddRange({"ID", "x", "y"})
-                    For Each h As String In cols
-                        dt.Columns.Add(If(h = "", "列" & dt.Columns.Count, h), GetType(String))
+                    For j As Integer = 0 To cols.Count - 1
+                        Dim header As String = cols(j)
+                        Dim colName As String = If(header = "", "列" & (j + 1), header)
+                        Dim baseName As String = colName
+                        Dim suffix As Integer = 2
+                        While dt.Columns.Contains(colName)
+                            colName = baseName & "_" & suffix.ToString()
+                            suffix += 1
+                        End While
+                        Dim col As DataColumn = dt.Columns.Add(colName, GetType(String))
+                        col.Caption = header
                     Next
 
                     For i As Integer = 2 To sh.LastRowNum

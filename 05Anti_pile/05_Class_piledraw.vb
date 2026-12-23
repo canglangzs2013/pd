@@ -44,7 +44,7 @@ Public Class Class_piledraw
     ''' 读取坐标文件(dt_pm)与纵断面文件(dt_zdm)，先汇总数据算边界，由用户点选绘图区域左下角，
     ''' 再画地形线、嵌固线、各桩、冠梁、高程符号、桩编号与桩长标注。
     ''' </summary>
-    <CommandMethod("expdraw")>
+    <CommandMethod("PIDRW")>
     Public Sub DrawProfile()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

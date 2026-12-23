@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd">
+  <metadata>
+    <id>NetOcc.runtime.win-x64</id>
+    <version>8.0.1.1</version>
+    <authors>Paul Büchner</authors>
+    <license type="file">THIRD-PARTY-NOTICES.txt</license>
+    <licenseUrl>https://aka.ms/deprecateLicenseUrl</licenseUrl>
+    <projectUrl>https://paulbuechner.github.io/netocc/</projectUrl>
+    <description>Native libraries of NetOcc for win-x64: the NetOcc libraries and OCCT 8.0.1 with its dependencies. Referenced by the NetOcc package; not meant to be installed alone.</description>
+    <copyright>Copyright (c) 2026 Paul Büchner</copyright>
+    <tags>occt opencascade cad native</tags>
+    <repository type="git" url="https://github.com/paulbuechner/netocc" commit="869da4e3359c11eea05c33657cf452ddf2460f9c" />
+  </metadata>
+</package>

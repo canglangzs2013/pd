@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<coreProperties xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://schemas.openxmlformats.org/package/2006/metadata/core-properties">
+  <dc:creator>Paul Büchner</dc:creator>
+  <dc:description>C# bindings for Open CASCADE Technology (OCCT) 8.0.1, with OCCT's names, one namespace per OCCT package: geometry, modeling, meshing, shape healing, STEP, IGES, STL and glTF files, OCAF and XCAF documents, and 3D views, with OCCT's documentation in IntelliSense. For .NET Framework 3.5+, .NET 6+ and netstandard2.0, on Windows (x64, x86), Linux (x64) and macOS (arm64).</dc:description>
+  <dc:identifier>NetOcc</dc:identifier>
+  <version>8.0.1.1</version>
+  <keywords>occt opencascade cad brep geometry modeling mesh step iges stl gltf ocaf xcaf 3d visualization</keywords>
+  <lastModifiedBy>NuGet.Packaging, Version=8.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35;.NET 10.0</lastModifiedBy>
+</coreProperties>

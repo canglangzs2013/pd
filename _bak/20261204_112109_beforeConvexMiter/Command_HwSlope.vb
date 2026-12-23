@@ -1,0 +1,519 @@
+﻿Imports System.Collections.Generic
+Imports System.Globalization
+Imports ZwSoft.ZwCAD.ApplicationServices
+Imports ZwSoft.ZwCAD.Colors
+Imports ZwSoft.ZwCAD.DatabaseServices
+Imports ZwSoft.ZwCAD.EditorInput
+Imports ZwSoft.ZwCAD.Geometry
+Imports ZwSoft.ZwCAD.Runtime
+
+''' <summary>
+''' 命令：HW_slope  设置设计纵线的设计高程（挖填判定与放坡起算的基准高程）。
+''' 流程：
+''' 1) 选择设计纵线多段线 → 读顶点（节点编号 0 起，与 wfpsw 的节点顺序一致）；
+''' 2) 逐节点提示输入设计高程（默认取该线已存的设计高程；首次设置取多段线节点自身的 Z），
+'''    录入时在当前节点画临时叉号，便于用户对照图面定位；ESC 取消则不修改任何数据；
+''' 3) 全部节点录完后写入该多段线的 XData：程序名 HW_slope，
+'''    数据为成对的「节点编号(1070 整数) + 节点设计高程(1040 实数)」，即
+'''    编号0,高程0, 编号1,高程1, … 一一对应；多段线原有的其他程序 XData 保留不动；
+''' 4) 同时把该设计纵线归入图层 HW_地形放坡_设计纵线（默认黄色、线宽 0.15），
+'''    实体颜色/线宽改为随层，保证平立横出图与设计纵线配色一致。
+''' wfpsw（沿设计纵线放坡）在选线后按同一程序名读取该校验：数量须与当前节点数一致、
+''' 编号须完整不重复，否则提示用户先运行本命令设置设计高程。
+''' </summary>
+Public Class Command_HwSlope
+
+    ''' <summary>设计纵线设计高程的 XData 程序名（wfpsw 按同名读取，不可随意修改）。</summary>
+    Public Const XDATA_APP As String = "HW_slope"
+
+    ''' <summary>设计纵线专用图层：录入完成后把纵线归入此层。</summary>
+    Public Const LAYER_DESIGN As String = "HW_地形放坡_设计纵线"
+    ''' <summary>设计纵线图层颜色：黄色（ACI 2），与平/立面设计线配色一致。</summary>
+    Public Const DESIGN_ACI As Integer = 2
+    ''' <summary>设计纵线图层线宽：0.15mm。</summary>
+    Public Shared ReadOnly DESIGN_LW As LineWeight = LineWeight.LineWeight015
+    ''' <summary>设计纵线多段线全局几何宽度：0.15。</summary>
+    Public Const DESIGN_WIDTH As Double = 0.15
+
+    ' ===== 放坡参数段（方案 A：逐值链式记录在同一 HW_slope 分组内）=====
+    ''' <summary>参数段起始标记（1001 之后的 1000 字符串），其后为挖/填分级链式数值。</summary>
+    Private Const PARAM_TAG As String = "PARAM"
+    ''' <summary>挖方分级段标记。</summary>
+    Private Const SIDE_CUT As String = "W"
+    ''' <summary>填方分级段标记。</summary>
+    Private Const SIDE_FILL As String = "T"
+    ''' <summary>「末级未交地垂直延伸交地」开关标记；旧 XData 无此标记 = 按末级坡比延伸（默认）。</summary>
+    Private Const TAIL_VERT_TAG As String = "VERT"
+
+    ''' <summary>录入高程时的临时节点标记图层（录完即删除标记实体，图层保留）。</summary>
+    Private Const LAYER_MARK As String = "HW_设计纵线_节点标记"
+    ''' <summary>临时叉号半臂长（m）。</summary>
+    Private Const MARK_SIZE As Double = 1.5
+
+    <CommandMethod("HW_slope")>
+    Public Sub SetDesignElevations()
+        Dim doc As Document = Application.DocumentManager.MdiActiveDocument
+        If doc Is Nothing Then Return
+        Dim db As Database = doc.Database
+        Dim ed As Editor = doc.Editor
+        ed.WriteMessage(vbLf & app_name & "设置设计纵线设计高程 HW_slope")
+        Try
+            ' 1. 选择设计纵线多段线并读顶点（读操作单独事务，提示输入必须在事务外进行）
+            Dim lineId As ObjectId
+            If Not SelectPolyline(ed, "请选择设计纵线多段线: ", lineId) Then Return
+            Dim verts As New List(Of Point3d)()
+            Using ro As Transaction = db.TransactionManager.StartTransaction()
+                Dim pl As Polyline = Nothing
+                If lineId.IsValid AndAlso Not lineId.IsErased Then
+                    pl = TryCast(ro.GetObject(lineId, OpenMode.ForRead), Polyline)
+                End If
+                If pl IsNot Nothing Then
+                    For i As Integer = 0 To pl.NumberOfVertices - 1
+                        verts.Add(pl.GetPoint3dAt(i))
+                    Next
+                End If
+                ro.Commit()
+            End Using
+            If verts.Count < 2 Then
+                ed.WriteMessage(vbLf & prefix_name & "纵线无效或节点不足 2 个，命令退出。")
+                Return
+            End If
+
+            ' 2. 已有设计高程作为本次录入的默认值（数量/编号不匹配时按无数据处理，只影响默认值）
+            Dim oldZ As Double() = Nothing
+            Dim oldErr As String = ""
+            Dim hasOld As Boolean = TryReadNodeZ(db, lineId, verts.Count, oldZ, oldErr)
+            If hasOld Then
+                ed.WriteMessage(vbLf & prefix_name & "该纵线已有 " & verts.Count & " 个节点的设计高程，回车可沿用原值。")
+            End If
+
+            ' 可选加载数模：有则以地形高程作默认参考；无则询问是否选择数模文件，否则退回节点自身 Z
+            Dim tinModel As TerrainModel = TinModelManager.Resolve(db, ed, False)
+            If tinModel Is Nothing AndAlso
+               PromptHelper.GetYesNo(ed, "当前未指定数模，是否选择数模文件以地形高程作为默认值") Then
+                If TinModelManager.BindModel(db, ed) Then
+                    tinModel = TinModelManager.Current
+                End If
+            End If
+            If tinModel IsNot Nothing Then TinModelManager.ReportBound(ed)
+
+            ' 3. 逐节点录入设计高程（当前节点画临时叉号，录完删除）
+            Dim nodeZ(verts.Count - 1) As Double
+            Dim markIds As New List(Of ObjectId)()
+            Dim cancelled As Boolean = False
+            For i As Integer = 0 To verts.Count - 1
+                Dim p As Point3d = verts(i)
+                Using tr As Transaction = db.TransactionManager.StartTransaction()
+                    Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
+                    Dim btr As BlockTableRecord = CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForWrite), BlockTableRecord)
+                    EraseMark(tr, markIds)
+                    markIds = DrawMark(btr, tr, db, p)
+                    tr.Commit()
+                End Using
+
+                Dim defZ As Double
+                Dim defLabel As String
+                If hasOld Then
+                    defZ = oldZ(i) : defLabel = "原设计高程"
+                ElseIf tinModel IsNot Nothing Then
+                    Dim ground As Double? = tinModel.ElevateAtD(p.X, p.Y)
+                    If ground.HasValue Then
+                        defZ = ground.Value : defLabel = "地形高程"
+                    Else
+                        defZ = p.Z : defLabel = "节点Z"
+                    End If
+                Else
+                    defZ = p.Z : defLabel = "节点Z"
+                End If
+                Dim z As Double = PromptHelper.GetDouble(
+                    ed, "节点 " & (i + 1) & "/" & verts.Count & " 设计高程", defZ, defLabel)
+                If Double.IsNaN(z) Then
+                    cancelled = True
+                    Exit For
+                End If
+                nodeZ(i) = z
+            Next
+
+            ' 清理临时叉号
+            Using tr As Transaction = db.TransactionManager.StartTransaction()
+                Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
+                Dim btr As BlockTableRecord = CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForWrite), BlockTableRecord)
+                EraseMark(tr, markIds)
+                tr.Commit()
+            End Using
+            If cancelled Then
+                ed.WriteMessage(vbLf & prefix_name & "已取消，未修改设计高程。")
+                Return
+            End If
+
+            ' 4. 写入 XData（成对：节点编号 + 设计高程），并把纵线归入设计纵线图层、置顶绘图顺序。
+            '    图层不存在则新建（黄、0.15）；已存在也按黄/0.15 刷新，保证与平立横设计线配色一致。
+            Using tr As Transaction = db.TransactionManager.StartTransaction()
+                Dim ent As Entity = CType(tr.GetObject(lineId, OpenMode.ForWrite), Entity)
+                XDataHelper.EnsureRegApp(db, tr, XDATA_APP)
+                WriteElevXData(ent, nodeZ)
+                Dim layerId As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_DESIGN, DESIGN_ACI, DESIGN_LW)
+                ent.LayerId = layerId
+                ' 实体颜色/线宽改为随层，使图层的黄与 0.15 生效（ByLayer 特殊索引为 256；0 是 ByBlock 随块）
+                ent.Color = Color.FromColorIndex(ColorMethod.ByLayer, 256)
+                ent.LineWeight = LineWeight.ByLayer
+                Dim plDesign As Polyline = TryCast(ent, Polyline)
+                If plDesign IsNot Nothing Then plDesign.ConstantWidth = DESIGN_WIDTH
+                Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
+                Dim btr As BlockTableRecord = CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForRead), BlockTableRecord)
+                DrawOrderHelper.BringToTop(tr, btr, lineId)
+                tr.Commit()
+            End Using
+
+            ed.WriteMessage(vbLf & "✅ " & prefix_name & "已设置设计纵线 " & verts.Count &
+                            " 个节点的设计高程（XData 程序名 " & XDATA_APP & "）。")
+            ed.WriteMessage(vbLf & prefix_name & "设计纵线已归入图层 " & LAYER_DESIGN & "（黄色、线宽 0.15）。")
+            Dim zmin As Double = Double.MaxValue, zmax As Double = Double.MinValue
+            For i As Integer = 0 To nodeZ.Length - 1
+                zmin = Math.Min(zmin, nodeZ(i))
+                zmax = Math.Max(zmax, nodeZ(i))
+            Next
+            ed.WriteMessage(vbLf & prefix_name & "设计高程范围 " & J(zmin) & " ~ " & J(zmax) & "，可运行 wfpsw2 沿设计纵线放坡。")
+        Catch ex As System.Exception
+            ed.WriteMessage(vbLf & prefix_name & "设置设计高程出错：" & ex.Message)
+        End Try
+    End Sub
+
+    ' ===== XData 读写 =====
+
+    ''' <summary>
+    ''' 读取设计纵线节点设计高程：校验 XData 程序名、成对数量、节点数与编号完整性。
+    ''' 成功返回 True 并给出 nodeZ(0..n-1)；失败返回 False 并在 err 中说明原因（err 已含处理建议）。
+    ''' </summary>
+    Public Shared Function TryReadNodeZ(db As Database, lineId As ObjectId, vertCount As Integer,
+                                        ByRef nodeZ As Double(), ByRef err As String) As Boolean
+        nodeZ = Nothing
+        err = ""
+        If vertCount <= 0 Then
+            err = "设计纵线无节点。"
+            Return False
+        End If
+        Dim idxs As New List(Of Integer)()
+        Dim vals As New List(Of Double)()
+        Dim appNames As New List(Of String)()
+        Using tr As Transaction = db.TransactionManager.StartTransaction()
+            Dim ent As Entity = Nothing
+            If lineId.IsValid AndAlso Not lineId.IsErased Then
+                ent = TryCast(tr.GetObject(lineId, OpenMode.ForRead), Entity)
+            End If
+            If ent Is Nothing Then
+                err = "所选设计纵线无效或已被删除。"
+                tr.Commit()
+                Return False
+            End If
+            Dim rb As ResultBuffer = ent.GetXDataForApplication(XDATA_APP)
+            If rb Is Nothing Then
+                ' 无本程序名的数据：区分「完全没有扩展数据」与「有扩展数据但程序名不是 HW_slope」
+                Dim other As String = OtherAppNames(ent)
+                If other.Length = 0 Then
+                    err = "所选多段线没有设计高程数据（未找到扩展数据程序名 " & XDATA_APP & "）。"
+                Else
+                    err = "所选多段线有扩展数据，但程序名为 " & other & "，不是 " & XDATA_APP & "。"
+                End If
+                tr.Commit()
+                Return False
+            End If
+            ' 按出现顺序成对收集：整数=节点编号、实数=节点设计高程；应用名登记项单独收集用于校验。
+            ' 遇到参数段标记 PARAM 后即停止收集高程，其后的实数属放坡参数段（由 TryReadParams 解析）。
+            For Each tv As TypedValue In rb
+                Select Case tv.TypeCode
+                    Case DxfCode.ExtendedDataRegAppName
+                        appNames.Add(CStr(tv.Value))
+                    Case DxfCode.ExtendedDataAsciiString
+                        If String.Equals(CStr(tv.Value), PARAM_TAG, StringComparison.OrdinalIgnoreCase) Then Exit For
+                    Case DxfCode.ExtendedDataInteger16, DxfCode.ExtendedDataInteger32
+                        idxs.Add(CInt(tv.Value))
+                    Case DxfCode.ExtendedDataReal
+                        vals.Add(CDbl(tv.Value))
+                End Select
+            Next
+            rb.Dispose()
+            tr.Commit()
+        End Using
+
+        ' 程序名校验：实现按 HW_slope 精确取数据，这里再确认一次以免读到别家同名结构的数据
+        For Each nm As String In appNames
+            If Not String.Equals(nm, XDATA_APP, StringComparison.OrdinalIgnoreCase) Then
+                err = "所选多段线的扩展数据程序名为 " & nm & "，不是 " & XDATA_APP & "。"
+                Return False
+            End If
+        Next
+
+        If idxs.Count <> vals.Count Then
+            err = "设计高程数据不完整（编号 " & idxs.Count & " 个、高程 " & vals.Count & " 个），请重新运行 " & XDATA_APP & " 设置。"
+            Return False
+        End If
+        If idxs.Count <> vertCount Then
+            err = "设计高程的节点数（" & idxs.Count & "）与设计纵线当前节点数（" & vertCount &
+                  "）不一致（纵线可能已被增删节点）。"
+            Return False
+        End If
+
+        Dim arr(vertCount - 1) As Double
+        Dim seen(vertCount - 1) As Boolean
+        For k As Integer = 0 To idxs.Count - 1
+            Dim ix As Integer = idxs(k)
+            If ix < 0 OrElse ix >= vertCount OrElse seen(ix) Then
+                err = "设计高程的节点编号不完整或重复（第 " & (k + 1) & " 组编号 " & ix & "）。"
+                Return False
+            End If
+            seen(ix) = True
+            arr(ix) = vals(k)
+        Next
+        nodeZ = arr
+        Return True
+    End Function
+
+    ''' <summary>该实体上已登记的其他 XData 程序名（逗号分隔）；无扩展数据返回空串。</summary>
+    Private Shared Function OtherAppNames(ent As Entity) As String
+        Dim names As New List(Of String)()
+        Dim rb As ResultBuffer = ent.XData
+        If rb Is Nothing Then Return ""
+        Try
+            For Each tv As TypedValue In rb
+                If tv.TypeCode = DxfCode.ExtendedDataRegAppName Then names.Add(CStr(tv.Value))
+            Next
+        Finally
+            rb.Dispose()
+        End Try
+        Return String.Join(", ", names.ToArray())
+    End Function
+
+    ''' <summary>
+    ''' 写入「节点编号 + 节点设计高程」成对 XData；仅替换本程序名分组，
+    ''' 该实体上其他应用程序的 XData 原样保留。
+    ''' </summary>
+    Public Shared Sub WriteElevXData(ent As Entity, nodeZ As Double())
+        Dim all As New List(Of TypedValue)()
+        Dim old As ResultBuffer = ent.XData
+        If old IsNot Nothing Then
+            Dim keep As Boolean = True
+            For Each tv As TypedValue In old
+                If tv.TypeCode = DxfCode.ExtendedDataRegAppName Then
+                    keep = Not String.Equals(CStr(tv.Value), XDATA_APP, StringComparison.OrdinalIgnoreCase)
+                End If
+                If keep Then all.Add(tv)
+            Next
+            Try
+                old.Dispose()
+            Catch
+            End Try
+        End If
+        all.Add(New TypedValue(DxfCode.ExtendedDataRegAppName, XDATA_APP))
+        For i As Integer = 0 To nodeZ.Length - 1
+            all.Add(New TypedValue(DxfCode.ExtendedDataInteger16, CShort(i)))
+            all.Add(New TypedValue(DxfCode.ExtendedDataReal, nodeZ(i)))
+        Next
+        ent.XData = New ResultBuffer(all.ToArray())
+    End Sub
+
+    ' ===== 放坡参数段读写（方案 A：逐值链式，挂在同一 HW_slope 分组内）=====
+
+    ''' <summary>
+    ''' 从设计纵线 XData 读取挖/填分级参数段；无参数段返回 False（非错误，调用方回退内存/默认），
+    ''' 段内数据损坏时 err 说明原因并返回 False。
+    ''' </summary>
+    Public Shared Function TryReadParams(db As Database, lineId As ObjectId,
+                                         ByRef p As SlopeParams, ByRef err As String) As Boolean
+        p = Nothing : err = ""
+        Dim cutBuf As New List(Of Double)()
+        Dim fillBuf As New List(Of Double)()
+        Dim hasParam As Boolean = False
+        Dim side As String = ""   ' C=挖方 F=填方
+        Dim tailVert As Boolean = False
+        Using tr As Transaction = db.TransactionManager.StartTransaction()
+            Dim ent As Entity = TryCast(tr.GetObject(lineId, OpenMode.ForRead), Entity)
+            If ent Is Nothing Then
+                err = "所选设计纵线无效或已被删除。"
+                tr.Commit()
+                Return False
+            End If
+            Dim rb As ResultBuffer = ent.GetXDataForApplication(XDATA_APP)
+            If rb IsNot Nothing Then
+                For Each tv As TypedValue In rb
+                    If tv.TypeCode = DxfCode.ExtendedDataAsciiString Then
+                        Dim s As String = CStr(tv.Value)
+                        If String.Equals(s, PARAM_TAG, StringComparison.OrdinalIgnoreCase) Then
+                            hasParam = True : side = "" : Continue For
+                        End If
+                        If String.Equals(s, SIDE_CUT, StringComparison.OrdinalIgnoreCase) Then
+                            side = "C" : Continue For
+                        End If
+                        If String.Equals(s, SIDE_FILL, StringComparison.OrdinalIgnoreCase) Then
+                            side = "F" : Continue For
+                        End If
+                        If String.Equals(s, TAIL_VERT_TAG, StringComparison.OrdinalIgnoreCase) Then
+                            tailVert = True : Continue For
+                        End If
+                    End If
+                    If Not hasParam Then Continue For
+                    If tv.TypeCode = DxfCode.ExtendedDataReal Then
+                        If side = "C" Then cutBuf.Add(CDbl(tv.Value))
+                        If side = "F" Then fillBuf.Add(CDbl(tv.Value))
+                    End If
+                Next
+                rb.Dispose()
+            End If
+            tr.Commit()
+        End Using
+        If Not hasParam Then Return False
+
+        Dim sp As New SlopeParams()
+        Dim cutErr As String = "", fillErr As String = ""
+        If Not LevelsFromRaw(cutBuf, "挖方", sp.Cut, cutErr) Then err = cutErr : Return False
+        If Not LevelsFromRaw(fillBuf, "填方", sp.Fill, fillErr) Then err = fillErr : Return False
+        sp.DoCut = sp.Cut.Count > 0
+        sp.DoFill = sp.Fill.Count > 0
+        sp.TailVertical = tailVert
+        If Not sp.DoCut AndAlso Not sp.DoFill Then
+            err = "参数段内挖方、填方均无有效分级。"
+            Return False
+        End If
+        p = sp
+        Return True
+    End Function
+
+    ''' <summary>把挖/填分级参数写入纵线 XData：保留其他程序分组与本程序分组的高程段，仅替换参数段。</summary>
+    Public Shared Sub WriteParamsXData(ent As Entity, p As SlopeParams)
+        Dim other As New List(Of TypedValue)()
+        Dim elev As New List(Of TypedValue)()
+        Dim old As ResultBuffer = ent.XData
+        If old IsNot Nothing Then
+            Dim curApp As String = ""
+            Dim inParam As Boolean = False
+            For Each tv As TypedValue In old
+                If tv.TypeCode = DxfCode.ExtendedDataRegAppName Then
+                    curApp = CStr(tv.Value)
+                    inParam = False
+                    Continue For
+                End If
+                If String.Equals(curApp, XDATA_APP, StringComparison.OrdinalIgnoreCase) Then
+                    If tv.TypeCode = DxfCode.ExtendedDataAsciiString AndAlso
+                       String.Equals(CStr(tv.Value), PARAM_TAG, StringComparison.OrdinalIgnoreCase) Then
+                        inParam = True
+                        Continue For
+                    End If
+                    If Not inParam Then elev.Add(tv)
+                Else
+                    other.Add(tv)
+                End If
+            Next
+            Try
+                old.Dispose()
+            Catch
+            End Try
+        End If
+        Dim all As New List(Of TypedValue)()
+        all.AddRange(other)
+        all.Add(New TypedValue(DxfCode.ExtendedDataRegAppName, XDATA_APP))
+        all.AddRange(elev)
+        all.AddRange(BuildParamValues(p))
+        ent.XData = New ResultBuffer(all.ToArray())
+    End Sub
+
+    ''' <summary>参数段链式数值：标记 + 挖方（级数 + 每级 m/h/马道宽）+ 填方（同构）。</summary>
+    Private Shared Function BuildParamValues(p As SlopeParams) As List(Of TypedValue)
+        Dim v As New List(Of TypedValue)()
+        v.Add(New TypedValue(DxfCode.ExtendedDataAsciiString, PARAM_TAG))
+        v.Add(New TypedValue(DxfCode.ExtendedDataAsciiString, SIDE_CUT))
+        v.Add(New TypedValue(DxfCode.ExtendedDataInteger16, CShort(p.Cut.Count)))
+        For Each lv As SlopeLevel In p.Cut
+            v.Add(New TypedValue(DxfCode.ExtendedDataReal, lv.M))
+            v.Add(New TypedValue(DxfCode.ExtendedDataReal, lv.H))
+            v.Add(New TypedValue(DxfCode.ExtendedDataReal, lv.BermeW))
+        Next
+        v.Add(New TypedValue(DxfCode.ExtendedDataAsciiString, SIDE_FILL))
+        v.Add(New TypedValue(DxfCode.ExtendedDataInteger16, CShort(p.Fill.Count)))
+        For Each lv As SlopeLevel In p.Fill
+            v.Add(New TypedValue(DxfCode.ExtendedDataReal, lv.M))
+            v.Add(New TypedValue(DxfCode.ExtendedDataReal, lv.H))
+            v.Add(New TypedValue(DxfCode.ExtendedDataReal, lv.BermeW))
+        Next
+        If p.TailVertical Then v.Add(New TypedValue(DxfCode.ExtendedDataAsciiString, TAIL_VERT_TAG))
+        Return v
+    End Function
+
+    ''' <summary>实数三元组（m、h、马道宽）组装为分级表并校验；该侧为空视为缺省（返回 True、空表）。</summary>
+    Private Shared Function LevelsFromRaw(raw As List(Of Double), sideName As String,
+                                          ByRef list As List(Of SlopeLevel), ByRef err As String) As Boolean
+        list = New List(Of SlopeLevel)()
+        err = ""
+        If raw.Count = 0 Then Return True
+        If raw.Count Mod 3 <> 0 Then
+            err = sideName & "分级数据不完整（实数 " & raw.Count & " 个，应为 3 的倍数）。"
+            Return False
+        End If
+        Dim k As Integer = 0
+        While k < raw.Count
+            Dim m As Double = raw(k), h As Double = raw(k + 1), bw As Double = raw(k + 2)
+            If m <= 0.0 OrElse h <= 0.0 OrElse bw < 0.0 Then
+                err = sideName & "第 " & (k \ 3 + 1) & " 级参数无效（坡度 m>0、坡高>0、马道宽≥0）。"
+                Return False
+            End If
+            list.Add(New SlopeLevel(k \ 3 + 1, m, bw, h))
+            k += 3
+        End While
+        Return True
+    End Function
+
+    ' ===== 交互与临时标记 =====
+
+    Private Function SelectPolyline(ed As Editor, prompt As String, ByRef id As ObjectId) As Boolean
+        Dim opt As New PromptEntityOptions(vbLf & prefix_name & prompt)
+        opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择多段线。")
+        opt.AddAllowedClass(GetType(Polyline), False)
+        Dim res As PromptEntityResult
+        Try
+            res = ed.GetEntity(opt)
+        Catch
+            Return False
+        End Try
+        If res.Status <> PromptStatus.OK Then Return False
+        id = res.ObjectId
+        Return True
+    End Function
+
+    ''' <summary>当前输入节点画「×」临时标记，返回其 ObjectId 供下一步擦除。</summary>
+    Private Shared Function DrawMark(btr As BlockTableRecord, tr As Transaction, db As Database,
+                                     p As Point3d) As List(Of ObjectId)
+        Dim ids As New List(Of ObjectId)()
+        Dim layerId As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_MARK, 1)
+        Dim h As Double = MARK_SIZE
+        Dim corners As Point3d() = {
+            New Point3d(p.X - h, p.Y - h, p.Z), New Point3d(p.X + h, p.Y + h, p.Z),
+            New Point3d(p.X - h, p.Y + h, p.Z), New Point3d(p.X + h, p.Y - h, p.Z)}
+        For k As Integer = 0 To 1
+            Dim ln As New Line(corners(2 * k), corners(2 * k + 1))
+            ln.LayerId = layerId
+            btr.AppendEntity(ln)
+            tr.AddNewlyCreatedDBObject(ln, True)
+            ids.Add(ln.ObjectId)
+        Next
+        Return ids
+    End Function
+
+    ''' <summary>删除临时叉号并清空列表；已擦除或打开失败的对象跳过，不中断整体。</summary>
+    Private Shared Sub EraseMark(tr As Transaction, ByRef ids As List(Of ObjectId))
+        If ids Is Nothing Then Return
+        For Each id As ObjectId In ids
+            Try
+                If id.IsValid AndAlso Not id.IsErased Then
+                    Dim o As DBObject = tr.GetObject(id, OpenMode.ForWrite)
+                    o.Erase()
+                End If
+            Catch
+            End Try
+        Next
+        ids.Clear()
+    End Sub
+
+    Private Shared Function J(v As Double) As String
+        Return v.ToString("0.###", CultureInfo.InvariantCulture)
+    End Function
+
+End Class

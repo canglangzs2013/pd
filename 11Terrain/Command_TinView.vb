@@ -16,7 +16,7 @@ Public Class Command_TinView
     Private Shared ReadOnly PREVIEW_LAYER As String = app_name_simple & "_数模预览_三角面"
     Private Const PREVIEW_ACI As Short = 8
 
-    <CommandMethod("tinview")>
+    <CommandMethod("TNSHW")>
     Public Sub PreviewTin()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

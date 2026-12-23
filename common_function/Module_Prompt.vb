@@ -17,8 +17,44 @@ Public Module PromptHelper
         opt.AllowNone = True
         Dim res As PromptDoubleResult = ed.GetDouble(opt)
         If res.Status = PromptStatus.Cancel Then Return Double.NaN
-        If res.Status = PromptStatus.OK Then Return res.Value
+        If res.Status = PromptStatus.OK Then
+            If Double.IsNaN(res.Value) OrElse Double.IsInfinity(res.Value) Then Return defVal
+            Return res.Value
+        End If
         Return defVal
+    End Function
+
+    ''' <summary>
+    ''' 必输双精度（无默认）：返回 Double?，Nothing 表示 ESC 取消或输入非法。
+    ''' 不提供回车默认；结果经 NaN/无穷大校验，非法视为无效。
+    ''' </summary>
+    Public Function GetDoubleRequired(ed As Editor, label As String) As Double?
+        Dim opt As New PromptDoubleOptions(vbLf & prefix_name & label & ": ")
+        opt.AllowNone = False
+        Dim res As PromptDoubleResult = ed.GetDouble(opt)
+        If res.Status <> PromptStatus.OK Then Return Nothing
+        If Double.IsNaN(res.Value) OrElse Double.IsInfinity(res.Value) Then Return Nothing
+        Return res.Value
+    End Function
+
+    ''' <summary>自由文字输入（无默认）：空格键等同回车，ESC/空回车返回空串。</summary>
+    Public Function GetText(ed As Editor, label As String) As String
+        Dim opt As New PromptStringOptions(vbLf & prefix_name & label & ": ")
+        opt.AllowSpaces = False
+        Dim res As PromptResult = ed.GetString(opt)
+        If res.Status <> PromptStatus.OK Then Return ""
+        Return res.StringResult.Trim()
+    End Function
+
+    ''' <summary>自由文字输入（有默认）：空格键等同回车，回车/ESC/空白输入取 defVal。</summary>
+    Public Function GetTextDefault(ed As Editor, label As String, defVal As String) As String
+        Dim opt As New PromptStringOptions(vbLf & prefix_name & label & " <默认 " & defVal & ">: ")
+        opt.AllowSpaces = False
+        Dim res As PromptResult = ed.GetString(opt)
+        If res.Status <> PromptStatus.OK Then Return defVal
+        Dim v As String = res.StringResult.Trim()
+        If v = "" Then Return defVal
+        Return v
     End Function
 
     ''' <summary>
@@ -52,48 +88,79 @@ Public Module PromptHelper
     End Function
 
     ''' <summary>
-    ''' 从候选编号（字符串）中选择一项；提示列出全部候选并标注默认值。
-    ''' 回车取默认；输入与候选不匹配时回退默认；ESC 取消返回空串。
+    ''' 数字编号方案选择：options 为各方案文字（不含编号），返回 0 基索引。
+    ''' 输入 1..N 选对应方案；回车取 defIdx；输入越界/非法回退 defIdx；ESC 取消返回 -1。
     ''' </summary>
-    Public Function GetChoice(ed As Editor, label As String, choices As String(), defIdx As Integer) As String
-        Dim list As String = String.Join("/", choices)
-        Dim def As String = choices(defIdx)
-        Dim opt As New PromptStringOptions(vbLf & prefix_name & label & " (" & list & ") <默认 " & def & ">: ")
+    Public Function GetNumberChoice(ed As Editor, label As String, options As String(), defIdx As Integer) As Integer
+        Dim parts As New List(Of String)
+        For i As Integer = 0 To options.Length - 1
+            parts.Add((i + 1).ToString(CultureInfo.InvariantCulture) & "=" & options(i))
+        Next
+        Dim def As String = (defIdx + 1).ToString(CultureInfo.InvariantCulture) & "=" & options(defIdx)
+        Dim opt As New PromptStringOptions(vbLf & prefix_name & label & " (" & String.Join("/", parts) &
+                                           ") <回车默认 " & def & ">: ")
+        opt.AllowSpaces = False
         Dim res As PromptResult = ed.GetString(opt)
-        If res.Status = PromptStatus.Cancel Then Return ""
-        If res.Status = PromptStatus.OK Then
-            Dim v As String = res.StringResult.Trim()
-            For Each c As String In choices
-                If String.Equals(v, c, StringComparison.OrdinalIgnoreCase) Then Return c
-            Next
+        If res.Status = PromptStatus.Cancel Then Return -1
+        Dim v As String = res.StringResult.Trim()
+        If v = "" Then Return defIdx
+        Dim n As Integer
+        If Integer.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, n) AndAlso
+           n >= 1 AndAlso n <= options.Length Then
+            Return n - 1
         End If
-        Return def
+        Return defIdx
     End Function
 
     ''' <summary>
-    ''' 是/否提问，默认否。提示统一为“问题？(Y/N) &lt;回车默认N&gt;: ”；
-    ''' 输入 Y/y/Yes 视为是，回车、N/n/其他输入视为否；ESC 取消视为否。
+    ''' 带范围校验的整数输入：回车/ESC/非整数/越界回退 defVal；minV..maxV 为合法区间。
+    ''' </summary>
+    Public Function GetInteger(ed As Editor, label As String, defVal As Integer,
+                                minV As Integer, maxV As Integer) As Integer
+        Dim opt As New PromptStringOptions(vbLf & prefix_name & label & " <默认 " & defVal & ">: ")
+        opt.AllowSpaces = False
+        Dim res As PromptResult = ed.GetString(opt)
+        If res.Status = PromptStatus.Cancel Then Return defVal
+        Dim v As String = res.StringResult.Trim()
+        If v = "" Then Return defVal
+        Dim n As Integer
+        If Integer.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, n) AndAlso
+           n >= minV AndAlso n <= maxV Then
+            Return n
+        End If
+        Return defVal
+    End Function
+
+    ''' <summary>
+    ''' 回车、ESC 取默认侧；Y/y/Yes 取默认侧；N/n/No 取另一侧。
+    ''' 返回 True=默认侧(yesLabel)，False=另一侧(noLabel)；defaultYes 仅决定回车/ESC 落到哪一侧。
+    ''' </summary>
+    Public Function GetBinaryChoice(ed As Editor, question As String, yesLabel As String, noLabel As String,
+                                    Optional defaultYes As Boolean = True) As Boolean
+        Dim q As String = If(question, "").Trim().TrimEnd("？"c, "?"c).Trim()
+        Dim defLabel As String = If(defaultYes, yesLabel, noLabel)
+        Dim opt As New PromptStringOptions(vbLf & prefix_name & q & "？(Y=" & yesLabel & " / N=" & noLabel &
+                                           ") <回车默认" & defLabel & ">: ")
+        opt.AllowSpaces = False
+        Dim res As PromptResult = ed.GetString(opt)
+        If res.Status <> PromptStatus.OK Then Return defaultYes
+        Dim v As String = res.StringResult.Trim().ToLowerInvariant()
+        If v = "" Then Return defaultYes
+        Return Not (v = "n" OrElse v = "no")
+    End Function
+
+    ''' <summary>
+    ''' 是/否提问，默认否。回车、N/n/No 视为否，Y/y/Yes 视为是；ESC 取消视为否。
     ''' </summary>
     Public Function GetYesNo(ed As Editor, question As String) As Boolean
-        Dim q As String = If(question, "").Trim().TrimEnd("？"c, "?"c).Trim()
-        Dim opt As New PromptStringOptions(vbLf & prefix_name & q & "？(Y/N) <回车默认N>: ")
-        Dim res As PromptResult = ed.GetString(opt)
-        If res.Status <> PromptStatus.OK Then Return False
-        Dim v As String = res.StringResult.Trim().ToLowerInvariant()
-        Return v = "y" OrElse v = "yes"
+        Return GetBinaryChoice(ed, question, "是", "否", False)
     End Function
 
     ''' <summary>
-    ''' 是/否提问，默认是。提示统一为“问题？(Y/N) &lt;回车默认Y&gt;: ”；
-    ''' 回车、Y/y/Yes 视为是，N/n/No 视为否；ESC 取消视为否。
+    ''' 是/否提问，默认是。回车、Y/y/Yes 视为是，N/n/No 视为否；ESC 取消视为否。
     ''' </summary>
     Public Function GetYesNoDefaultYes(ed As Editor, question As String) As Boolean
-        Dim q As String = If(question, "").Trim().TrimEnd("？"c, "?"c).Trim()
-        Dim opt As New PromptStringOptions(vbLf & prefix_name & q & "？(Y/N) <回车默认Y>: ")
-        Dim res As PromptResult = ed.GetString(opt)
-        If res.Status <> PromptStatus.OK Then Return False
-        Dim v As String = res.StringResult.Trim().ToLowerInvariant()
-        Return Not (v = "n" OrElse v = "no")
+        Return GetBinaryChoice(ed, question, "是", "否", True)
     End Function
 
     ''' <summary>数字去尾零格式化（提示用）。</summary>

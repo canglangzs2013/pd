@@ -49,6 +49,7 @@ if errorlevel 1 (
 )
 copy /Y "%SRC%\Slope_ratio.pdb" "%DST%\Slope_ratio.pdb" >nul
 copy /Y "%SRC%\Slope_ratio.xml" "%DST%\Slope_ratio.xml" >nul
+if exist "%ROOT%\HW目录模板.xlsx" copy /Y "%ROOT%\HW目录模板.xlsx" "%DST%\HW目录模板.xlsx" >nul
 
 echo.
 echo 部署完成：%DST%\Slope_ratio.dll

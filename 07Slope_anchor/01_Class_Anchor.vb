@@ -18,7 +18,7 @@ Imports ZwSoft.ZwCAD.EditorInput
 Public Class Class_Anchor
 
     ''' <summary>adrw：选坡绘制锚杆。</summary>
-    <CommandMethod("adrw")>
+    <CommandMethod("ANDRW")>
     Public Sub DrawSlopeAnchors()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -85,7 +85,7 @@ Public Class Class_Anchor
     End Sub
 
     ''' <summary>asgl：绘制单根锚杆/索。点插入点与方向点（仅定左右），参数取默认值，后续用 aedt 调整。</summary>
-    <CommandMethod("asgl")>
+    <CommandMethod("ANSGL")>
     Public Sub DrawSingleAnchor()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -123,7 +123,7 @@ Public Class Class_Anchor
     End Sub
 
     ''' <summary>aedt：弹窗编辑锚杆参数，起点与水平侧别不变，更新终点、XData 与标注。</summary>
-    <CommandMethod("aedt")>
+    <CommandMethod("ANEDT")>
     Public Sub EditAnchor()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

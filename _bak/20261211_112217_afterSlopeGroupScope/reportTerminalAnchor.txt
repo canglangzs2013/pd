@@ -1,0 +1,14 @@
+[2026-11-28 09:49:40] 
+{"clientType":"ZWCAD","clientVersion":"V2.0.0","deviceInfo":"DESKTOP-J4MUD54","bachId":"1795830580962",
+"eventId":"Login",
+"eventName":"登录",
+"operateModel":"中望CAD","customData":{}}
+[2026-11-28 09:49:41] 
+{"code":0,"msg":"success","data":""}
+[2026-11-28 09:57:35] 
+{"clientType":"ZWCAD","clientVersion":"V2.0.0","deviceInfo":"DESKTOP-J4MUD54","bachId":"1795831055516",
+"eventId":"Login",
+"eventName":"登录",
+"operateModel":"中望CAD","customData":{}}
+[2026-11-28 09:57:35] 
+{"code":0,"msg":"success","data":""}

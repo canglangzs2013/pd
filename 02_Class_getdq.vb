@@ -52,7 +52,7 @@ Public Class Class_getdq
     '    ed.WriteMessage(vbLf & "🎉『SITUO 传递系数法』 Getslidedata.dll 已成功加载！")
     '    ed.WriteMessage(vbLf & "📋 可用命令: Getslidedata")
     'End Sub
-    <CommandMethod("getdq", CommandFlags.UsePickSet)> Public Sub Test()
+    <CommandMethod("RWEXP", CommandFlags.UsePickSet)> Public Sub Test()
 
         Dim docs As DocumentCollection = Application.DocumentManager
         Dim doc As Document = docs.MdiActiveDocument

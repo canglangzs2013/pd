@@ -13,7 +13,7 @@ Imports ZwSoft.ZwCAD.EditorInput
 ''' </summary>
 Public Class ClassTunnelDraw
 
-    <CommandMethod("tndraw")>
+    <CommandMethod("TUDRW")>
     Public Sub DrawTunnel()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

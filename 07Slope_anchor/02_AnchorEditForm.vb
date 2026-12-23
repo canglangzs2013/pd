@@ -40,6 +40,7 @@ Public Class AnchorEditForm
     Private _nudDia As NumericUpDown
 
     Public Sub New(data As AnchorData)
+        ApplyWindowIcon(Me)
         _data = data
         Me.Text = prefix_name & "锚杆参数"
         Me.FormBorderStyle = FormBorderStyle.FixedDialog

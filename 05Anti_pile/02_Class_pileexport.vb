@@ -17,7 +17,7 @@ Public Class Class_pileexport
     ''' <summary>
     ''' 命令：expz  导出桩坐标（xlsx：桩坐标 + 桩中心线）
     ''' </summary>
-    <CommandMethod("expz")>
+    <CommandMethod("PIPLN")>
     Public Sub ExportPileCoords()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

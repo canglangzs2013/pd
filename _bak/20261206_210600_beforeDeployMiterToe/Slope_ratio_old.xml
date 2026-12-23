@@ -1,0 +1,3520 @@
+﻿<?xml version="1.0"?>
+<doc>
+<assembly>
+<name>
+Slope_ratio
+</name>
+</assembly>
+<members>
+<member name="T:Slope_ratio.My.Resources.Resources">
+<summary>
+  一个强类型的资源类，用于查找本地化的字符串等。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.ResourceManager">
+<summary>
+  返回此类使用的缓存的 ResourceManager 实例。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.Culture">
+<summary>
+  重写当前线程的 CurrentUICulture 属性，对
+  使用此强类型资源类的所有资源查找执行重写。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.ico_group">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.mgexp">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.mgdraw">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.gpd">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.pdd">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.hzpz">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.expz">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.impz">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.expyd">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.expjs">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.expdraw">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.getdq">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.rwjs">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.rwcfg">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.rwdraw">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.rwpm">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.rwst">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.rwlay">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.renum">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.getdata">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.exptitle">
+<summary>
+  查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.anchordraw">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.anchoredit">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.anchorsingle">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.anchorbrush">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.xltb">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.rwtb">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.mgjs">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.graymap">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.tinpts">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.clrlyr">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.clipmap">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.tinbld">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.hsec">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.wfpsw">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.tinsec">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.tinview">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.wfpq">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.tndraw">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.hwslope">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.impdx">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.tncfg">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="P:Slope_ratio.My.Resources.Resources.wfp3d">
+<summary>
+ 查找 System.Drawing.Bitmap 类型的本地化资源。
+</summary>
+</member>
+<member name="M:Slope_ratio.PathManager.SavePath(System.String)">
+ <summary>保存路径到注册表</summary>
+</member>
+<member name="M:Slope_ratio.PathManager.LoadPath(System.String)">
+ <summary>从注册表读取路径，读不到返回默认值</summary>
+</member>
+<member name="M:Slope_ratio.AutoStartup.ResolveManagedAssembly(System.Object,System.ResolveEventArgs)">
+ <summary>
+ 程序集解析回退：ZWCAD 进程无 app.config 绑定重定向，NPOI 依赖的
+ System.Memory 等版本号与本地副本不一致时，从插件同目录按简单名加载。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_getdq.MinX(System.Data.DataTable)">
+ <summary>取 x 列最小值。</summary>
+</member>
+<member name="M:Slope_ratio.Class_getdq.MaxX(System.Data.DataTable)">
+ <summary>取 x 列最大值。</summary>
+</member>
+<member name="T:Slope_ratio.ToolCommand">
+ <summary> 工具箱命令项 </summary>
+</member>
+<member name="T:Slope_ratio.ToolGroup">
+ <summary> 工具箱分组 </summary>
+</member>
+<member name="M:Slope_ratio.SlopeToolPanel.RefreshState">
+ <summary>刷新地形组状态圆点：绿=内存已有数模，灰=未指定；悬停提示绑定路径。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeToolBoxManager.ShowOnStartup">
+ <summary>启动后自动弹出工具箱面板（在 CAD 空闲事件中调用）。</summary>
+</member>
+<member name="F:Slope_ratio.Module_Export.ExportLastError">
+ <summary>最近一次导出失败的异常信息，供调用方提示。</summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.IsFileWritable(System.String)">
+ <summary>检查目标文件能否被本进程独占写入（未被其他程序占用）；文件不存在视为可写。</summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.AutoFitColumns(NPOI.SS.UserModel.ISheet,System.Data.DataTable,System.Int32)">
+ <summary>按表头与各单元格内容长度自动调整列宽（中文按 2 字符宽计），maxChars 为列宽上限。</summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.TextDisplayWidth(System.String)">
+ <summary>文本显示宽度：非 ASCII（中文等）按 2，其余按 1。</summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.Export_DataTable_To_Csv(System.Data.DataTable,System.String)">
+ <summary>
+ 将 DataTable 导出为 CSV 文件（UTF-8 带 BOM，Excel 打开中文不乱码）。
+ 数值按固定区域格式输出，不含千分位；含逗号/引号/换行的字段自动加双引号转义。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.CsvField(System.String)">
+ <summary>CSV 字段转义：含逗号、双引号、回车换行时用双引号包裹，内部双引号翻倍。</summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.Read_Csv_To_DataTable(System.String)">
+ <summary>读取 CSV 文件到 DataTable（自动识别 UTF-8 BOM / 无 BOM UTF-8 / GBK，兼容双引号转义）。</summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.CleanCsvHeader(System.String)">
+ <summary>清理 CSV 表头：去首尾空白、文首 BOM 字符(U+FEFF)，以及损坏遗留的前导问号。</summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.ParseCsvLine(System.String)">
+ <summary>解析单行 CSV，处理双引号包裹与内部转义引号。</summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.Read_Xlsx_To_DataSet(System.String)">
+ <summary>
+ 读取 xlsx/xls 全部工作表到 DataSet（第1行为标题、第2行为表头、第3行起为数据）。
+ 工作表名作为 DataTable 名；读取失败返回空 DataSet。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Module_Export.XlsxCellString(NPOI.SS.UserModel.ICell)">
+ <summary>取 xlsx 单元格文本（数值按 0.#### 不变量格式）。</summary>
+</member>
+<member name="T:Slope_ratio.InterpHelper">
+ <summary>
+ 通用查表线性插值：输入关键字与数据表，按指定列取值列线性插值；
+ 越界取端点，空表/无匹配返回 Nothing。关键字与结果均为 Decimal。
+ </summary>
+</member>
+<member name="M:Slope_ratio.InterpHelper.Interp(System.Data.DataTable,System.Nullable{System.Decimal},System.String,System.String)">
+ <summary>通用插值：keyCol 为输入值所在列，valCol 为返回值所在列。</summary>
+</member>
+<member name="M:Slope_ratio.InterpHelper.Interp(System.Data.DataTable,System.Nullable{System.Decimal})">
+ <summary>常用 x/y 表重载：按 x 查 y。</summary>
+</member>
+<member name="T:Slope_ratio.DimHelper">
+ <summary>
+ 通用尺寸标注助手：CAD 原生 RotatedDimension，支持竖向 / 水平两种方向。
+ 坐标为未平移的模型坐标，整体偏移 ox/oy 由调用方传入；text 覆盖自动测量值。
+ </summary>
+</member>
+<member name="M:Slope_ratio.DimHelper.AddVerticalDim(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double,System.String,System.Double,System.Double,System.Double,System.Double)">
+ <summary>竖向标注：同一 X 上 y1~y2 两点，尺寸线向 +X 偏移 off。</summary>
+</member>
+<member name="M:Slope_ratio.DimHelper.AddHorizontalDim(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double,System.String,System.Double,System.Double,System.Double,System.Double)">
+ <summary>水平标注：同一 Y 上 x1~x2 两点，尺寸线向 +Y 偏移 off。</summary>
+</member>
+<member name="M:Slope_ratio.DimHelper.BuildDim(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,System.String,System.Double,System.Double)">
+ <summary>按方向角生成旋转标注实体并入库。</summary>
+</member>
+<member name="T:Slope_ratio.PromptHelper">
+ <summary>
+ 命令行交互输入通用助手。
+ 默认值提示采用 CAD 惯例：标签后以单对括号给出默认值，如“锚杆间距 MD &lt;默认 2.5&gt;: ”；
+ 不设置 PromptOptions.DefaultValue，避免编辑器再追加一对默认值括号造成重复。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetDouble(ZwSoft.ZwCAD.EditorInput.Editor,System.String,System.Double,System.String)">
+ <summary>可回车取默认值的双精度输入；ESC 取消返回 NaN。defaultLabel 指定括号内默认值的说明文字（缺省“默认”）。</summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetDoubleRequired(ZwSoft.ZwCAD.EditorInput.Editor,System.String)">
+ <summary>
+ 必输双精度（无默认）：返回 Double?，Nothing 表示 ESC 取消或输入非法。
+ 不提供回车默认；结果经 NaN/无穷大校验，非法视为无效。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetText(ZwSoft.ZwCAD.EditorInput.Editor,System.String)">
+ <summary>自由文字输入（无默认）：ESC/空回车返回空串。</summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetTextDefault(ZwSoft.ZwCAD.EditorInput.Editor,System.String,System.String)">
+ <summary>自由文字输入（有默认）：回车/ESC/空白输入取 defVal。</summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetLowerLeft(ZwSoft.ZwCAD.EditorInput.Editor,System.String,System.Double,System.Double,System.Double@,System.Double@)">
+ <summary>
+ 点选绘图区域左下角；直接回车（默认）时不平移，按原始 x/y 坐标绘制（ox=oy=0）。
+ ESC 取消返回 False；点取或回车返回 True。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetPointRequired(ZwSoft.ZwCAD.EditorInput.Editor,System.String,ZwSoft.ZwCAD.Geometry.Point3d@)">
+ <summary>必选点：不提供回车默认值，返回 WCS 点；ESC/取消返回 False。</summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetNumberChoice(ZwSoft.ZwCAD.EditorInput.Editor,System.String,System.String[],System.Int32)">
+ <summary>
+ 数字编号方案选择：options 为各方案文字（不含编号），返回 0 基索引。
+ 输入 1..N 选对应方案；回车取 defIdx；输入越界/非法回退 defIdx；ESC 取消返回 -1。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetInteger(ZwSoft.ZwCAD.EditorInput.Editor,System.String,System.Int32,System.Int32,System.Int32)">
+ <summary>
+ 带范围校验的整数输入：回车/ESC/非整数/越界回退 defVal；minV..maxV 为合法区间。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetBinaryChoice(ZwSoft.ZwCAD.EditorInput.Editor,System.String,System.String,System.String,System.Boolean)">
+ <summary>
+ 回车、ESC 取默认侧；Y/y/Yes 取默认侧；N/n/No 取另一侧。
+ 返回 True=默认侧(yesLabel)，False=另一侧(noLabel)；defaultYes 仅决定回车/ESC 落到哪一侧。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetYesNo(ZwSoft.ZwCAD.EditorInput.Editor,System.String)">
+ <summary>
+ 是/否提问，默认否。回车、N/n/No 视为否，Y/y/Yes 视为是；ESC 取消视为否。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.GetYesNoDefaultYes(ZwSoft.ZwCAD.EditorInput.Editor,System.String)">
+ <summary>
+ 是/否提问，默认是。回车、Y/y/Yes 视为是，N/n/No 视为否；ESC 取消视为否。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PromptHelper.Fmt(System.Double)">
+ <summary>数字去尾零格式化（提示用）。</summary>
+</member>
+<member name="T:Slope_ratio.ElevBlockHelper">
+ <summary>
+ 通用高程属性块助手。
+ 块名、块内三角多段线与属性文字图层、块参照图层三者同名（由调用方传入 name）。
+ 块定义不存在时先创建；同名块直接复用。插入坐标为 Decimal。
+ </summary>
+</member>
+<member name="M:Slope_ratio.ElevBlockHelper.InsertElevBlockTop(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.String,System.Decimal,System.Decimal,System.String)">
+ <summary>
+ 顶部高程块（桩顶 / 冠梁顶）：三角尖点朝下落在插入点，横边在上方，文字在横边之上。
+ 块名与图层同名（由调用方传入 name）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.ElevBlockHelper.InsertElevBlockBottom(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.String,System.Decimal,System.Decimal,System.String)">
+ <summary>
+ 底部高程块（桩底 / 肋柱底）：三角形颠倒，尖点朝上落在插入点，横边在下方，文字在横边之下。
+ 图层/块名为 name 后追加“_底”，与顶部块分层。
+ </summary>
+</member>
+<member name="M:Slope_ratio.ElevBlockHelper.InsertRef(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,Slope_ratio.ElevBlockHelper.BlockCache,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.String)">
+ <summary>在插入点放置块参照并写入高程属性。</summary>
+</member>
+<member name="M:Slope_ratio.ElevBlockHelper.EnsureBlock(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Boolean)">
+ <summary>确保同名块定义存在；存在则复用并取出属性定义 ObjectId。flipped=True 为底部颠倒三角。</summary>
+</member>
+<member name="M:Slope_ratio.ElevBlockHelper.EnsureLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,System.Int32)">
+ <summary>确保图层存在（缺省 ACI 颜色），返回图层 ObjectId。</summary>
+</member>
+<member name="T:Slope_ratio.BondLengthHelper">
+ <summary>
+ 嵌入段（嵌固端/锚固段）长度通用计算：Lb = m×La + n。
+ 供抗滑桩、锚杆挡墙肋柱等模块复用，与锚杆布置助手解耦。
+ </summary>
+</member>
+<member name="M:Slope_ratio.BondLengthHelper.CalcBondLength(System.Decimal,System.Decimal,System.Decimal)">
+ <summary>嵌入段长度：Lb = m×La + n。纯 Decimal 运算。</summary>
+</member>
+<member name="M:Slope_ratio.BondLengthHelper.PromptBondCoefficients(ZwSoft.ZwCAD.EditorInput.Editor,System.Double,System.Double,System.Decimal@,System.Decimal@)">
+ <summary>
+ 命令行录入嵌入段长度系数 m 与常数 n（Lb = m×La + n）。
+ ESC 取消返回 False；成功 ByRef 输出 m、n。
+ </summary>
+</member>
+<member name="T:Slope_ratio.RoundHelper">
+ <summary>
+ 通用取整助手：整数向上/向下取整，以及按 0.5m 步长向上/向下取整。
+ 纯 Decimal 运算，避免浮点灰尘；供桩长、锚杆标高等跨模块场景复用。
+ </summary>
+</member>
+<member name="M:Slope_ratio.RoundHelper.Ceiling(System.Decimal)">
+ <summary>向上取整到最近整数：15.1→16，15.9→16，15.0→15。</summary>
+</member>
+<member name="M:Slope_ratio.RoundHelper.Floor(System.Decimal)">
+ <summary>向下取整到最近整数：15.1→15，15.9→15，15.0→15。</summary>
+</member>
+<member name="M:Slope_ratio.RoundHelper.Ceiling05(System.Decimal)">
+ <summary>向上按 0.5m 倍数取整：15.1→15.5，15.6→16.0。</summary>
+</member>
+<member name="M:Slope_ratio.RoundHelper.Floor05(System.Decimal)">
+ <summary>向下按 0.5m 倍数取整：15.9→15.5，15.1→15.0。</summary>
+</member>
+<member name="T:Slope_ratio.XDataHelper">
+ <summary>
+ 实体 XData 读写通用助手：RegApp 注册、写入、按前缀/序号解析，供锚杆、桩等模块复用。
+ </summary>
+</member>
+<member name="M:Slope_ratio.XDataHelper.EnsureRegApp(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String)">
+ <summary>确保 RegApp 已注册，返回其 ObjectId。</summary>
+</member>
+<member name="M:Slope_ratio.XDataHelper.Write(ZwSoft.ZwCAD.DatabaseServices.DBObject,System.String,ZwSoft.ZwCAD.DatabaseServices.TypedValue[])">
+ <summary>写入实体 XData；vals 为业务字段（不含 1001 应用名），助手自动补应用名头。</summary>
+</member>
+<member name="M:Slope_ratio.XDataHelper.Read(ZwSoft.ZwCAD.DatabaseServices.DBObject,System.String)">
+ <summary>读取实体指定应用的 XData；无则返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.XDataHelper.GetString(ZwSoft.ZwCAD.DatabaseServices.ResultBuffer,System.String)">
+ <summary>取带前缀的字符串字段（如 N=xxx），无前缀匹配返回空串。</summary>
+</member>
+<member name="M:Slope_ratio.XDataHelper.GetReal(ZwSoft.ZwCAD.DatabaseServices.ResultBuffer,System.Int32)">
+ <summary>按出现序号取实数值（1 起）；越界返回 0。</summary>
+</member>
+<member name="M:Slope_ratio.XDataHelper.GetInt16(ZwSoft.ZwCAD.DatabaseServices.ResultBuffer,System.Int32)">
+ <summary>取 16 位整数字段；无则返回默认值。</summary>
+</member>
+<member name="T:Slope_ratio.DrawOrderHelper">
+ <summary>
+ 实体绘图顺序助手：把指定实体在所属块内移到最上层（最后绘制，压在其他实体之上）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.DrawOrderHelper.BringToTop(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>把实体在所属块内的绘图顺序置顶。实体为空或所在块无绘图顺序表时直接返回。</summary>
+</member>
+<member name="T:Slope_ratio.SlopeAnchorHelper">
+ <summary>
+ 边坡锚杆（多段线 + 标注文字）通用助手：方向计算、几何刷新、标注布置、XData 读写与句柄取对象。
+ 供边坡锚杆绘制、编辑、格式刷等命令复用。
+ </summary>
+</member>
+<member name="F:Slope_ratio.SlopeAnchorHelper.XdataApp">
+ <summary>锚杆 XData 程序名与图层名。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeAnchorHelper.AnchorDir(System.Double,System.Double)">
+ <summary>按倾角（度）与水平侧别生成锚杆方向（竖直向下）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeAnchorHelper.RefreshGeometry(ZwSoft.ZwCAD.DatabaseServices.Polyline,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d)">
+ <summary>
+ 构建/刷新锚杆多段线：单段两点、统一全局宽度。
+ 不清空到 0 顶点：按目标顶点数从尾部增减，再就地写坐标与线宽，避免删除最后顶点触发异常。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SlopeAnchorHelper.PlaceLabel(ZwSoft.ZwCAD.DatabaseServices.DBText,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,Slope_ratio.AnchorData)">
+ <summary>
+ 布置标注文字：平行锚杆、向上（法向 Y 分量为正）偏移 TextGap；
+ 终点在起点左侧时文字起点贴终点（左对齐），终点在右侧时文字终点贴终点（右对齐），不计算文字长度。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SlopeAnchorHelper.WriteData(ZwSoft.ZwCAD.DatabaseServices.Polyline,Slope_ratio.AnchorData,System.String)">
+ <summary>写入锚杆多段线 XData（含标注句柄）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeAnchorHelper.WriteLabelXData(ZwSoft.ZwCAD.DatabaseServices.DBText,System.String)">
+ <summary>文字实体 XData 回存锚杆多段线句柄。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeAnchorHelper.ReadData(ZwSoft.ZwCAD.DatabaseServices.Polyline,System.String@)">
+ <summary>读取锚杆 XData；非本程序锚杆返回 Nothing，labelHandle 带出标注句柄。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeAnchorHelper.RefreshLabel(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.String,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,Slope_ratio.AnchorData)">
+ <summary>按句柄直取标注文字并按新参数刷新；句柄失效、文字已删或取对象异常则跳过，不做就近匹配。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeAnchorHelper.EnsureLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String)">
+ <summary>确保锚杆图层存在（洋红），返回图层 ObjectId。</summary>
+</member>
+<member name="T:Slope_ratio.WallGradeHelper">
+ <summary>
+ 挡墙高度档位表（档高 → 基础埋深）通用助手。
+ 档位必须按档高升序；选档规则：取满足「档高 − 基础埋深 ≥ 地形高差」的最小一档，不足兜底最大档。
+ 档位表持久化在程序目录 WallTiers.json；成果 xlsx 不再导出、也不从 xlsx 回读档位表。
+ </summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.ResetToDefault">
+ <summary>恢复内置默认档位（升序）。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.DefaultTiers">
+ <summary>内置默认档位副本（升序），不改变当前内存档位。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.Tiers">
+ <summary>当前档位副本（升序）。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.PickGrade(System.Decimal,System.Boolean@)">
+ <summary>选档：满足「档高 − 基础埋深 ≥ h」的最小档高；都不满足兜底最大档，并记录超差高差。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.FoundationOf(System.Decimal)">
+ <summary>按档高取基础埋深：取不大于该档高的最大一档；比最小档还小则用最小档。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.MaxGrade">
+ <summary>当前最大档高。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.ResetFallbackWarnings">
+ <summary>清空本次计算记录的超差兜底高差（每次设计命令开始时复位）。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.FallbackItems">
+ <summary>本次计算记录的超差高差副本。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.SaveTiers(System.Collections.Generic.List{Slope_ratio.WallTier})">
+ <summary>校验、去重、按档高升序后写入内存档位表，并保存到程序目录 JSON。</summary>
+</member>
+<member name="M:Slope_ratio.WallGradeHelper.ApplyTiers(System.Collections.Generic.List{Slope_ratio.WallTier})">
+ <summary>校验、去重、按档高升序后写入内存档位表。</summary>
+</member>
+<member name="T:Slope_ratio.WallTier">
+ <summary>挡墙档位：档高 + 对应基础埋深。</summary>
+</member>
+<member name="T:Slope_ratio.StationHelper">
+ <summary>
+ 里程桩号格式化助手：纯数字米制里程转为 K1+234 形式。
+ </summary>
+</member>
+<member name="M:Slope_ratio.StationHelper.FormatStation(System.Decimal)">
+ <summary>
+ 米制里程 → 桩号文本：1274 → K1+274；1274.1 → K1+274.1；0 → K0+000。
+ 保留 1 位小数，整米不带小数点；满 1 公里自动进位。
+ </summary>
+</member>
+<member name="T:Slope_ratio.TextHelper">
+ <summary>
+ 通用单行文字助手：统一使用 HW_宋体 文字样式（默认字高 0.3、宽因子 0.7）。
+ 样式/图层在会话内缓存，调用方传入事务与块表记录，可批量插入而不重复查表。
+ </summary>
+</member>
+<member name="M:Slope_ratio.TextHelper.EnsureStyle(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction)">
+ <summary>确保 HW_宋体 文字样式存在，返回其 ObjectId；失败回退当前默认样式。</summary>
+</member>
+<member name="M:Slope_ratio.TextHelper.EnsureLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,System.Int32,ZwSoft.ZwCAD.DatabaseServices.LineWeight)">
+ <summary>确保图层存在，返回其 ObjectId；显式传入颜色（非 7）或线宽（非 ByLayer）时，已存在图层也同步刷新。</summary>
+</member>
+<member name="M:Slope_ratio.TextHelper.AddText(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.String,System.Double,ZwSoft.ZwCAD.Geometry.Point3d,System.Double,ZwSoft.ZwCAD.DatabaseServices.TextHorizontalMode,ZwSoft.ZwCAD.DatabaseServices.TextVerticalMode,System.String,System.Int32,System.Nullable{System.Int32})">
+ <summary>
+ 插入单行文字。高度、旋转角、对齐方式、图层名与缺省颜色由调用方给定；
+ 复用调用方事务，供批量插入。
+ </summary>
+</member>
+<member name="M:Slope_ratio.TextHelper.ResetCache(ZwSoft.ZwCAD.DatabaseServices.Database)">
+ <summary>切换图纸后清空样式/图层缓存，避免复用失效 ObjectId。</summary>
+</member>
+<member name="T:Slope_ratio.TableHelper">
+ <summary>
+ 通用 DataTable 表格绘制助手：网格线 + 居中文字。
+ 默认文字高度 0.3，复用项目通用文字样式；列宽按单元格文字长度自适应，行高按字高给定。
+ </summary>
+</member>
+<member name="M:Slope_ratio.TableHelper.DrawDataTable(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.Data.DataTable,ZwSoft.ZwCAD.Geometry.Point3d,System.Double,System.String)">
+ <summary>把 DataTable 绘制成 CAD 表格；origin 为表格左下角。</summary>
+</member>
+<member name="M:Slope_ratio.TableHelper.MeasureDataTable(System.Data.DataTable,System.Double)">
+ <summary>估算表格外框尺寸（下标 0=宽、1=高），排版口径与 DrawDataTable 一致；
+ 供一次绘制多张表时计算下一张表的位置。</summary>
+</member>
+<member name="M:Slope_ratio.TableHelper.AddLine(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double)">
+ <summary>画一条 0 宽网格线。</summary>
+</member>
+<member name="M:Slope_ratio.TableHelper.DrawCellText(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.String,System.Double,System.Double,System.Double)">
+ <summary>单元格文字：水平居中、垂直居中。</summary>
+</member>
+<member name="M:Slope_ratio.TableHelper.TextWidth(System.String,System.Double)">
+ <summary>估算字符串宽度：全角字符按字高 0.9，半角按 0.55。</summary>
+</member>
+<member name="M:Slope_ratio.TableHelper.HeaderText(System.Data.DataColumn)">
+ <summary>表头显示名：优先 Caption，为空回退 ColumnName。</summary>
+</member>
+<member name="F:Slope_ratio.Class_sloperatio.Eps">
+ <summary>
+ 命令：DrawSlope
+ 功能：根据输入的坡率（如1:2.5），绘制一条二维斜线。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_sloperatio.EnsureMagentaLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String)">
+ <summary>确保图层存在并刷成洋红 RGB(255,0,255)，返回图层 ObjectId。</summary>
+</member>
+<member name="M:Slope_ratio.Class_pilelayout.LayoutPiles">
+ <summary>
+ 命令：hzpz  桩平面布桩
+ 沿所选多段线按中心距批量插入方桩/圆桩属性块，桩编号 1、2、3……递增。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_pilelayout.LocatePoint(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Collections.Generic.List{System.Double},System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Vector2d},System.Collections.Generic.List{System.Double},System.Int32,System.Double,ZwSoft.ZwCAD.Geometry.Point2d@,System.Double@)">
+ <summary>
+ 按沿程距离定位点与切线方向角；转折点处取前后两段方向的平均夹角。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_pilelayout.AverageAngle(ZwSoft.ZwCAD.Geometry.Vector2d,ZwSoft.ZwCAD.Geometry.Vector2d)">
+ <summary>两段方向向量求和后取平均方向角，避免直接角度平均在 180° 附近出错。</summary>
+</member>
+<member name="T:Slope_ratio.PileData">
+ <summary>
+ 桩平面块 XData 参数：1 方桩 / 2 圆桩；方桩直径为空，圆桩宽/高为空。
+ 程序名称 HWpile 为只读标识，用于识别本程序生成的桩块。
+ </summary>
+</member>
+<member name="F:Slope_ratio.PileData.AppName">
+ <summary>XData 程序名称（不可修改）。</summary>
+</member>
+<member name="M:Slope_ratio.PileData.FromXData(ZwSoft.ZwCAD.DatabaseServices.BlockReference)">
+ <summary>从块参照 XData 读取桩参数；非本程序桩块返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.PileData.WriteTo(ZwSoft.ZwCAD.DatabaseServices.BlockReference)">
+ <summary>把桩参数写入块参照 XData。</summary>
+</member>
+<member name="T:Slope_ratio.PileBlockHelper">
+ <summary>
+ 桩平面块通用助手：图层、块定义命名、新建/复用属性块、插入块。
+ 平面布桩（hzpz）与文件导入（impz）共用，避免重复实现。
+ </summary>
+</member>
+<member name="F:Slope_ratio.PileBlockHelper.PlanBlockWidth">
+ <summary>平面布桩 / 文件导入桩块轮廓默认线宽。</summary>
+</member>
+<member name="P:Slope_ratio.PileBlockHelper.LayerSquare">
+ <summary>方桩图层（洋红）。</summary>
+</member>
+<member name="P:Slope_ratio.PileBlockHelper.LayerCircle">
+ <summary>圆桩图层（洋红）。</summary>
+</member>
+<member name="P:Slope_ratio.PileBlockHelper.LayerCenter">
+ <summary>平面中心线图层（青色）。</summary>
+</member>
+<member name="M:Slope_ratio.PileBlockHelper.BuildBlockName(System.Boolean,System.Double,System.Double,System.Double)">
+ <summary>按桩型与截面尺寸生成块名：方桩 前缀_方桩_高_宽；圆桩 前缀_圆桩_直径。</summary>
+</member>
+<member name="M:Slope_ratio.PileBlockHelper.EnsurePileLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String)">
+ <summary>确保桩型图层存在（洋红）；已存在则沿用并刷成洋红，返回图层 ObjectId。</summary>
+</member>
+<member name="M:Slope_ratio.PileBlockHelper.EnsureCenterLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction)">
+ <summary>确保平面中心线图层存在（青色 ACI 4），返回图层 ObjectId。</summary>
+</member>
+<member name="M:Slope_ratio.PileBlockHelper.EnsureBlock(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,System.Boolean,System.Double,System.Double,System.Double,System.Double,System.Double,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId@,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>
+ 新建或复用同名属性块：已存在则返回其块定义与编号属性定义；
+ 否则按截面尺寸绘制方桩矩形 / 圆桩圆，并附加居中编号属性。
+ lineWidth 为桩身轮廓线宽；attHeight 为块内编号属性文字字高。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PileBlockHelper.InsertPile(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.Geometry.Point3d,System.Double,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId,Slope_ratio.PileData)">
+ <summary>
+ 在指定位置插入桩块并写入编号文字；angleRad 为弧度（绕 Z 轴）。
+ 块朝向朝左（cos&lt;0）时编号翻转 180°，保证阅读方向不倒置。
+ </summary>
+</member>
+<member name="M:Slope_ratio.PileBlockHelper.FmtNum(System.Double)">
+ <summary>数字按去尾零格式化为块名用字符串。</summary>
+</member>
+<member name="T:Slope_ratio.PileAnchorHelper">
+ <summary>
+ 桩专用：锚索锚杆块绘图助手与默认间距常量。
+ 仅桩立面（expjs / expdraw）使用，挡墙模块不引用。
+ </summary>
+</member>
+<member name="F:Slope_ratio.PileAnchorHelper.ANCHOR_MD">
+ <summary>通用默认锚杆间距（m），桩未单独录入间距时采用。</summary>
+</member>
+<member name="F:Slope_ratio.PileAnchorHelper.CABLE_BOX_HALF">
+ <summary>锚索块外方半边长（m），方内居中画圆。</summary>
+</member>
+<member name="M:Slope_ratio.PileAnchorHelper.InsertCableBlock(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.String,System.Decimal,System.Decimal)">
+ <summary>在 (x, y) 插入锚索块（外方框内居中画圆）；块名与图层同名。</summary>
+</member>
+<member name="M:Slope_ratio.PileAnchorHelper.EnsureBlock(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>确保锚索块定义存在（外方闭合多段线 + 内圆），存在则复用。</summary>
+</member>
+<member name="M:Slope_ratio.Class_pileexport.ExportPileCoords">
+ <summary>
+ 命令：expz  导出桩坐标（xlsx：桩坐标 + 桩中心线）
+ </summary>
+</member>
+<member name="T:Slope_ratio.Class_pileexport.PileRow">
+ <summary>临时存放桩编号、坐标、转角(度)、沿程里程桩号与桩参数。</summary>
+</member>
+<member name="M:Slope_ratio.Class_pileexport.SelectLayoutPolyline(ZwSoft.ZwCAD.EditorInput.Editor,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>单选一条多段线。</summary>
+</member>
+<member name="M:Slope_ratio.Class_pileexport.ReadVertices(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>读取多段线顶点（XY 平面）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_pileexport.PolylineStation(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},ZwSoft.ZwCAD.Geometry.Point2d)">
+ <summary>
+ 计算点在多段线上的投影点，返回自起点沿多段线的里程（弧长）。
+ 点不在线上时取最近线段的投影位置。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_pileexport.ComparePileNo(System.String,System.String)">
+ <summary>桩编号自然排序：拆成“前缀 + 尾部数字”，先比前缀再比数字。</summary>
+</member>
+<member name="M:Slope_ratio.Class_pileexport.SplitPileNo(System.String,System.String@,System.Int32@)">
+ <summary>拆分桩编号：前缀=开头非数字部分，数字=尾部连续数字；无尾部数字返回 False。</summary>
+</member>
+<member name="M:Slope_ratio.Class_profileexport.ExportProfileData">
+ <summary>
+ 命令：expyd  由剖面图导出桩纵断面数据
+ 分别选择地形线、设计顶纵线(yt)、设计嵌岩线(yb)；三条线各自的转折点分别存入
+ 三个 DataTable（ID/x/y），保存到同一个 xlsx 的三个工作表：地面线 / 设计纵顶线 / 设计嵌岩线。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_profileexport.SelectPolyline(ZwSoft.ZwCAD.EditorInput.Editor,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>单选一条多段线。</summary>
+</member>
+<member name="M:Slope_ratio.Class_profileexport.BuildTable(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>读取多段线顶点，生成 ID/x/y 表并按 x 升序。</summary>
+</member>
+<member name="M:Slope_ratio.Class_profileexport.GetElevationOffset(ZwSoft.ZwCAD.EditorInput.Editor)">
+ <summary>选一个已知高程点：取其绘图 Y(y1)，录入实际高程(y2)，返回偏移量 y2-y1；取消返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Class_profileexport.ApplyYOffset(System.Data.DataTable,System.Decimal)">
+ <summary>对表内所有 y 值叠加高程偏移量（保留 4 位小数）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledesign.DesignPiles">
+ <summary>
+ 命令：expjs  由数据文件计算桩设计数据
+ 读取坐标文件(dt_pm)与纵断面文件(dt_zdm)，按桩号插值冠梁顶/嵌固高程，
+ 计算自由段长度 La、嵌固端 Lb、设计长度(0.5m 向上取整)、设计顶/底高程；
+ 有锚索锚杆时在桩顶与嵌固高程之间布置锚杆，生成 dt_pile_design 覆盖保存。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_piledesign.GetSheet(System.Data.DataSet,System.String)">
+ <summary>按工作表名取表（忽略大小写/首尾空格），找不到返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledesign.PileHalfWidth(System.Data.DataRow)">
+ <summary>桩有效半宽：方桩取桩宽一半，圆桩取桩直径一半。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledesign.AddBeamPt(System.Data.DataTable,System.Data.DataTable,System.Decimal,System.Decimal,System.Decimal)">
+ <summary>向冠梁顶/底表写入同一顶点：顶 y=topY，底 y=topY−梁高。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.DrawProfile">
+ <summary>
+ 命令：expdraw  由数据文件绘制桩纵断面图
+ 读取坐标文件(dt_pm)与纵断面文件(dt_zdm)，先汇总数据算边界，由用户点选绘图区域左下角，
+ 再画地形线、嵌固线、各桩、冠梁、高程符号、桩编号与桩长标注。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.EnsureLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,System.Int32)">
+ <summary>确保图层存在并按 ACI 颜色设置，返回图层 ObjectId。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.GetSheet(System.Data.DataSet,System.String)">
+ <summary>按工作表名取表（忽略大小写/首尾空格），找不到返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.CollectProfile(System.Data.DataTable,System.String,System.String,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>从 DataTable 收集两列顶点（不绘图）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.AddProfileLine(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Double)">
+ <summary>按顶点列表绘制一条多段线（按 X 排序，整体平移偏移）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.AddPileBody(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>桩身闭合多段线：左右边线顶端按梁底插值，整体平移偏移。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.AddSeg(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>两点封口多段线（宽度同冠梁），整体平移偏移。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.AddPileTagBlock(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.ObjectId,Slope_ratio.Class_piledraw.PileDraw,System.Double,System.Double)">
+ <summary>
+ 桩底编号截面块：复用平面桩块定义（方桩矩形 / 圆桩圆），不旋转插入到桩底下方偏移处，
+ 同时显示截面形状与编号；截面尺寸取自设计表。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.DrawBeamTable(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Data.DataTable,System.Data.DataTable)">
+ <summary>按设计计算已保存的冠梁顶/底表绘制冠梁：顶/底折线 + 两端封口。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.Fmt2(System.Decimal)">
+ <summary>数值格式：最多 2 位小数，去尾零（13 → "13"，13.5 → "13.5"，13.25 → "13.25"）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_piledraw.UpdateBounds(System.Double,System.Double,System.Double@,System.Double@,System.Double@,System.Double@)">
+ <summary>更新边界极值。</summary>
+</member>
+<member name="T:Slope_ratio.Class_pileimport">
+ <summary>
+ 命令：impz  从数据文件导入桩平面布置
+ 读取 expz 导出的 xlsx（桩坐标 / 桩中心线），按原坐标 X、Y 直接绘制
+ 中心线与各桩块（桩型、截面尺寸、旋转方向取自文件），不做点位干预。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_pileimport.DrawCenterLine(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Data.DataTable)">
+ <summary>按中心线表顶点绘制开放多段线（按 ID 顺序）。</summary>
+</member>
+<member name="T:Slope_ratio.Class_wallexport">
+ <summary>
+ 锚杆挡墙命令1：mgexp  导出立面数据到数据文件
+ 分别选择设计顶纵线、设计底纵线存入 dt_sqx_yt / dt_sqx_yb（x、y，Decimal）；
+ 点选起讫位置并校验 X 落在两条纵线范围内；dt_x_start_end 记录 x_start、x_end（一行）；
+ 导出为 xlsx（工作表：设计顶纵线 / 设计底纵线 / 起讫位置）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_wallexport.SelectPolyline(ZwSoft.ZwCAD.EditorInput.Editor,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>单选一条多段线。</summary>
+</member>
+<member name="M:Slope_ratio.Class_wallexport.BuildProfile(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>读取多段线顶点，生成 x/y 表（Decimal）并按 x 升序。</summary>
+</member>
+<member name="M:Slope_ratio.Class_wallexport.MinX(System.Data.DataTable)">
+ <summary>取 x 列最小值。</summary>
+</member>
+<member name="M:Slope_ratio.Class_wallexport.MaxX(System.Data.DataTable)">
+ <summary>取 x 列最大值。</summary>
+</member>
+<member name="M:Slope_ratio.Class_wallexport.GetElevationOffset(ZwSoft.ZwCAD.EditorInput.Editor)">
+ <summary>选一个已知高程点：取其绘图 Y(y1)，录入实际高程(y2)，返回偏移量 y2-y1；取消返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Class_wallexport.ApplyYOffset(System.Data.DataTable,System.Decimal)">
+ <summary>对表内所有 y 值叠加高程偏移量（保留 4 位小数）。</summary>
+</member>
+<member name="T:Slope_ratio.Class_walldraw">
+ <summary>
+ 锚杆挡墙命令2：mgdraw  导入立面数据绘图
+ 只读 mgjs 计算保存的 xlsx（肋柱设计数据 / 冠梁顶 / 冠梁底 / 顶/底纵线 / 起讫位置），
+ 按表内既有高程与边线顶 y 直接画线；本命令不做复杂计算、不回写文件。
+ 各 DataTable 列类型均为 Decimal。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_walldraw.DrawAnchors(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.Collections.Generic.List{Slope_ratio.Class_walldraw.WallRib})">
+ <summary>纯绘图：首锚标高取 top_anchor_y，其后按 MD 依次向下，共 anchor_num 根。</summary>
+</member>
+<member name="M:Slope_ratio.Class_walldraw.DrawRibs(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Collections.Generic.List{Slope_ratio.Class_walldraw.WallRib})">
+ <summary>逐根绘制肋柱：左右边线顶 y 直接取表内 左边线顶y / 右边线顶y。</summary>
+</member>
+<member name="M:Slope_ratio.Class_walldraw.DrawBeam(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Data.DataTable,System.Data.DataTable)">
+ <summary>按冠梁顶/底表画顶线、底线与起讫端封口。</summary>
+</member>
+<member name="M:Slope_ratio.Class_walldraw.DrawProfile(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Data.DataTable)">
+ <summary>按纵线表(x/y)绘制一条开放多段线，全局宽度 0（随层）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_walldraw.ProfilePolyline(System.Data.DataTable)">
+ <summary>读 x/y 表生成多段线；无顶点返回 Nothing。</summary>
+</member>
+<member name="T:Slope_ratio.Class_walldesign">
+ <summary>
+ 锚杆挡墙命令：mgjs  纵断面设计计算（对应桩 expjs）
+ 读取 mgexp 导出的 xlsx（设计顶纵线 / 设计底纵线 / 起讫位置），录入肋柱宽度 PW、
+ 肋柱间距 PD、冠梁高度 GH、锚杆间距 MD、顶/底锚杆净距 T_min_dis / B_min_dis；
+ 按间距布肋柱并插值计算顶/底高程与锚杆数量、间距串，覆盖保存肋柱数据。
+ 除 top_anchor_y 为首锚标高（Decimal，已向下 0.5m 取整）外，各 DataTable 列类型均为 Decimal。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_walldesign.AddRib(System.Data.DataTable,System.Data.DataTable,System.Data.DataTable,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,Slope_ratio.WallAnchorHelper.AnchorMode,System.Decimal,System.Nullable{System.Decimal}@)">
+ <summary>插值计算一根肋柱的高程、长度与锚杆布置，写入肋柱数据表；成功返回 1。</summary>
+</member>
+<member name="M:Slope_ratio.Class_walldesign.AddSum(System.Data.DataTable,System.Int32@,System.String,System.Decimal,System.String)">
+ <summary>向汇总表追加一行工程量。</summary>
+</member>
+<member name="M:Slope_ratio.Class_walldesign.BuildBeamTables(System.Data.DataTable,System.Data.DataTable,System.Decimal,System.Data.DataTable@,System.Data.DataTable@)">
+ <summary>生成冠梁顶/底折线顶点表：首柱左边线起、末柱右边线止，顶高程取顶纵线插值，底=顶−GH。</summary>
+</member>
+<member name="M:Slope_ratio.Class_walldesign.PolylineLength(System.Data.DataTable)">
+ <summary>折线表(x/y)逐段求长度，返回 Decimal。</summary>
+</member>
+<member name="T:Slope_ratio.WallAnchorHelper">
+ <summary>
+ 锚杆挡墙专用：锚杆高程排布计算与锚杆块绘图助手。
+ 仅挡墙立面（mgjs / mgdraw）使用，桩模块不引用。
+ </summary>
+</member>
+<member name="T:Slope_ratio.WallAnchorHelper.AnchorMode">
+ <summary>锚杆布置方式：1 自下而上（锚杆与地面线平行），2 自上而下（锚杆与顶梁平行），3 横平竖直。</summary>
+</member>
+<member name="F:Slope_ratio.WallAnchorHelper.AnchorMode.BottomUp">
+ <summary>自设计底纵线向上起排，锚杆与地面线平行。</summary>
+</member>
+<member name="F:Slope_ratio.WallAnchorHelper.AnchorMode.TopDown">
+ <summary>自设计顶纵线向下起排，锚杆与顶梁平行。</summary>
+</member>
+<member name="F:Slope_ratio.WallAnchorHelper.AnchorMode.Aligned">
+ <summary>各肋柱锚杆对齐到同一排线网格，锚杆横平竖直；基准高程由首柱确定，后续柱按自身柱顶向上补排。</summary>
+</member>
+<member name="M:Slope_ratio.WallAnchorHelper.CalcAnchorsByMode(Slope_ratio.WallAnchorHelper.AnchorMode,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Decimal,System.Nullable{System.Decimal}@)">
+ <summary>
+ 按指定方式计算单根肋柱的锚杆布置，返回自上而下锚杆标高列表。
+ </summary>
+ <param name="mode">布置方式</param>
+ <param name="yTop">肋柱顶高程（y_pile_top）</param>
+ <param name="ytSqx">设计顶纵线高程</param>
+ <param name="yGround">地面（嵌固）高程（yb_sqx）</param>
+ <param name="md">锚杆间距</param>
+ <param name="tMin">最上方锚杆距肋柱顶最小距离</param>
+ <param name="bMin">最下方锚杆距地面最小距离</param>
+ <param name="disStart">起始锚杆距地面线（方式1）或顶纵线（方式2）的距离</param>
+ <param name="yFirstAnchor">方式3 首柱首锚高程（跨肋柱共享，首柱写入，后续柱对齐）</param>
+</member>
+<member name="M:Slope_ratio.WallAnchorHelper.FillDown(System.Decimal,System.Decimal,System.Decimal,System.Decimal)">
+ <summary>自首锚标高向下按 md 排布，末锚距地面须 ≥ bMin；返回自上而下标高列表。</summary>
+</member>
+<member name="M:Slope_ratio.WallAnchorHelper.InsertAnchorBlock(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.String,System.Decimal,System.Decimal)">
+ <summary>在 (x, y) 插入锚杆块（圆心在插入点的圆）；块名与图层同名。</summary>
+</member>
+<member name="M:Slope_ratio.WallAnchorHelper.EnsureBlock(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>确保锚杆块定义存在（圆），存在则复用。</summary>
+</member>
+<member name="T:Slope_ratio.AnchorResult">
+ <summary>锚杆计算结果：自上而下锚杆标高列表。</summary>
+</member>
+<member name="T:Slope_ratio.Class_Anchor">
+ <summary>
+ 边坡锚杆命令（边坡绘制组）：
+ adrw 选坡绘制锚杆：点取坡面起终点，输入倾角/长度，从较低处向高处等间距布置，参数写入 XData，头部标注随参数生成。
+ asgl 绘制单根锚杆：点插入点与方向点定左右，参数取默认值，后续用 aedt 调整。
+ aedt 修改锚杆参数：弹窗编辑名称/类型/倾角/长度/锚固段/直径，起点与水平侧别不变，仅更新终点、XData 与标注。
+ abrs 锚杆格式刷：以源锚杆参数套用至多选目标锚杆，刷新图形与标注。
+ 锚杆多段线与标注文字通过 XData 双向句柄挂接，改参数时按句柄直取文字，不做就近猜测。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_Anchor.DrawSlopeAnchors">
+ <summary>adrw：选坡绘制锚杆。</summary>
+</member>
+<member name="M:Slope_ratio.Class_Anchor.DrawSingleAnchor">
+ <summary>asgl：绘制单根锚杆/索。点插入点与方向点（仅定左右），参数取默认值，后续用 aedt 调整。</summary>
+</member>
+<member name="M:Slope_ratio.Class_Anchor.EditAnchor">
+ <summary>aedt：弹窗编辑锚杆参数，起点与水平侧别不变，更新终点、XData 与标注。</summary>
+</member>
+<member name="M:Slope_ratio.Class_Anchor.AppendAnchor(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,Slope_ratio.AnchorData)">
+ <summary>绘制一根锚杆多段线 + 标注，双向写入句柄挂接 XData。</summary>
+</member>
+<member name="M:Slope_ratio.Class_Anchor.CountAnchors(System.Double,System.Double)">
+ <summary>按坡面长度 slopeLen 与间距 spacing 计算锚杆数量（n 从 2 起，端隙 ≤ spacing 即停）。</summary>
+</member>
+<member name="T:Slope_ratio.AnchorData">
+ <summary>锚杆参数（XData 持久化）：1 锚杆 / 2 锚索；锚固段仅锚索填写。</summary>
+</member>
+<member name="F:Slope_ratio.AnchorData.DefaultAnchorName">
+ <summary>锚杆默认名称。</summary>
+</member>
+<member name="F:Slope_ratio.AnchorData.DefaultCableName">
+ <summary>锚索默认名称（设计锚固力）。</summary>
+</member>
+<member name="F:Slope_ratio.AnchorData.DefaultCableLength">
+ <summary>锚索默认总长（m）。</summary>
+</member>
+<member name="F:Slope_ratio.AnchorData.DefaultCableBond">
+ <summary>锚索默认锚固段长度（m）。</summary>
+</member>
+<member name="T:Slope_ratio.AnchorEditForm">
+ <summary>锚杆参数编辑对话框：名称/类型/倾角/长度/锚固段/钻孔直径，确认后回写 XData 与图形。</summary>
+</member>
+<member name="P:Slope_ratio.AnchorEditForm.Result">
+ <summary>确认后的参数（仅 DialogResult.OK 时有效）。</summary>
+</member>
+<member name="T:Slope_ratio.Class_AnchorBrush">
+ <summary>
+ 边坡锚杆格式刷：abrs。
+ 先选一根源锚杆读取其 XData 参数，再框选/点选多根目标锚杆，按源参数回写并刷新几何与标注文字；
+ 目标锚杆的起点与左右侧别保持不变。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Module_declear_dq">
+ <summary>
+ 挡墙模块阈值常量：最小分段长度、墙底标高合并阈值等。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Module_declear_dq.MinSegmentLength">
+ <summary>合并后挡墙最小长度（m）；起始、终止分割线均为强制线时不受此限。</summary>
+</member>
+<member name="F:Slope_ratio.Module_declear_dq.BotElevThreshold">
+ <summary>同一小挡墙分组内允许的墙底标高最大差值（m）。</summary>
+</member>
+<member name="F:Slope_ratio.Module_declear_dq.MinRetainHeight">
+ <summary>最小支挡高度阈值（m）：地形高差低于该值的剖分线不设墙；设为 0 时任意填方均设墙，填挖零点即墙端。</summary>
+</member>
+<member name="T:Slope_ratio.Class_RetainDesign">
+ <summary>
+ 重力式挡墙纵断面设计计算命令：rwjs。
+ 读入「挡墙纵设线 / 挡墙纵地线 / 起讫位置」三表，依次生成：
+ dt_section 分段 → dt_fgx 分割线 → dt_dq_ini 挡墙初始 → dt_dq_final 合并成果 → dt_sum 工程量汇总，
+ 连同档高库与原始线位另存结果 xlsx。倾斜墙顶段本期不设挡墙，仅在分段表记录类型。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDesign.AddRange(System.Collections.Generic.SortedSet{System.Decimal},System.Data.DataTable,System.Decimal,System.Decimal)">
+ <summary>收集线位落在 (x0,x1) 内的折点 X。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDesign.IntersectXThreshold(System.Data.DataTable,System.Data.DataTable,System.Decimal,System.Decimal,System.Decimal)">
+ <summary>求设线与地线高差等于阈值 t 的交点 X：沿原始折点分段，端点差值变号后线性插值；t=0 即填挖零点。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDesign.GroupLen(System.Collections.Generic.List{System.Data.DataRow})">
+ <summary>分组水平长度（m）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDesign.AssignWallNames(System.Data.DataTable)">
+ <summary>
+ 按成果表顺序赋展示名称：挡墙分段名称为分段出现顺序号（从 1 递增，非分段号）；
+ 挡墙名称 = 分段名称-段内序号，段内序号从 1 起、进入下一段重置。分段号/挡墙编号/id 保持不动。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Class_RetainDesign.SectionRun">
+ <summary>相邻同类型填方区间合并后的分段描述。</summary>
+</member>
+<member name="T:Slope_ratio.Class_RetainDraw">
+ <summary>
+ 挡墙立面图绘制命令：rwdraw。
+ 读 rwjs 计算保存的成果 xlsx（挡墙成果 / 挡墙纵设线 / 挡墙纵地线），
+ 按原坐标或指定左下点绘制纵线、挡墙轮廓、基础埋深线与挡墙编号；本命令不回写文件。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.DrawWall(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,Slope_ratio.Class_RetainDraw.WallRow)">
+ <summary>挡墙轮廓闭合多边形：墙顶线、两侧竖边、墙底线。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.DrawDeepLine(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,Slope_ratio.Class_RetainDraw.WallRow)">
+ <summary>基础埋深线：墙底标高 + 基础埋深，沿挡墙长度画一条细线；埋深为 0 时不画。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.DrawLabel(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,Slope_ratio.Class_RetainDraw.WallRow)">
+ <summary>挡墙名称标注：墙高中点居中。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.DrawStations(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Collections.Generic.List{Slope_ratio.Class_RetainDraw.WallRow})">
+ <summary>桩号线：取各墙起止边界去重位置，墙顶以上画竖线并标注桩号；桩号文字取自成果表起止桩号列。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.DrawStationNote(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.Decimal,System.String,System.Boolean,System.Double)">
+ <summary>分段起止桩号线旁的设计起点 / 终点说明（竖排，右上对齐桩号线末端，横向偏移 0.05）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.ResolveStation(System.String,System.Decimal)">
+ <summary>桩号文字：优先用成果表桩号列；可解析为里程时转 K1+234 形式，缺列时回退按 x 里程格式化。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.DrawElevations(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.String,Slope_ratio.Class_RetainDraw.WallRow)">
+ <summary>墙顶、墙底高程符号：均取小挡墙中点位置；墙底用倒三角（尖点向下）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.DrawDims(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,Slope_ratio.Class_RetainDraw.WallRow)">
+ <summary>水平长度标注（墙顶以上）与竖向挡墙高度标注（墙侧）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainDraw.DrawProfile(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Data.DataTable)">
+ <summary>按 x/y 表绘制纵线开放多段线。</summary>
+</member>
+<member name="T:Slope_ratio.Module_DqPlan">
+ <summary>
+ 挡墙平面布置（导出 / 桩号匹配 / 布置图）共享助手：表名常量、取表、单元格解析、选线与顶点读取。
+ 数值列一律 Decimal，仅 id / 编号等序号列为 Integer。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Module_DqPlan.GetSheet(System.Data.DataSet,System.String)">
+ <summary>按表名（忽略大小写与首尾空白）取表，找不到返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Module_DqPlan.Cell(System.Data.DataRow,System.String)">
+ <summary>取单元格文本；列名先精确匹配，再按后缀忽略大小写匹配。</summary>
+</member>
+<member name="M:Slope_ratio.Module_DqPlan.ToDec(System.String)">
+ <summary>不变量格式解析 Decimal；失败返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Module_DqPlan.LastStation(System.Data.DataTable,System.String)">
+ <summary>取指定数值列的最后一个有效里程（按表内顺序）。</summary>
+</member>
+<member name="M:Slope_ratio.Module_DqPlan.SelectPolyline(ZwSoft.ZwCAD.EditorInput.Editor,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>单选一条多段线；取消/ESC 返回 False。</summary>
+</member>
+<member name="M:Slope_ratio.Module_DqPlan.ReadVertices(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>读取多段线顶点（XY 平面）。</summary>
+</member>
+<member name="T:Slope_ratio.Class_RetainPlane">
+ <summary>
+ 挡墙平面布置线导出命令：rwpm。
+ 选择一条多段线，提取顶点坐标与自起点累计里程（桩号），导出到 xlsx；
+ 工作表「挡墙中心线坐标」，默认文件名「HW_挡墙平面数据」。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Class_RetainMatch">
+ <summary>
+ 挡墙设计坐标匹配命令：rwst。
+ 先选挡墙平面数据文件（挡墙中心线坐标 / dt_dq_pm），再选挡墙纵断面成果文件（挡墙成果）；
+ 校验纵断面终止桩号末值不超过平面线终点里程，按桩号在平面线上线性插值起止坐标，
+ 生成「挡墙设计坐标表」（含挡墙长度、起止顶高程）并覆盖保存回平面数据文件。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainMatch.CopyResultVal(System.Data.DataRow,System.String,System.String,System.Int32)">
+ <summary>成果数值写入结果行：可解析则按指定位数四舍五入，否则写 DBNull。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainMatch.SetCoord(System.Data.DataRow,System.String,System.Nullable{System.Decimal})">
+ <summary>坐标插值为空时写 DBNull，否则四舍五入到 4 位小数。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainMatch.AddMarkRow(System.Data.DataTable,System.Data.DataRow,System.String,System.String,System.String,System.String,System.String)">
+ <summary>从设计坐标表行取桩号/坐标追加一条分段桩号表记录。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainMatch.AddMarkPoint(System.Data.DataTable,System.Decimal,System.Nullable{System.Decimal},System.Nullable{System.Decimal},System.String,System.String)">
+ <summary>向分段桩号表追加一条桩号/坐标/类型/标记文字记录。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainMatch.MarkHasStation(System.Data.DataTable,System.Decimal)">
+ <summary>分段桩号表是否已含指定桩号（容差比较）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainMatch.PickXlsx(System.String)">
+ <summary>弹出 xlsx 选择框；取消返回空串。</summary>
+</member>
+<member name="T:Slope_ratio.Class_RetainLayout">
+ <summary>
+ 挡墙平面布置图绘制命令：rwlay。
+ 数据源为「挡墙分段桩号表」（桩号 / x / y / 类型 / 标记文字）：
+ 中心线细线贯穿全部点；分段起终、平面转折点、挡墙分割点按类型分层画桩号线与桩号文字；
+ 分段起终之间叠加加粗墙身折线；标记文字非空时一并绘制。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainLayout.ReadMarks(System.Data.DataTable)">
+ <summary>读取分段桩号表：桩号 / x / y / 类型 / 标记文字。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainLayout.ComputeAngles(System.Collections.Generic.List{Slope_ratio.Class_RetainLayout.MarkPt})">
+ <summary>
+ 计算各点切线角：直线段取沿前进方向；地形转折处取前后两段单位方向向量之和的角（方向平均）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainLayout.DrawPolyline(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Collections.Generic.List{Slope_ratio.Class_RetainLayout.MarkPt},System.Double)">
+ <summary>沿顶点连成多段线，按给定全局线宽与图层输出。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainLayout.DrawWallSegments(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Collections.Generic.List{Slope_ratio.Class_RetainLayout.MarkPt})">
+ <summary>加粗墙身折线：按分段起始开段，段内挡墙分割点与平面转折点依次入段，分段终止闭段，分段间隙不连线。</summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainLayout.DrawMarks(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.Collections.Generic.List{Slope_ratio.Class_RetainLayout.MarkPt})">
+ <summary>各类型点桩号线 / 桩号文字；分段起终额外绘制标记文字。</summary>
+</member>
+<member name="T:Slope_ratio.Class_RetainTable">
+ <summary>
+ 挡墙设计坐标表绘制命令：rwtb。
+ 选择挡墙平面数据文件，读取「挡墙设计坐标表」，按点选左下角把表格绘制到 CAD；回车按原坐标绘制。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_RetainTable.FormatStationColumn(System.Data.DataTable,System.String)">
+ <summary>把指定桩号列中的纯数字里程转为 K+ 桩号文本；已是桩号文本的保持不变。</summary>
+</member>
+<member name="T:Slope_ratio.Class_WallTierConfig">
+ <summary>
+ 档高库编辑命令：rwcfg。
+ 弹窗维护程序目录 WallTiers.json；保存前校验数值、去重并按挡墙高度升序，不导出/回读 xlsx。
+ </summary>
+</member>
+<member name="T:Slope_ratio.WallTierEditForm">
+ <summary>挡墙高度列表编辑对话框：新增、删除、恢复默认、保存到 JSON。</summary>
+</member>
+<member name="T:Slope_ratio.Class_XlsxTable">
+ <summary>
+ 通用 xlsx 表格绘制命令：xltb。
+ 选择 xlsx 文件后列出全部非空工作表，由用户选择要绘制的表；
+ 载入临时 DataTable（列结构沿用工作表首行表头），点选绘图左下角后调用通用表格助手绘制。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Class_GrayMap">
+ <summary>
+ 地形图一键置灰命令：graymap。
+ 确认后提示输入置灰色号（默认 253，范围 0-256：0=随块、256=随层、1-255=ACI 索引色），
+ 把所有图层默认色改为该色，所有对象颜色改为随层（含块定义内对象、文字等）；
+ DGX 图层线宽设为 0，DGX 层对象线宽改为随层。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_GrayMap.BuildAciColor(System.Int32)">
+ <summary>按 ACI 号构造颜色：0=随块、256=随层、1-255=索引色。</summary>
+</member>
+<member name="T:Slope_ratio.Class_ClipMap">
+ <summary>
+ 地形图裁切命令：clipmap。
+ 选择一条边界多段线（首尾相连即可，不要求闭合，支持轻量/二维/三维多段线）作为边界，清理边界外对象：
+ 块参照 / 文字 / 点 / 属性按定位点判断；直线、多段线逐段与边界求交，只保留内侧段；
+ 圆弧 / 圆 / 椭圆及其他对象按中心（包围盒中心）判断。
+ 边界自身保留，仅处理模型空间顶级对象。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.SelectBoundary(ZwSoft.ZwCAD.EditorInput.Editor,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>选择一条边界多段线（首尾相连即可，不要求闭合）作为裁切边界；ESC / 取消返回 False。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.ReadPolygon(ZwSoft.ZwCAD.DatabaseServices.Polyline)">
+ <summary>读取边界多段线顶点为平面多边形。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.ReadBoundaryPolygon(ZwSoft.ZwCAD.DatabaseServices.Entity)">
+ <summary>边界实体转平面多边形：轻量多段线取顶点；老式二维/三维多段线取拉伸点（弧段按弦近似）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.BoundaryCurve(ZwSoft.ZwCAD.DatabaseServices.Entity)">
+ <summary>边界实体转用于求交的轻量多段线；老式多段线按顶点在内存中重建（弧段按弦近似）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.Classify(ZwSoft.ZwCAD.DatabaseServices.Entity,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Collections.Generic.List{ZwSoft.ZwCAD.DatabaseServices.ObjectId},System.Collections.Generic.List{ZwSoft.ZwCAD.DatabaseServices.ObjectId},System.Collections.Generic.List{ZwSoft.ZwCAD.DatabaseServices.ObjectId},System.Collections.Generic.List{ZwSoft.ZwCAD.DatabaseServices.ObjectId})">
+ <summary>按实体类型判定归属：加入待删除或待裁断列表。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.DimensionOutside(ZwSoft.ZwCAD.DatabaseServices.Dimension,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>标注是否整体落在边界外：线性/对齐标注取两条界线引出点，其余类型取文字位置；任一在内返回 False。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.PolylineHasInside(ZwSoft.ZwCAD.DatabaseServices.Polyline,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>多段线是否存在落在边界内的顶点。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.TrimLine(ZwSoft.ZwCAD.DatabaseServices.Line,ZwSoft.ZwCAD.DatabaseServices.Polyline,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>裁断跨边界直线：保留在内侧的一端，外侧端点替换为与边界的最近交点；交点 Z 按原线段端点标高插值。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.InterpolatePointZ(ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d)">
+ <summary>线段 a→b 上平面交点 ip 的 Z 按平面距离比例线性插值，返回保留标高的 3D 交点。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.NearestPoint(ZwSoft.ZwCAD.Geometry.Point3dCollection,ZwSoft.ZwCAD.Geometry.Point3d)">
+ <summary>交点集合中距参考点最近的点。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.TrimPolyline(ZwSoft.ZwCAD.DatabaseServices.Polyline,ZwSoft.ZwCAD.DatabaseServices.Polyline,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction)">
+ <summary>
+ 逐段裁断多段线：保留边界内侧的折线段，重组为一条或多条新多段线，原线删除。
+ 返回生成的内侧片段条数。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.TrimLegacyPolyline(ZwSoft.ZwCAD.DatabaseServices.Entity,ZwSoft.ZwCAD.DatabaseServices.Polyline,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction)">
+ <summary>
+ 裁断老式二维 / 三维多段线：提取顶点逐段裁断，重建为轻量多段线，原线删除。返回片段条数。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.StretchPoints(ZwSoft.ZwCAD.DatabaseServices.Entity)">
+ <summary>提取实体拉伸点（顶点）的平面坐标。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.LegacyElevation(ZwSoft.ZwCAD.DatabaseServices.Entity)">
+ <summary>读取老式多段线的标高：取首个拉伸点的 Z；取不到返回 0。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.LegacyPolylineHasInside(ZwSoft.ZwCAD.DatabaseServices.Entity,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>老式多段线是否存在落在边界内的顶点。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.BuildFragments(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Boolean,ZwSoft.ZwCAD.DatabaseServices.Polyline,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>逐段裁断：由顶点序列生成边界内侧的折线段片段。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.AppendFragments(System.Collections.Generic.List{System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d}},ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.Colors.Color,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.LineWeight,System.Double,System.Double,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction)">
+ <summary>按原线属性把内侧片段写回为轻量多段线；保留原线标高（Elevation）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.FinishFragment(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d}@,System.Collections.Generic.List{System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d}})">
+ <summary>结束当前片段：点数不少于 2 才收入片段列表。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.TrimHatch(ZwSoft.ZwCAD.DatabaseServices.Hatch,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction)">
+ <summary>
+ 裁剪并重建填充：提取外环边界，用边界多边形裁剪，按原图案在内侧新建填充，删除原填充。
+ 裁剪后无有效区域时仅删除原填充。返回 True 表示已生成内侧填充，False 表示整体删除。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.HatchOuterPoints(ZwSoft.ZwCAD.DatabaseServices.Hatch)">
+ <summary>读取填充第一个外环的平面顶点；无法提取时返回空列表。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.IsOuterLoop(ZwSoft.ZwCAD.DatabaseServices.HatchLoopTypes)">
+ <summary>判断环类型是否为外环（排除文字、岛洞等内环）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.PolygonClip(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>Sutherland–Hodgman 多边形裁剪：返回 subject 落在 clip 内的多边形。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.SignedArea(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>多边形有符号面积（正值逆时针，负值顺时针）。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.InsideHalfPlane(ZwSoft.ZwCAD.Geometry.Point2d,ZwSoft.ZwCAD.Geometry.Point2d,ZwSoft.ZwCAD.Geometry.Point2d,System.Double)">
+ <summary>点是否位于边 A→B 的多边形内侧半平面。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.LineSegIntersect(ZwSoft.ZwCAD.Geometry.Point2d,ZwSoft.ZwCAD.Geometry.Point2d,ZwSoft.ZwCAD.Geometry.Point2d,ZwSoft.ZwCAD.Geometry.Point2d)">
+ <summary>求线段 S-E 与线段 A-B 的交点；不相交返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.SegmentIntersection(ZwSoft.ZwCAD.Geometry.Point2d,ZwSoft.ZwCAD.Geometry.Point2d,ZwSoft.ZwCAD.DatabaseServices.Polyline)">
+ <summary>求线段 a-b 与边界的交点；无交点返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.BoundsCenter(ZwSoft.ZwCAD.DatabaseServices.Entity)">
+ <summary>取实体几何包围盒中心；无法获取时返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Class_ClipMap.InPolygon(ZwSoft.ZwCAD.Geometry.Point3d,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>射线法判断平面点是否在多边形内（边界上视为在内）。</summary>
+</member>
+<member name="T:Slope_ratio.TunnelParams">
+ <summary>
+ 城门型隧洞参数：字段与原隧洞 JSON 输入项保持一致；未读取到的字段采用模板默认值。
+ </summary>
+</member>
+<member name="T:Slope_ratio.TunnelDataHelper">
+ <summary>
+ 隧洞 JSONC 参数读取助手；当前插件不引入 Newtonsoft.Json，按键名正则提取数值与字符串。
+ </summary>
+</member>
+<member name="T:Slope_ratio.TunnelDxfBuilder">
+ <summary>
+ 按旧隧洞程序的 NetDXF 几何口径生成离屏 DXF 文档；本类不直接写当前 CAD 图纸。
+ 生成结果由命令层写入临时 DXF，再通过侧库 DxfIn + Database.Insert 粘贴到当前图纸。
+ </summary>
+</member>
+<member name="M:Slope_ratio.TunnelDxfBuilder.EnsureTextStyle(netDxf.DxfDocument)">
+ <summary>确保离屏 DXF 内存在本程序默认 HW_宋体 文字样式。</summary>
+</member>
+<member name="M:Slope_ratio.TunnelDxfBuilder.AddReportText(netDxf.DxfDocument,System.String)">
+ <summary>在断面下方追加工程量说明大段文字，沿用默认 HW_宋体 与 3.5 字高。</summary>
+</member>
+<member name="T:Slope_ratio.TunnelQuantityCalculator">
+ <summary>
+ 隧洞工程量计算：口径完全沿用旧独立程序 Module_strcture.vb，仅基于已生成的离屏断面实体取长度/半径。
+ </summary>
+</member>
+<member name="T:Slope_ratio.TunnelExcelExporter">
+ <summary>
+ 隧洞工程量表导出：沿用旧程序四列结构（项目名称、单位、数量、备注），输出 .xlsx。
+ </summary>
+</member>
+<member name="T:Slope_ratio.ClassTunnelDraw">
+ <summary>
+ 隧洞断面绘图命令：tndraw。
+ 先用 NetDXF 在离屏文档中按旧程序几何口径生成断面，临时 DXF 读入侧库后，
+ 由用户指定绘图区域左下角，再整体 Insert 到当前图纸；不改动既有边坡、挡墙、桩模块。
+ </summary>
+</member>
+<member name="T:Slope_ratio.ClassTunnelEditor">
+ <summary>
+ 隧洞参数编辑命令：tncfg。
+ 选择 JSONC 参数文件后启动本地网页编辑器；编辑器实例由插件会话保留，避免命令结束后本地服务失效。
+ </summary>
+</member>
+<member name="T:Slope_ratio.JsonSavedEventArgs">
+ <summary>
+ 保存完成事件参数。
+ </summary>
+</member>
+<member name="T:Slope_ratio.JsonWebEditor">
+ <summary>
+ JSON 网页编辑器（无界面，纯类，可直接放入现有项目）。
+
+ 用法：
+ <code>
+ Using editor As New JsonWebEditor("C:\路径\xxx.json")
+     AddHandler editor.Saved, Sub(s, e) Console.WriteLine("已保存 " &amp; e.FilePath)
+     editor.Open()          ' 启动本地服务 + 用默认浏览器打开编辑页
+     Console.ReadLine()     ' 进程需保持存活；Dispose 后网页失效
+ End Using
+ </code>
+
+ JSON 文件支持 JSONC 注释。行尾注释可用 | 分成三段来约束输入：
+   "width": 2, // 列名|double:0.1~20|这里写较长的注释说明
+   "type": 1,  // 超前支护类型|enum:0=无,1=超前小导管,2=超前锚杆|说明文字
+ 类型支持：double、int、string、bool、enum:值1=说明,值2=说明…
+ 数值范围写法：double:最小~最大（单边如 int:0~ 或 double:~20）。
+ 不写类型时按当前值自动推断（数字→数字框、带引号→文本框）。
+ </summary>
+</member>
+<member name="E:Slope_ratio.JsonWebEditor.Saved">
+ <summary>浏览器里点保存、文件写回成功后触发（在工作线程上触发）。</summary>
+</member>
+<member name="P:Slope_ratio.JsonWebEditor.JsonPath">
+ <summary>要编辑的 JSON 文件完整路径。</summary>
+</member>
+<member name="P:Slope_ratio.JsonWebEditor.Port">
+ <summary>实际使用的本地端口（Open 之后有效）。</summary>
+</member>
+<member name="P:Slope_ratio.JsonWebEditor.Url">
+ <summary>编辑页地址（Open 之后有效，浏览器可手动访问）。</summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.Open">
+ <summary>
+ 启动本地 HTTP 服务，并用系统默认浏览器打开编辑页面。
+ </summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.Start">
+ <summary>只启动服务不打开浏览器（返回页面地址）。</summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.Refresh">
+ <summary>立即根据磁盘上的最新文件重新生成页面（浏览器刷新即可看到）。</summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.BuildCache">
+ <summary>读取文件并生成页面，结果缓存到 htmlCache。调用方需持有 syncRoot。</summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.ReadTextSmart(System.String)">
+ <summary>读取文件：检测 UTF-8 BOM；严格校验 UTF-8，非法则按 GB18030 处理。</summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.SaveBody(System.Byte[])">
+ <summary>把浏览器提交的内容写回磁盘（保留 BOM / 原编码），并触发 Saved 事件。</summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.HasSpec(System.String,System.Text.RegularExpressions.Regex)">
+ <summary>注释中是否含有类型标记段。</summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.ParseSpec(System.String,Slope_ratio.JsonWebEditor.RowSpec@)">
+ <summary>解析类型标记段：kind[:arg]。</summary>
+</member>
+<member name="M:Slope_ratio.JsonWebEditor.ParseRange(System.String,Slope_ratio.JsonWebEditor.RowSpec@)">
+ <summary>解析范围：min~max（单边 0~ / ~20；无 ~ 视为固定值）。</summary>
+</member>
+<member name="T:Slope_ratio.TerrainPoint">
+ <summary>地形 TIN 节点（平面坐标 + 高程，内部按 Double 存储，与 CAD 原生坐标类型一致）。</summary>
+</member>
+<member name="T:Slope_ratio.TerrainTriangle">
+ <summary>地形 TIN 三角形（三个节点索引）。</summary>
+</member>
+<member name="T:Slope_ratio.TerrainModel">
+ <summary>
+ 地形数模（不规则三角网 TIN）数据模型。
+ 负责节点/三角形存储、.tin 文本序列化，以及按平面坐标的三角形定位与重心坐标内插高程。
+ 本类不依赖 CAD 与第三方三角剖分库，便于离线复用与单元验证。
+ </summary>
+</member>
+<member name="F:Slope_ratio.TerrainModel.SourcePath">
+ <summary>本次加载的 .tin 文件完整路径（命令行溯源提示用）。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.AddPoint(System.Double,System.Double,System.Double)">
+ <summary>追加节点，返回节点索引。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.AddTriangle(System.Int32,System.Int32,System.Int32)">
+ <summary>追加三角形。</summary>
+</member>
+<member name="T:Slope_ratio.TerrainModel.CleanupStats">
+ <summary>清洗统计结果。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.Cleanup">
+ <summary>
+ 构网后清洗：剔除零高程无效点及其关联三角形，筛掉共线退化面与含超长边的狭长三角形；
+ 清理未被任何三角形引用的孤立点并重排索引。返回剔除统计。
+ </summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.IsBadTriangle(Slope_ratio.TerrainTriangle,System.Collections.Generic.HashSet{System.Int32})">
+ <summary>判定三角形是否应剔除：顶点无效/越界、零高飞点、共线退化或含超长边。</summary>
+</member>
+<member name="P:Slope_ratio.TerrainModel.PointCount">
+ <summary>节点数。</summary>
+</member>
+<member name="P:Slope_ratio.TerrainModel.TriangleCount">
+ <summary>三角形数。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.GetOuterBoundary">
+ <summary>提取三角网外缘环：仅被一条三角形使用的边首尾相接，返回按环序排列的顶点；无外缘时返回空列表。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.ElevateAt(System.Decimal,System.Decimal)">
+ <summary>
+ 按平面坐标内插高程：定位包含该点的三角形，用重心坐标加权三节点高程。
+ 点落在数模范围外（无包含三角形）时返回 Nothing。
+ </summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.ElevateAtD(System.Double,System.Double,System.Boolean)">
+ <summary>Double 版高程内插：供高频射线求交调用，避免 Decimal 往返转换；算法与 ElevateAt 完全一致。
+ useHint=True 时用空间局部性提示加速（射线连续采样场景），结果等价。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.EnsureIndex">
+ <summary>构建网格索引（惰性，首次内插前执行一次）。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.EnsureBoundary">
+ <summary>提取 TIN 边界边（惰性，首次查询前执行一次）。
+ 无向边键 = 顶点索引对（小在前），排序后统计：只出现一次的边即边界边。
+ 键数组 3×三角形数 个 Long（124 万三角形约 30MB 临时内存），排序后即释放。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.RayBoundaryCap(System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>查询射线（起点 px,py、方向 dx,dy，不必单位化）与 TIN 边界边的最远正向交点距离 tMax，
+ 返回 tMax − margin 作为断面搜索截断长度；无正向交点返回 Double.MaxValue（射线不穿过边界，
+ 交由原有"跑出数模"兜底）。取最远交点：射线中途穿洞/跨岛时仍能覆盖其后方的数模区域。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.CandidateTris(System.Double,System.Double)">
+ <summary>取查询点所在网格桶及周围一圈桶内的候选三角形（复用缓冲，零分配）。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.TestTri(System.Int32,System.Double,System.Double)">
+ <summary>测试编号 ti 的三角形是否包含 (px,py)，包含则返回重心加权高程，否则 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.TestTriD(System.Int32,System.Double,System.Double)">
+ <summary>TestTri 的 Double 版：算法完全一致，避免逐点 Decimal 转换。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.TriContaining(System.Double,System.Double)">
+ <summary>返回包含 (px,py) 的三角形编号（落在三角网外返回 -1）；复用网格桶索引，零额外构造成本。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.GroundBreaksAlongRay(System.Double,System.Double,System.Double,System.Double,System.Double,System.Int32)">
+ <summary>
+ 射线（起点 px,py，单位方向 dx,dy）与三角网各条边的交点偏距，升序返回（不含 0 与 cap 端点）。
+ 用途：把断面地面折线取成"真实交点"而不是等步长采样 —— 节点一定落在地形折面上，无弦误差。
+ 走法：从起点所在三角形开始，逐个三角形算出口边（射线×边线段求交），跨到相邻三角形继续，直到 cap。
+ 起点落在三角网外、或走不通时返回空表（调用方自行退回等步长采样）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.SaveTin(System.String)">
+ <summary>保存为 .tin 文本文件（UTF-8，不变文化数字格式）。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainModel.LoadTin(System.String)">
+ <summary>从 .tin 文本文件加载；文件不存在或格式错误时返回 Nothing。流式逐行读取，按头部计数预分配容量，避免大文件全量读入造成的峰值内存与 List 反复扩容。</summary>
+</member>
+<member name="T:Slope_ratio.ZeroPointFinder">
+ <summary>
+ 通用填挖交界零点求解：设计纵线 × 数模三角网，解析求交。
+ 
+ 输入 dt（纵线顶点表）：NO / X / Y / Z（Z = 顶点设计高程）
+ 输出 dt（零点表）    ：NO / STA / X / Y / DIRX / DIRY / DESIGNZ / SEG / OFFSET
+ 
+ 算法：逐段沿纵线在数模三角网里走三角形，收集「TIN 边交点」作为断点；
+       任一断点—断点子区间内，地形是一个平面（线性）、设计高程沿段线性，
+       故 f = 设计高程 − 地形高程 严格线性 —— 每段最多一个根，一次解方程即得，
+       位置无采样误差；双变号必然被 TIN 边切开成两个子区间，不会漏检。
+ 兜底：起点落在网外/走不通时，退回按步长采样（老口径），保证行为不中断。
+ </summary>
+</member>
+<member name="F:Slope_ratio.ZeroPointFinder.Z_TOL">
+ <summary>零点桩号去重容差（m）。</summary>
+</member>
+<member name="F:Slope_ratio.ZeroPointFinder.Z_FTOL">
+ <summary>|f| ≤ 该值即视为零点落在断点上。</summary>
+</member>
+<member name="M:Slope_ratio.ZeroPointFinder.LineTable(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[])">
+ <summary>把纵线顶点 + 顶点设计高程装成输入 dt。</summary>
+</member>
+<member name="T:Slope_ratio.ZeroPointFinder.Hit">
+ <summary>单条零点命中记录。</summary>
+</member>
+<member name="M:Slope_ratio.ZeroPointFinder.Find(System.Data.DataTable,Slope_ratio.TerrainModel,System.Double)">
+ <summary>
+ 求填挖交界零点表（解析）。dtLine 为纵线顶点表；fallbackStep 仅在三角网行走失败时用于兜底采样。
+ 无地形覆盖（f 无定义）的区段不出零点（原行为：跳过）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.ZeroPointFinder.SegmentRoots(System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,Slope_ratio.TerrainModel,System.Double)">
+ <summary>
+ 单段（自 (px,py)、方向 (ux,uy)、长 segLen、设计高程 za→zb）的零点偏距表（升序）。
+ 先用 TIN 边交点做断点解析求根；走不通时退回等步长采样。
+ </summary>
+</member>
+<member name="M:Slope_ratio.ZeroPointFinder.ScanRoots(System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,Slope_ratio.TerrainModel)">
+ <summary>兜底：按步长采样 + 线性插值（与原采样口径一致），仅在三角网行走失败时使用。</summary>
+</member>
+<member name="M:Slope_ratio.ZeroPointFinder.ScanOne(System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,Slope_ratio.TerrainModel,System.Collections.Generic.List{System.Double},System.Double@,System.Double@)">
+ <summary>兜底采样的单点判定：零点命中直接记，变号则线性插值记根。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildDesignTin(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>由断面链构建设计坡面三角网；无可用坡面（有效链不足 2 条）返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DesignEdgeBreaks(Slope_ratio.TerrainModel,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>
+ 剖切线段与设计三角网全部唯一边的交点偏距（升序去重，不含两端 0 与 L——由地面线断点并集补齐）。
+ 不走三角形逐步转移（GroundBreaksAlongRay 的 guard&lt;1024 与「探测点落回原三角形即收兵」
+ 在边密集的设计面上会中途截断 → 断点缺失 → 稀疏连折线成弯折、坡口处提前断线不接地），
+ 直接枚举全部唯一边做二维线段求交：设计面三角网仅数千边，毫秒级，断点一个不少。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.FL_GRID_LINETYPE">
+ <summary>网格虚线线型与实体线型比例（短划约 2 m，图形单位）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.FL_ARC_STEP">
+ <summary>扇形楔形弧线分段角（弧度）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.FlPoint">
+ <summary>一条摊平曲线点：横轴 U、纵轴 S、所属边坡段号、挖填、该处原始偏距（用于语义配对）、节点性质、
+ 原始三维坐标（用于精确三维面积）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.FlSection">
+ <summary>一个断面在摊平图上的所有节点采样（含横轴 U、该断面链序）。
+ FanGroup ≥ 0 表示该断面属于某个凸角扇形组，Phi 为其在该组内的展开角（弧度，从竖直向上起算、向右为正）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.FlSection.IsChine">
+ <summary>凹角角平分线断面（棱线）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.FlSection.IsMiter">
+ <summary>凸角锥坡（斜接）断面（棱线）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.FlSection.SegH">
+ <summary>各链段的图面高度（= 该段三维四边形面积 ÷ 水平展开长，等比展开）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.FlSection.Ys">
+ <summary>各节点图面纵坐标（SegH 累计）：图面面积与三维面积相等。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.FlBand">
+ <summary>
+ 一级坡面带：矩形带的上下边界点列 + 扇形带的楔形多边形，面积（三维口径），挖填/级号/马道。
+ LayerName = 闭合范围线图层名 = 边坡名-级号[+M]（如 W1-1 / W1-1M）。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.FlDiag">
+ <summary>摊平图诊断：配对跳段计数与位置。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.FlQuadInfo">
+ <summary>④ 配对阶段记录的一个四边形/扇形楔形（等比定高的 Y 轴算完后统一装带）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildFlatBands(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection},Slope_ratio.Command_SweepSlope.FlDiag,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.FlSection})">
+ <summary>
+ 构造全部坡面带。① 每断面算展开横轴 U；② 每断面把节点链转成摊平点（S 累计斜长）；③ 识别凸角扇形组；
+ ④ 按链序相邻断面、语义配对同级节点，生成矩形带（三维四边形面积）与扇形楔形（锥面面积）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SetSegHeight(Slope_ratio.Command_SweepSlope.FlSection,System.Int32,System.Double)">
+ <summary>登记一个断面的第 idx 链段图面高度（惰性建表，缺省 0）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AngleBetween(System.Double,System.Double,System.Double,System.Double)">
+ <summary>两单位向量夹角（0..π）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.WedgePoly(System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>扇形楔形多边形：以 (apexU,0) 为极点，内半径 r0、外半径 r1，角度 a0→a1（从竖直向上起算、向右为正）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.FindMatch(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.FlPoint},Slope_ratio.Command_SweepSlope.FlPoint,System.Int32)">
+ <summary>
+ 在断面摊平点列中按语义（性质+等级+分段编号）找匹配节点，from 为起始索引。
+ 偏距仅作软排序（凸/凹角 scale 不同时偏距不等，不能当硬门槛）：语义相同者取偏距最接近的。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.QuadArea3D(Slope_ratio.Command_SweepSlope.FlPoint,Slope_ratio.Command_SweepSlope.FlPoint,Slope_ratio.Command_SweepSlope.FlPoint,Slope_ratio.Command_SweepSlope.FlPoint)">
+ <summary>四点四边形（p0→p1→p2→p3）的真实三维面积 = 两三角形面积之和。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.GetOrAddBand(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.FlBand},System.Int32,System.Boolean,System.Boolean,System.Int32)">
+ <summary>取（或新建）一个分级带：按 等级+是否马道+挖填+段号 归一。
+ 图层名 = 边坡名（dt_slope_group.Name，如 W1/T1）+ "-" + 级号 + 马道的 "M" 后缀。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SlopeNameOf(System.Int32,System.Boolean)">
+ <summary>按边坡段号（GroupId = SlopeGroup.No）取边坡名（W1/T1…）；查不到时按挖填兜底 W/T+段号。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.FlPair">
+ <summary>摊平图带内一点对：下边界 + 上边界（同一横轴 U）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PolyArea(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>二维鞋带公式：点列围成多边形面积（绝对值）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.FlatAreaOf(Slope_ratio.Command_SweepSlope.FlBand)">
+ <summary>一个分级带的图面面积（各多边形块鞋带面积之和，即填充面积口径）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SortBandByU(Slope_ratio.Command_SweepSlope.FlBand)">
+ <summary>
+ 若分级带的上下边界点列沿横轴 U 非单调（归级冲突/配对错位导致），
+ 则配对同步排序，保证闭合多边形不自交、无密集竖线；已单调时不动。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawFlatBands(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.FlBand},System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.FlSection},System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>出图：每带画闭合范围线 + 面积标注（=填充口径）+ 图框/网格/刻度 + 特征棱线。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.LargestPartCentroid(Slope_ratio.Command_SweepSlope.FlBand)">
+ <summary>取面积最大的一块多边形的形心（标注落点，避免落在窄角部）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawFlatRidges(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.FlSection},System.Double,System.Double)">
+ <summary>
+ 摊平图特征线（图层 HW_摊平图_棱线，黄色）：
+   凹角（角平分线断面）→ 竖向凹角棱线 + "凹角"；
+   凸角锥坡（斜接断面）→ 竖向凸角棱线 + "锥坡"；
+   凸角圆弧过渡（同桩扇形射线组）→ 以角点为极点、按展开角放射的放射线（锥面母线）+ 外边界折线。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawClosedBand(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Int16,System.Double,System.Double)">
+ <summary>画一条闭合范围线（不填充）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawFlatGrid(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>网格：与图框、分级带共用同一原点与同一刻度步长；竖线自下而上、横线自左向右，虚线相位在边界对齐。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.EnsureDashedLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,System.Int16)">
+ <summary>确保虚线图层存在并把 DASHED2 挂到该图层（失败退回连续线，不报错）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.EnsureDashedLinetype(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction)">
+ <summary>确保 DASHED2 线型已加载；失败返回 Null。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawFlatFrame(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>图框 + 刻度（横轴=展开长度，纵轴=坡面斜长），刻度步长与网格同一口径。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.NiceStep(System.Double)">
+ <summary>按量程取整齐刻度步长（1/2/5×10^n）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.DIAG_BEFORE">
+ <summary>诊断窗口：棱线前 1 m 对照、棱线后 4 m（过了锥角棱线的断面是主角）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.NodeLabel(Slope_ratio.Command_SweepSlope.SecNode)">
+ <summary>节点一行标签：性质[等级]，如 马道点[1]。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.KindLabel(Slope_ratio.Command_SweepSlope.SlopeSection)">
+ <summary>断面种类中文（诊断输出用）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.MissingBermInfo(Slope_ratio.Command_SweepSlope.SlopeSection)">
+ <summary>
+ 断面链缺马道判定：期望马道级（1..级数-1，马道宽>0）与链内实有 KD_BERME 等级之差；
+ 缺时按链末节点性质归因（坡口点=交地提前、截断点=cap/TIN 边界、延伸点=超限兜底）。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.CP_FALLBACK_STEP">
+ <summary>兜底步长（m）：仅在射线起点落在三角网外、取不到边交点时使用。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildProfile(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},Slope_ratio.TerrainModel,Slope_ratio.TerrainModel,System.Collections.Generic.List{Slope_ratio.SectionPlotter.ProfileCurve},System.Double@,System.Double@,System.Double@,System.Double@)">
+ <summary>
+ 沿线求剖面：地面断点 = 数模三角网边交点，设计断点 = 设计坡面三角网边交点，两套并集；
+ 地面线与设计线各自独立成段（地面在数模范围内一律剖，设计线只在坡面范围内剖），
+ 挖填面积只在两曲面都有值处累加。
+ 返回 False 表示整条线上没有任何同时有地形与设计面的区段。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.FlushRun(System.Collections.Generic.List{Slope_ratio.SectionPlotter.ProfileCurve},System.Collections.Generic.List{Slope_ratio.SectionPlotter.ProfilePoint},System.String,System.Int16)">
+ <summary>一段连续剖面点转成一条曲线；点数不足 2 直接丢弃。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.LineBreaks(Slope_ratio.TerrainModel,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>
+ 一条线段与三角网边交点的偏距（含两端 0 与 L）。走不通（起点在网外）时退回固定步长兜底。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.MergeOffsets(System.Collections.Generic.List{System.Double},System.Collections.Generic.List{System.Double})">
+ <summary>两套断点并集（升序、1e-6 去重）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SelectProfileLine(ZwSoft.ZwCAD.EditorInput.Editor,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>单选一条剖切多段线（轻量多段线 / 三维多段线均可）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ProfileVertices(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>读多段线顶点（平面坐标，Z 忽略）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.FmtNum(System.Double)">
+ <summary>数值文本（千分位 + 两位小数）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.LAYER_DESIGN">
+ <summary>设计纵线图层（剖面图绘制设计纵线时复用同名图层，保证平/立/横/剖面一致）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._par">
+ <summary>本次计算的放坡参数（命令开始时由参数窗口确定，全部计算共用）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.DESIGN_ACI">
+ <summary>平/立面/横断面/剖切剖面统一配色：设计纵线黄色=2。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.CUT_ACI">
+ <summary>平/立面/横断面统一配色：挖方要素（射线/坡口线/坡顶线/马道线）洋红=6。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.FILL_ACI">
+ <summary>平/立面/横断面统一配色：填方要素（射线/坡口线/马道线/边坡线）青色=4。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.TIN_CAP_MARGIN">
+ <summary>
+ 断面搜索按数模边界截断时，边界内退让距离(m)：射线有效截断长度 = 射线与 TIN 边界最远交点 − 该值。
+ 行进采样被 cap 限定在边界内退让处，查询点严格落在 TIN 覆盖区内，不碰边界边缘的数值抖动；
+ 2m 与 5m 无功能差别，取 2m 多保留搜索范围。射线不穿过边界（如起点已在界外）时无截断，走原兜底。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.CHINE_MIN_COS">
+ <summary>
+ 凹角角度射线水平拉长系数 1/cos(δ/2) 的 cos 下限（偏转角 δ 接近 180° 折返时的限幅）。
+ 取 cos(85°)，即拉长系数最大约 11.5，防止锐折返导致射线无限拉长。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.CHINE_BRIDGE_SPAN">
+ <summary>
+ 凹角处坡顶线/马道线允许跨过的"缺该级节点断面"数量上限（链序跨度）。
+ 凹点两侧 S1/S2 为相邻桩号间插值断面，中间被截断的断面通常只有 1~3 个；
+ 超过该跨度说明该级边坡早已在别处收口（不是凹角斜接），此时仍按原规则断线，避免长距离误连。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.CHINE_TRIM_WINDOW">
+ <summary>凹角求交的兜底裁剪范围：凹点两侧该桩号窗口内、坡口越过角平分线的断面一律截断到交点。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MITER_STEP_T1">
+ <summary>
+ 凸点锥坡虚拟射线偏移间距(m)：前组（平行 T1，沿前段前进方向偏移）0.5m、后组（平行 T2，
+ 沿纵线逆后段走向偏移）0.25m。从凸点起按各自间距布虚拟断面，直到某条射线的坡口不再越过
+ 截断平面（与前一条插值求临界偏移后停止）。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MITER_MAX_N">
+ <summary>凸点锥坡单侧虚拟射线条数上限（防坡口始终不缩回时死循环），超限停止并在命令栏提示。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MAX_FAN_ANGLE_DEG">
+ <summary>
+ 凸角外楔角扇形断面的射线数按此最大角度间隔（度）自适应确定，间隔越小射线越密；用户无需设置。
+ 转角小于该值时至少保留 1 条分段射线，避免尖角处无断面。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MIN_FAN_RAYS">
+ <summary>
+ 射线数兜底上下限：角度间隔算出的数量再钳制到该区间。
+ 下限 MIN_FAN_RAYS 保证极小程序角也有足够断面（不会只靠 1 条射线勉强收口）；
+ 上限 MAX_FAN_RAYS=180°/5° 防御异常转角造成断面爆炸，正常转角下不会触发。
+ 两者均为内置常量，不暴露给用户设置。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.GLOBAL_WIDTH">
+ <summary>所有绘制多段线的全局宽度（图纸单位）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.VERT_EPS">
+ <summary>水平距离小于此值（1µm）的坡段按垂直段（1:0）处理，走单点查数模分支。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._sideLeft">
+ <summary>放坡侧：False=设计纵线前进方向的右侧（默认），True=左侧；只影响法向取侧与凹/凸点判定。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._chineCorners">
+ <summary>各凹角的参数：顶点、角平分线方向、角度射线断面，供 ProcessChineCorners 求交裁剪。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._miterCorners">
+ <summary>各凸角锥角（虚拟射线法）的 TJ/D1/D2 记录，供凸点计算阶段（ComputeMiterAngleSections）使用。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._cacheSourceFile">
+ <summary>断面缓存来源图纸文件名（按图纸隔离；用通用 Filename 比较，不依赖平台原生指针）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._nodesDt">
+ <summary>
+ 全局节点表 dt_nodes（新数据本体）：所有断面节点平铺为一张表，每行带 (桩号,射线编号) 外键。
+ 阶段一与断面链并存（断面计算完成后由 ExportNodesDt 双写），后续消费方逐个改读本表后即可删除断面链。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.SecNode">
+ <summary>
+ 断面节点表（dt_nodes）的一行，列：节点编号 / 坐标x / 坐标y / 高程z / 节点性质 / 所属边坡等级。
+ 编号在断面内从 0 递增（截断重建后重排）；节点采用"向后装填"——只有算出下一个节点，
+ 上一节点的坐标与性质才装入本表；末级边坡点之后需按同坡度延伸才能交地时，该边坡点与其后的
+ 延伸中间点不装入（延伸段与末级坡面共线，坡面形状不变），平面坡顶线因此无需"虚假折点"过滤。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SecNode.SegNo">
+ <summary>同段同级边坡的特征线分段编号（1 起算，0=未参与特征线）：
+ 某一段边坡内部的某一级边坡可能有多段断开的马道线/边坡线，同一条折线内编号相同。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SecNode.Station">
+ <summary>关联键之桩号：所属射线在 dt_design_line 上的桩号（平铺为全局 dt_nodes 后定位断面用）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SecNode.RayNo">
+ <summary>关联键之射线编号：同一桩号处多根射线的序号，与桩号共同构成 (桩号,射线编号) 稳定外键。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SecNode.RayRef">
+ <summary>关联到射线对象（平铺表内部引用，重建断面视图时按 RayRef 还原主表行）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.ChineCorner">
+ <summary>chine 模式一个凹角的参数：顶点、角平分线单位方向、角度射线断面。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.ChineCorner.Deflect">
+ <summary>前后段设计纵线偏转角（弧度，0=直行、π=折返）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.ChineCorner.Stretch">
+ <summary>角度射线水平拉长系数 = 1/cos(偏转角/2)：级高不变、各级特征偏距沿角平分线按此拉长。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.ChineCorner.Ray">
+ <summary>角平分线角度射线（射线 dt 中的"凹点"射线），断面链计算得到后挂在 _secByRay。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.ChineCorner.RayA1">
+ <summary>凹点后一段侧临界补插射线 A1（坡口距离=截断平面距离，性质=法向射线（无坡口点））；无则 Nothing。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.ChineCorner.RayA2">
+ <summary>凹点前一段侧临界补插射线 A2（同上，前段侧）；无则 Nothing。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.MiterCornerInfo">
+ <summary>凸点锥角（虚拟射线法）一个凸点的记录：角度射线 TJ 与前后两组虚拟射线的临界射线 D1/D2，
+ 供凸点计算阶段更新 TJ 终点（取 D1/D2 沿 TJ 较远者）并按临时放坡参数计算马道点/边坡点。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MiterCornerInfo.Station">
+ <summary>凸点桩号。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MiterCornerInfo.TJ">
+ <summary>凸点角度射线 TJ（角平分线方向、性质=角度射线、Scale=1/cos(ω)）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MiterCornerInfo.D1">
+ <summary>前组（平行 T1）临界射线（坡口恰在截断平面上，坡口点即 D1）；无则 Nothing。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MiterCornerInfo.D2">
+ <summary>后组（平行 T2）临界射线（坡口点即 D2）；无则 Nothing。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.SlopeRay">
+ <summary>
+ 射线 dt 的一行，列序：桩号 Station / 起点 Sx,Sy,Sz / 长度 Len_2d / 长度 Len_3d /
+ 终点 Ex,Ey,Ez / 方向 DirX,DirY / 桩号性质 / 射线性质 / 射线编号 RayNo / 射线是否已计算。
+ Sz：设计线上的点（射线起点）z，按当前桩号在存储节点高程的数组中插值查询；
+ Len_2d：射线二维长度（忽略起点与终点 z），暂时无用；Len_3d：射线三维长度，暂时无用；
+ 终点 Ex,Ey：坡口点 xy 投影（常规断面）；chine 区间断面=与角度射线的交点；角度射线=凹点到 D1/D2 距离较大者；
+ Ez：由终点坐标 x,y 在数模查询得到——法向射线（凹角求交）的射线终点不是坡口点，其余射线终点就是坡口点；
+ 凹角求交仍在二维平面做射线求交计算，忽略射线起点与终点的 z；
+ 不保留填挖性质列：需要判挖/填时按桩号从 dt_slope_group 查（GroupAtStation）。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.Len_2d">
+ <summary>射线二维长度（忽略起点与终点 z），暂时无用。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.Len_3d">
+ <summary>射线三维长度，暂时无用。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.Sz">
+ <summary>起点 Sz：设计线上的点（射线起点）z，按当前桩号在设计纵线高程数组中插值。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.Ez">
+ <summary>终点 Ez：由终点 Ex,Ey 在数模查询得到（凹角求交的终点不是坡口点，也照查）；查不到为 NaN。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.StationKind">
+ <summary>桩号性质：普通点（零点）/ 普通点（非零点）/ 凹点 / 凸点（四类互斥，不重叠）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.Kind">
+ <summary>射线性质：法向射线（常规断面）/ 角度射线（凸角扇形、凹角角平分线）/
+ 法向射线（凹角求交）（凹角求交插出的 S1/S2 边界桩号）/ 法向射线（无坡口点）（S1~S2 间被截断的断面）/
+ 法向射线（马道补插）（坡口偏距跨过坡顶/马道偏距时补插的临界断面）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.RayNo">
+ <summary>射线编号：同一凸点处多根角度射线从 0 起算，其余射线为 0；同桩号按此编号升序排列。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.Computed">
+ <summary>射线是否已计算：True=断面链已算出（凹角求交预先算出的射线置 Y），False=待第 5 步计算。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.Id">
+ <summary>射线 id：每次 SortRaysDt 后从 0 重排，仅用于配对顺序/数组定位，不作外键。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.Tail">
+ <summary>射线收尾方式（Day/Cap/Clip/Max/None）：断面计算或凹角裁剪后由断面回填，取代断面层 TailState 的对外列。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeRay.ChineSide">
+ <summary>凹点临界补插侧别：0=非补插；1=A1（后段侧临界桩号）；2=A2（前段侧临界桩号）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.SlopeGroup">
+ <summary>
+ dt_slope_group 的一行（一段挡墙/边坡段）。列序：边坡标号 / 当前类型边坡编号 / 边坡名称 / 起始桩号 / 终止桩号 /
+ 边坡类型（挖方/填方）/ 起始桩号x / 起始桩号y / 终止桩号x / 终止桩号y / 边坡长度（沿设计纵线的三维长度）。
+ 分段依据：零点（填挖交界）与纵线起终点，同类型连续段合并为一段；坡口线按本表逐段绘制。
+ 边坡名称在本表准备的最后阶段统一回填：填方=T+当前类型边坡编号、挖方=W+当前类型边坡编号。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeGroup.Name">
+ <summary>边坡名称：填方=T+TypeNo、挖方=W+TypeNo（dt_slope_group 最后阶段回填，供预览标签与工程量各表直接取用）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.DesignLineNode">
+ <summary>
+ dt_design_line 的一行（设计纵线节点表）。列序：id / 节点标号 / 节点x / 节点y /
+ 地形z（数模查询，界外=NaN） / 设计高程z / 折点类型（凸点/凹点，默认空，仅记录凸点和凹点）。
+ 另存辅助列 Station（沿纵线累计桩号），供射线起点等按桩号插值查询——非规格 7 列，仅查询索引用。
+ 折点类型判定与射线布设同口径：凹点=IsConcaveRight、凸点=非直行且非凹点、直行与起终点为空。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._raysDt">
+ <summary>全部断面射线（按桩号升序、同桩号按射线编号升序），供平面绘图与断面链计算从头至尾遍历。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._designLine">
+ <summary>dt_design_line：设计纵线节点表（规格第 1 步，数模载入后建表），射线起点等按桩号从本表插值查询。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._groups">
+ <summary>dt_slope_group：按零点与纵线起终点划分的边坡段表（挖/填各成段），供分段绘坡口线与着色。
+ Shared 缓存：与 _cacheSecs 同生命周期，跨命令供 wfp3d 三维预览按段切换。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.CacheMatches(ZwSoft.ZwCAD.DatabaseServices.Database)">
+ <summary>断面缓存是否属于当前图纸（按 Filename 隔离；未存盘图纸活动唯一，判同）；无缓存或来源不符返回 False。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope._secByRay">
+ <summary>射线 → 已算断面。第 4.5 步凹角求交与第 5 步断面链计算共用，同一射线只算一次。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.ZeroPointInfo">
+ <summary>填挖交界零点：DesignZ-GroundZ=0 的设计纵线点，坡口偏距为 0（坡口点即设计线点）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.TailState">
+ <summary>断面尾部收口状态（原魔法字符串 "" / "day" / "cap" / "clip" / "max"）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.SectionKindE">
+ <summary>断面分类（原 IsFan+IsChineRay 两布尔合并，消除组合歧义空间）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.SlopeSection">
+ <summary>一个放坡断面（常规/锥面放射/凸角扇形）。Order 为链序，连线专用，不用桩号。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.GroupId">
+ <summary>所属边坡段编号：连续同类型（挖/填）断面为一段，类型切换即开启新段；特征线按段独立成线。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.Scale">
+ <summary>
+ 水平拉长系数（只作用于断面方向的水平量：每级水平投影 m·级高、马道宽；级高不变）。
+ 常规断面/凸角扇形 = 1.0；凹角角度射线 = 1/cos(δ/2)（δ=前后段偏转角），
+ 因为角平分线上偏距 d 处的点到两侧设计线的垂距 r = d·cos(δ/2)，而坡面高程只由垂距决定。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.Kind">
+ <summary>断面三态：常规 / 凸角扇形 / 凹角角平分线角度射线（见 SectionKindE）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.RayRef">
+ <summary>本断面由哪条射线算出（零点断面/插值断面等非射线断面为 Nothing），供截断后回写射线终点。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.Nodes">
+ <summary>断面节点表（dt_nodes）：节点行见 SecNode（编号/x/y/z/性质/等级），向后装填。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.Tail">
+ <summary>尾部收口状态（TailState：None 未收口 / Day 交地 / Cap 截断 / Clip 凹角截断 / Max 兜底到限）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.OutOfTin">
+ <summary>断面射线是否跑出 TIN 覆盖范围（无地面高程）而未闭口，供命令栏提示用户核对。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.RawToeR">
+ <summary>放坡命中地面的原始坡口偏距（不受 chine 裁剪清除），末端口 = (X+DirX·RawToeR, Y+DirY·RawToeR) 即坡口点 xy 投影，供射线绘制用。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.RayEndX">
+ <summary>平面射线记录的终点坐标：chine 区间断面=与角度射线的交点，角度射线=凹点到 D1/D2 距离较大者；未记录时回退 RawToeR 投影。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.SlopeSection.ForceCutFill">
+ <summary>填挖交界零点断面的强制性质：+1=挖、-1=填、0=按设计/地面高程判断。零点处 DesignZ≈GroundZ 无法靠高程判，用它锁定所属段性质。</summary>
+</member>
+<member name="P:Slope_ratio.Command_SweepSlope.SlopeSection.SlopeSign">
+ <summary>放坡方向：挖方 +1（高程逐级外升）、填方 -1（高程逐级外降）；由 IsCut 推导，杜绝与挖填性质不一致。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawSingleSection">
+ <summary>hsec：wfpsw 完成后点取纵线上一点，按最近断面出单张横断面（复用 SectionPlotter）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PreviewSlope3D">
+ <summary>wfp3d：三维预览边坡。复用 wfpsw 的断面缓存生成边坡曲面三角网与结构线，
+ 用 WPF Viewport3D（.NET 自带、GPU 硬件加速、无第三方依赖）显示：左键拖动旋转、
+ 滚轮缩放、右键拖动平移，并提供轴测/顺桩号/侧视/俯视/反向等预设视角。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildPreview3DData">
+ <summary>
+ 由断面链缓存生成三维预览数据：
+ 1) 曲面：相邻断面按节点序号对齐（节点链从设计点逐级向后装填，同侧断面前缀一致），
+    每个四边形拆两个三角，挖/填属性按 dt_slope_group 的边坡段性质着色；
+ 2) 结构线：设计线（各断面设计点连线）、坡口线（两侧都有坡口点才连，按挖填分色）、
+    断面轮廓线（每隔若干断面取一条，作为等间距横向参考）；
+ 3) 包围盒与主方向（首个断面设计点→末个断面设计点）供窗口归一化与预设视角。
+ 断面数很大时自动抽稀，控制在十几万三角面以内，保证拖动顺滑。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PtInPoly(System.Double,System.Double,System.Collections.Generic.List{System.Double[]})">
+ <summary>平面点是否在多边形内（射线法；poly 为 [x,y] 闭合序列，末点不必重复首点）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.GroupNoAt(System.Double)">
+ <summary>桩号所属边坡段编号（无段时 0）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddPreviewTri(Slope_ratio.Preview3DData,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,System.Boolean,System.Int32)">
+ <summary>追加一个预览三角面（三个节点 + 挖填属性 + 所属边坡段编号）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddPreviewLine(Slope_ratio.Preview3DData,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,System.Int16,System.Int32)">
+ <summary>追加一段预览结构线。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildRaysDt(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay})">
+ <summary>
+ 4.2~4.4 布置断面射线（零点射线已先插入 dt）：沿设计纵线逐段按 SAMPLE_STEP 布法向射线，
+ 插入前若与任一零点射线桩号距离小于 SAMPLE_STEP 则跳过；顶点处：凹点只插 1 条角平分线角度射线
+ （桩号性质=凹点），凸点插扇形角度射线（桩号性质=凸点，间隔≤5°、2~36 条）。
+ 本步只登记射线几何与性质，断面链留到 4.5（凹角求交）与 5（逐射线计算）按需计算。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.MIN_RAY_GAP">
+ <summary>法向射线插入最小间距(m)：与已有射线（零点射线/顶点角度射线）桩号距离小于该值时不插入。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddNormalRay(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay},System.Collections.Generic.List{System.Double},System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Boolean)">
+ <summary>4.2 追加一条法向射线：桩号与已有射线（零点射线/顶点角度射线）距离不足 MIN_RAY_GAP(0.5m) 时不插入。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddAngleRay(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay},System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.String,System.Int32,System.Boolean)">
+ <summary>4.3/4.4 追加一条角度射线（凹点角平分线 / 凸角扇形），记录射线性质与桩号性质。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddMiterRay(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay},System.Double,System.Double,System.Double,System.Double,System.Double,ZwSoft.ZwCAD.Geometry.Vector2d,ZwSoft.ZwCAD.Geometry.Vector2d)">
+ <summary>
+ 4.4 凸角锥角（斜接）射线：只插 1 条，方向 = 外角平分线 Rot(na, sweep/2)，
+ 桩号性质=凸点、射线性质=法向射线（凸角补插）、RayNo=0（锥角模式下凸点无扇形射线，同桩唯一）。
+ scale = 1/cos(sweep/2)：斜接面上偏距 d 到两侧设计线的垂距 r=d·cos(sweep/2)，
+ 坡面高程只由垂距决定，故到达同级特征点的平面距离按 1/cos 拉长；折返时 cos→0 用 CHINE_MIN_COS 限幅。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildConvexMiterRays(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Int32,System.Double,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Vector2d,ZwSoft.ZwCAD.Geometry.Vector2d,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay})">
+ <summary>
+ 4.4 凸点锥坡虚拟射线法。几何：凸点 v（桩号 station、设计高程 nodeZ(i+1)），前段 a→v、后段 v→nxt，
+ 截断平面为过 v、包含外角平分线 Rot(na, sweep/2) 的竖直平面（与凹角角平分线平面同构）。
+   · T1 位于凸点、平行前段法向 na（朝放坡方向）、射线性质=法向射线（凸点起始）；T2 位于凸点、
+     平行后段法向 nbBack、射线性质=法向射线（凸点终止）；桩号性质均为凸点。
+   · 虚拟平行射线从凸点沿纵线偏移——前组沿前段前进方向（a→v 延长线）、间距 0.5m；
+     后组沿纵线逆后段走向（nxt→v 方向越过凸点）、间距 0.25m；方向分别平行 T1/T2；
+     起点设计高程按所属段纵坡线性外推（设计纵线可为倾斜），每条按放坡参数计算断面得坡口偏距。
+   · 停止条件：某条射线的起点到截断平面的交点参数 t0 大于其坡口偏距（坡口不再越过平面）时，
+     与上一条（首条左端点用 d=0 的起始射线）线性插值求临界偏移、生成临界射线后停止。
+   · 截断：所有虚拟射线（含临界）若与截断平面相交（交点在射线长度内），在交点截断——
+     射线起点坐标改为交点、舍弃交点之前的设计点/边坡点/马道点、保留交点到坡口段。
+   · 全部射线入射线 dt（桩号=凸点桩号、桩号性质=凸点；RayNo：T1=0、前组虚拟 1..M、
+     T2=M+1、后组续编），断面即时计算并挂缓存（是否已计算=Y），节点随断面链平铺进 dt_nodes。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddMiterAngleRay(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay},System.Double,ZwSoft.ZwCAD.Geometry.Point3d,System.Double,ZwSoft.ZwCAD.Geometry.Vector2d,System.Double)">
+ <summary>追加凸点角度射线 TJ：位于凸点、角平分线方向、桩号性质=凸点、射线性质=角度射线；
+ Scale=1/cos(ω)（ω=TJ 与前段法向的夹角=sweep/2，临时放坡参数的水平拉长系数）。
+ 断面不在射线布设阶段计算，由凸点计算阶段（ComputeMiterAngleSections）统一处理。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildMiterRayGroup(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay},System.Double,System.Double,System.Double,System.Double,ZwSoft.ZwCAD.Geometry.Vector2d,ZwSoft.ZwCAD.Geometry.Vector2d,System.Double,System.Double,System.Double,System.Double,System.Double,System.Int32,Slope_ratio.Command_SweepSlope.SlopeRay@)">
+ <summary>
+ 凸点锥坡单侧虚拟射线组：从 d=stepLen 起按 stepLen 间距沿 (offX,offY) 偏移布平行 dir 的射线，
+ 逐条计算断面求坡口偏距；起点到截断平面（过 vx,vy、含 bis）的交点参数 t0 大于坡口偏距时，
+ 与上一条（左端点 d=0 为起始射线，t0=0、坡口偏距=d0R）线性插值求临界偏移、生成临界射线后停止。
+ 返回本组射线条数（含临界射线）；critical 带回临界射线（坡口恰在截断平面上，坡口点即 D1/D2，无则 Nothing）。
+ t0 平行平面（+∞）/平面在起点后方（≤0）时不穿平面，立即停止布设。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddMiterStartRay(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay},System.Double,ZwSoft.ZwCAD.Geometry.Point3d,System.Double,ZwSoft.ZwCAD.Geometry.Vector2d,System.Int32,System.String)">
+ <summary>追加凸点起始/终止射线 T1/T2：位于凸点、平行前/后段法向，桩号性质=凸点；
+ 射线性质 T1=法向射线（凸点起始）、T2=法向射线（凸点终止）（由 kind 参数指定）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddMiterVirtualRay(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay},System.Double,System.Double,System.Double,System.Double,ZwSoft.ZwCAD.Geometry.Vector2d,System.Int32)">
+ <summary>追加凸点锥坡虚拟平行射线：起点在纵线偏移处（设计高程已按纵坡外推）、方向平行 T1/T2，
+ 桩号性质=凸点、桩号=凸点桩号、射线性质=法向射线（凸点虚拟）、RayNo 同桩号内按布设顺序升序。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PlaneHitT(System.Double,System.Double,ZwSoft.ZwCAD.Geometry.Vector2d,System.Double,System.Double,System.Double,System.Double)">
+ <summary>射线（起点 sx,sy 方向 dx,dy）与截断平面（过 vx,vy、含方向 bis 的竖直平面）的交点参数 t：
+ 交点 = 起点 + t·方向。两线平行（不相交）返回 +∞；t&lt;0 表示平面在起点后方、t=0 起点即在平面上。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ToeLenOf(Slope_ratio.Command_SweepSlope.SlopeSection)">
+ <summary>断面的有效坡口偏距：优先 RawToeR（放坡命中地面的原始坡口），否则取节点链最大偏距兜底；
+ 无节点链返回 NaN。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.TruncateMiterRay(Slope_ratio.Command_SweepSlope.SlopeRay,Slope_ratio.Command_SweepSlope.SlopeSection,System.Double)">
+ <summary>凸点虚拟射线在截断平面交点处截断：射线起点坐标改为交点，舍弃交点之前（偏距 &lt; t0）的
+ 设计点/边坡点/马道点、保留交点到坡口段；ToeR/RawToeR 相应减 t0（坡口终点不变、基准换到新起点）、
+ DayIdx 重算、节点编号重排、射线起点同步。交点不在射线长度内（t0≤0 或 ≥ 坡口偏距）时不处理。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildDesignLineTable(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[])">
+ <summary>
+ 1) 建 dt_design_line：遍历设计纵线节点，逐节点查地形 z（数模 ElevateAtD，界外=NaN）、
+ 记设计高程 z（HW_slope XData）与折点类型（凹点=IsConcaveRight、凸点=非直行且非凹点、
+ 直行与起终点为空，与射线布设 4.3/4.4 同口径）。每次放坡重建。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DesignLineXyZAt(System.Double,System.Double@,System.Double@,System.Double@)">
+ <summary>按桩号从 dt_design_line 插值查询：节点x / 节点y / 设计高程z（桩号钳制到 [0, 总桩号]）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.FirstZeroOnTurn(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.ZeroPointInfo},System.Boolean)">
+ <summary>
+ 零点是否落在平面转折点（凸点/凹点）上：有则返回该零点桩号（调用方弹窗并终止后续计算），否则返回 NaN。
+ 判定容差取半个采样步长（SAMPLE_STEP/2），保证"每个桩号点只属一类性质"（零点/普通点/凹点/凸点不重叠）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildSlopeGroups(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.ZeroPointInfo})">
+ <summary>
+ 生成 dt_slope_group：以零点与纵线起终点为断点，沿纵线按"设计高程-地面高程"符号划分边坡段，
+ 同类型且首尾相接的区间合并为一段；登记边坡标号 / 同类型编号 / 桩号区间 / 起终点 xy / 三维长度。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DesignZAtStation(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Double)">
+ <summary>桩号处设计高程（沿纵线线性插值）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PointAtStation(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double,System.Double@,System.Double@)">
+ <summary>桩号处平面坐标（沿纵线线性插值），用于 dt_slope_group 的起终点 xy。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.Len3DOfStationRange(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Double,System.Double)">
+ <summary>桩号区间内设计纵线的三维长度（按 0.5m 采样累加 sqrt(ds²+dz²)）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AssignGroups(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 按 dt_slope_group 的桩号区间给断面分配边坡标号（GroupId）：桩号落在两段分界的零点上时按断面自身
+ 挖/填性质选段；无地形覆盖等异常断面沿用上一段的标号。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SortRaysDt(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay})">
+ <summary>射线 dt 排序：桩号升序为主，同桩号按射线编号升序。任何加入射线后都调用本方法重排。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.FindZeroPoints(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[])">
+ <summary>
+ 沿设计纵线求填挖交界零点（桩号/xy/方向/设计高程），供射线 dt 与断面链共用，保证两处零点完全一致。
+ 求解走通用函数 ZeroPointFinder（输入/输出均为 dt）：纵线 × 数模三角形解析求交，不再依赖采样步长。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.InsertZeroPointRays(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.ZeroPointInfo},System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeRay})">
+ <summary>4.1 把填挖交界零点以"零点射线"加入射线 dt：桩号性质=普通点（零点），射线性质=法向射线，
+ 长度 0、终点=起点；该射线不参与断面链计算（第 5 步跳过）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.InsertZeroPointSections(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection},System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.ZeroPointInfo})">
+ <summary>
+ 在断面链中插入填挖交界零点断面（坡口偏距 0、坡口点=设计线点），使平面坡口线与
+ 立面坡口高程线在该处经过设计线、与设计纵线接触，消除计算步长造成的起坡/收坡缺口。
+ 挖填交界处左右两侧性质不同，各插入一个重合零点断面（分别归属左段、右段），
+ 使两侧坡口线都延伸到零点；零点断面 RawToeR=NaN 不生成射线（dt 零点射线由 InsertZeroPointRays 生成）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ProfileZAt(System.Double,System.Int32,System.Double)">
+ <summary>理论坡面在偏距 v 处的高程：按参数表逐级 1:m 爬升 + 马道平台，走完设定级数后按末级坡度延伸。sgn=+1 挖 / -1 填。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.TruncateToBisector(Slope_ratio.Command_SweepSlope.SlopeSection,Slope_ratio.Command_SweepSlope.ChineCorner)">
+ <summary>把区间内断面截断到与角度射线的交点：保留交点之前的节点（边坡点/马道点），清除坡口点，记录射线终点坐标。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.InsertInterpolatedSections(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 桩号插值：相邻断面间坡口偏距跨越某级坡顶/马道偏距时，插出一个"坡口恰落在该级特征点"的断面，
+ 使各级特征线与坡口线在端点严格相接，消除 0.5m 桩号步长造成的线头空隙。插入后重排 Order。
+ 补插断面同时以「法向射线（马道补插）」并入射线 dt（桩号性质=普通点（非零点））：
+ 插入前排除凸点/凹点位置及已有射线桩号，全部插入后统一 SortRaysDt 重排。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.CanInsertInterp(Slope_ratio.Command_SweepSlope.SlopeSection,System.Collections.Generic.List{System.Double})">
+ <summary>补插断面能否并入射线 dt：①位置不在凸点/凹点（已有角度射线的起点）上；②桩号不与已有射线重复。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.MakeInterpRay(Slope_ratio.Command_SweepSlope.SlopeSection)">
+ <summary>由补插断面构造射线：法向射线（马道补插）、桩号性质普通点（非零点），终点=该特征点处坡口。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.MakeInterpSection(Slope_ratio.Command_SweepSlope.SlopeSection,Slope_ratio.Command_SweepSlope.SlopeSection,System.Double,System.Double,System.Int32,System.String,System.Int32)">
+ <summary>构造桩号插值断面：位置/设计高程线性插值，节点链按参数表（逐级坡度+马道宽）生成，坡口强制落在偏距 v（第 k 级特征点）。
+ kindToe/levelToe=坡口节点的性质与等级：坡顶插值传（边坡点,k）使坡顶线端点与坡口线在此严格相接；
+ 马道插值传（马道点,k）；k&gt;级数 的延伸插值传（坡口点,0）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ComputeSections">
+ <summary>
+ 5. 断面链计算：按射线 dt 的桩号逐条遍历，只计算"射线是否已计算=N"的射线（凹角求交已算过的直接复用），
+ 返回按 dt 顺序排列的断面表。零点射线不参与计算：长度 0、终点=起点。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.TrimChineOvershoot(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>凹点两侧桩号窗口内，坡口越过角平分线的断面截断到交点（不记坡口点、终点记交点）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.InsertChineBoundaryRays(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 凹点临界补插（规格·凹点射线计算）：凹点窗口内被截断成「法向射线（无坡口点）」的射线，
+ 与其相邻的法向射线之间必存在一个「到截断平面距离=到坡口点距离」的桩号——线性插值求出并插入射线 dt：
+ 后段侧记 A1、前段侧记 A2（挂到 ChineCorner.RayA1/RayA2），射线性质=法向射线（无坡口点）、
+ 桩号性质=普通点（非零点）。断面即时计算（GetSection，已计算=Y），插入后 SortRaysDt 统一重排。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.TryInsertChineBoundary(Slope_ratio.Command_SweepSlope.ChineCorner,Slope_ratio.Command_SweepSlope.SlopeRay,Slope_ratio.Command_SweepSlope.SlopeRay,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>在法向射线 rN（坡口未越平面）与「无坡口点」射线 rC（坡口已越平面）之间，
+ 按「坡口偏距 − 平面交点参数」线性插值求零点桩号，插入临界射线（A1/A2）并计算其断面。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ComputeChineAngleSections(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 凹点角度射线 AJ 计算（规格·凹点射线计算第 3 段）：
+ 终点更新为 A1/A2 距角度射线较远者的点（沿 AJ 方向投影较大者，位于截断平面/AJ 线上）；
+ 断面按临时放坡参数计算——AJ 创建时 Scale=1/cos(δ/2)=1/cos(ω)（ω=AJ 与前段法向的平面夹角，
+ 真倾角/视倾角口径的水平拉长，等价于沿 AJ 的视坡率 g·cos(ω)：坡率更缓、马道更宽、级高不变），
+ 保留设计点/边坡点/马道点，忽略计算出的坡口点。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ComputeMiterAngleSections(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 凸点角度射线 TJ 计算（规格·凸点锥角过渡）：终点更新为 D1/D2（前后两组虚拟射线的临界射线坡口点，
+ 位于截断平面/TJ 线上）沿 TJ 方向较远者；断面按临时放坡参数（Scale=1/cos(ω)）计算，
+ 保留马道点/边坡点、忽略坡口点；终点记棱线端点。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PickFartherRidgeEnd(Slope_ratio.Command_SweepSlope.SlopeRay,Slope_ratio.Command_SweepSlope.SlopeRay,Slope_ratio.Command_SweepSlope.SlopeRay,System.Double@,System.Double@)">
+ <summary>取两条候选射线（A1/A2 或 D1/D2）的特征点中沿棱线方向较远者（距棱线起点投影最大）；
+ 临界射线（起点已在截断平面上）直接取其起点，其余取断面坡口点投影。都无效时 ex=NaN。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.RayToeXY(Slope_ratio.Command_SweepSlope.SlopeRay,System.Double@,System.Double@)">
+ <summary>取射线坡口点 xy（断面 RawToeR 沿射线方向投影）；无坡口（NaN/≤0）返回 False。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.TrimAngleRaySection(Slope_ratio.Command_SweepSlope.SlopeSection,Slope_ratio.Command_SweepSlope.SlopeRay,System.Double,System.Double)">
+ <summary>
+ 棱线角度射线（AJ/TJ）断面收尾：临时放坡参数算出的马道点/边坡点保留（偏距小于棱线终点者），
+ 坡口点/延伸点/截断点一律舍弃（规格：忽略计算出的坡口点）；射线终点记为棱线端点
+ （A1/A2 或 D1/D2 较远者，位于截断平面上），收尾方式记 Clip。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.GetSection(Slope_ratio.Command_SweepSlope.SlopeRay)">
+ <summary>取射线对应断面（未算则按该射线的放坡参数计算并登记）；同一射线只算一次，算过即置"已计算=Y"。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.CapOf(Slope_ratio.Command_SweepSlope.SlopeRay)">
+ <summary>射线有效截断长度 = min(布设 cap，数模边界最远交点 − TIN_CAP_MARGIN)，惰性计算一次并回写 r.Cap。
+ 全部射线（法向/凸角扇形/凹角角度射线）统一取 min(布设 cap, 边界截断)；由"无限延伸"改为"到数模边界前 2m 截断"。
+ 数模未加载或射线不穿过边界（起点在界外且方向背离数模）时保持原 cap，走原有"跑出数模"兜底。
+ 截断后复用既有 cap 收尾链路：Tail=Cap、「截断点」节点、射线终点=起点，下游特征线/工程量/绘图无需感知。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SyncRays">
+ <summary>
+ 按断面几何回写射线 dt 的终点与长度：优先与角度射线的交点（RayEndX/Y），否则坡口点 xy 投影（RawToeR）；
+ 两者皆无（无地形覆盖 / 被截断 / 零点）时终点=起点、长度 0。截断后必须调用本方法保持射线与断面一致。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildSection(Slope_ratio.Command_SweepSlope.SlopeRay)">
+ <summary>由射线构造断面节点链（dt_nodes）：放坡起点即设计纵线点（无偏移），沿射线方向逐级放坡并与地面求交（射线法）。
+ 节点向后装填：只有算出下一个节点，才装入上一节点的坐标与性质——
+ 一级马道点算出→装一级边坡点；二级边坡点算出→装一级马道点；坡口点算出→装上一级马道点。
+ 末级边坡点之后按同坡度延伸才能交地时，该边坡点舍弃（延伸段与末级坡面共线），其后的延伸中间点也不装。
+ 挖方/填方参数各自独立（dt_slope_W / dt_slope_T，逐级「坡度 1:m + 马道宽」），级高挖/填可调（默认挖 8m、填 10m），
+ 朝同一射向外升/外降；末级之后不再设马道，按末级坡度连续外放至交地。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.NewNode(Slope_ratio.Command_SweepSlope.SlopeSection,System.Double,System.Double,System.String,System.Int32)">
+ <summary>新建节点表行：偏距 o 沿断面方向投影到世界坐标，性质 kind、等级 level。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ComputeLevel(Slope_ratio.Command_SweepSlope.SlopeSection,System.Double,System.Double,System.Double,System.Double,System.Double,System.String,System.Int32,System.Boolean@,System.Boolean@)">
+ <summary>计算一个坡段/马道段：返回段末（或交地/截断收尾）点，closed=断面在此结束，toeHit=因交地收尾。
+ 中途交地 → 性质"坡口点"；恰在段末交地 → 段性质（边坡点/马道点，坡面在此触地即收口）；
+ cap 截断 → "截断点"；完整走完 → 段性质。交地时同步记 ToeR/ToeZ/RawToeR/Tail=Day；截断记 Tail=Cap。
+ 返回 Nothing 且 closed=True：cap 已落在段起点（零长段），无收尾点。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.MarchLevel(Slope_ratio.Command_SweepSlope.SlopeSection,System.Double,System.Double,System.Double,System.Double)">
+ <summary>沿断面方向在 [offStart,offEnd] 上按段长自适应采样（最大间距 MARCH_SPACING，点数钳下限
+ MARCH_N_MIN），找坡面首次穿出地面的偏距并二分精化。
+ 命中判据方向无关：sgn*(z坡-z地)>=0 —— 挖方(sgn=+1)坡面抬升穿出地面，填方(sgn=-1)坡面下降穿出地面。
+ 射线跑出 TIN 覆盖时不做高程延拓，仅标记 OutOfTin，由命令栏提示用户。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ExtractFeatures(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection},System.Boolean,System.Collections.Generic.Dictionary{System.String,System.Boolean}@)">
+ <summary>
+ 按 dt_nodes 节点性质查表连线（性质/等级在装节点时已写入 SecNode）；同名特征节点按链序连折线。
+ 映射：设计点→设计线；边坡点(等级k)→坡顶线{k}；马道点(等级k)→马道线{k+1}；坡口点经 DayIdx 归入坡口线；
+ 延伸点/截断点不连线。末级边坡点在延伸工况已按"向后装填"规则舍弃，无需再做"虚假折点"过滤。
+ 断线规则：设计线全段连续；其余线在「边坡段切换」或「断面链序不连续（中间断面缺该级节点）」处断开，
+ 防止马道线/坡顶线跨越提前闭口断面而穿越坡口线。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddFeatPoint(System.Collections.Generic.Dictionary{System.String,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d}},System.Collections.Generic.Dictionary{System.String,System.Int32},System.Collections.Generic.Dictionary{System.String,System.String},System.String,Slope_ratio.Command_SweepSlope.SlopeSection,Slope_ratio.Command_SweepSlope.SecNode,System.Boolean,System.Collections.Generic.HashSet{System.Int32},System.Collections.Generic.Dictionary{System.String,System.Boolean})">
+ <summary>
+ 把一个节点按标签归入对应特征线（设计线全段连续；其余按段号分键、链序断线）。
+ 例外：坡口线可跳空续接（凹角 D1→角度射线→D2 过渡）；
+ 坡顶线/马道线仅在凹角角度射线断面处放开链序检查（跨度 ≤ CHINE_BRIDGE_SPAN），
+ 使角度射线上按拉长参数算出的各级斜接点接进折线，形成凹角外凸 V 形；其他缺节点断面仍断线。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawPlan(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 平面出图（第 6 步）：射线层绘制所有长度>0 的射线（零长射线跳过），按填挖性质着色；
+ 坡口线按 dt_slope_group 分段、逐段依次连接本段射线 dt 的终点；
+ 坡顶线/马道线从 dt_nodes 按性质+等级+分段编号逐条起线（每段边坡、每一级都重新起线，不从上一段末端续线）。
+ 统一配色：设计纵线黄（ACI 2）、挖方洋红（随层）、填方青（ACI 4）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ZeroTouchAt(System.Collections.Generic.List{System.Tuple{System.Double,ZwSoft.ZwCAD.Geometry.Point2d}},System.Double)">
+ <summary>取桩号处的零点设计线点（零点射线记录），无则返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SamePt(ZwSoft.ZwCAD.Geometry.Point2d,ZwSoft.ZwCAD.Geometry.Point2d)">
+ <summary>两点是否重合（容差 1e-9）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.GroupAtStation(System.Double)">
+ <summary>按桩号从 dt_slope_group 查所属边坡段（起终点含端点；零点处两段都命中时取先出现者）；
+ 查不到（无地形覆盖等）返回 Nothing，调用方按"非填方"处理。射线 dt 不存填挖性质，一律由此判定。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawElevation(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection},System.Double,System.Double)">
+ <summary>立面图：地面线、设计线、坡口高程线、各级坡顶（马道）高程线，交给 SectionPlotter。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.LevelZ(Slope_ratio.Command_SweepSlope.SlopeSection,System.Int32)">
+ <summary>第 k 级坡顶线（坡顶线{k}）高程：查 dt_nodes 取"边坡点"且等级=k 的节点（延伸工况该点已舍弃，k 只到 设定级数-1）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.CurvesOf(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection},System.Func{Slope_ratio.Command_SweepSlope.SlopeSection,System.Nullable{System.Double}},System.String,System.Int16,System.Boolean,System.Boolean,System.Int16)">
+ <summary>按链序 Order 生成里程-高程曲线；值缺失、链序不连续或（可选）边坡段切换即断线。
+ allowSkipNoValue=True（chine 坡口线）时跳过无值断面但不打断曲线。
+ fillAci>0 且该段为填方时，同图层上用实体色 fillAci（青）；挖方段用 aci（洋红）。平/立/横三图配色一致。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.IsConcaveRight(ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d,System.Boolean)">
+ <summary>v 是否为放坡侧的凹点：右侧放坡=右转（叉积为负），左侧放坡=左转（叉积为正）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ConvexFanCount(System.Double)">
+ <summary>
+ 凸角外楔角等分数：包含两端方向，相邻射线间隔不超过 MAX_FAN_ANGLE，
+ 并用 MIN_FAN_RAYS / MAX_FAN_RAYS 钳制作为兜底。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.IsTurnPointAt(ZwSoft.ZwCAD.Geometry.Point3d,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>点取位置是否为平面转折点：角点处会布置多条扇形/锥面射线断面（Kind=角度射线，基点重合于顶点），
+ 若附近有角度射线断面即判为凸点/凹点，禁止出单张横断面。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.RememberCache(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection},ZwSoft.ZwCAD.DatabaseServices.Database)">
+ <summary>记录本次放坡的断面链与来源图纸名，供 hsec / wfp3d 直接复用，不必重算。
+ 同时把断面链节点平铺进全局 dt_nodes（_nodesDt）并回填射线 id/Tail——阶段一双写并存，数值与原断面链完全一致。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ExportNodesDt(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 断面链 → 全局节点表 dt_nodes 的平铺导出（阶段一双写）：
+ 遍历每条断面，凡是挂了射线（RayRef≠Nothing，即非零点断面）者的节点逐行写入 _nodesDt，
+ 每行标注外键 (Station, RayNo) 与射线引用；零点断面（无射线、仅设计点）按定稿不进表。
+ 同时把断面的收尾状态 Tail 回填到射线表对应行（射线终点/长度已在 SyncRays 回填）。
+ 节点表与断面链共享同一批 SecNode 对象引用，故 SegNo（DrawPlan 内算出）等后续改动同步可见。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.CheckTableSync(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 节点表对拍诊断：核对全局 _nodesDt 与断面链的节点集合数量、外键一致性、射线 Tail 回填。
+ 轻量索引路线下断面链与节点表共享同一批 SecNode 引用，本诊断用于让用户确认数据本体平铺无误。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.TableWidth(System.Data.DataTable)">
+ <summary>表格宽度（m）；空表返回 0。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawTableColumn(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Collections.Generic.List{System.Data.DataTable},System.Collections.Generic.List{System.String},System.Double,System.Double,System.Double)">
+ <summary>单列自上而下排表：topY 为第一张表顶标高，返回最后一列底部标高。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawQuantityLayout(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection},ZwSoft.ZwCAD.Geometry.Point3d)">
+ <summary>
+ 算量出表：只出一列——两曲面叠合法（表1 方量 / 表2 法向面积 / 表3 马道），自上而下。
+ anchor 为该列表格左上角，表距 3m。棱柱法与两方案对比列已取消（棱柱法思路与 loft 同源、
+ 角部需补丁且精度不如叠合积分，保留函数体但不调用）。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.LevelVol">
+ <summary>一级的挖/填方量记录（挖正填负拆到两侧，逐级合计=段总量，含马道段方量）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.GroupQuantity">
+ <summary>
+ 一个边坡段的工程量：挖方量（正）、填方量（正记录，出表时净方量取挖-填）、各级边坡法向面积、
+ 各级挖/填方量、各级马道水平投影面积与长度。
+ 方量由断面链的曲面三角网与原地形的高差积分得到（与 wfp3d 预览的曲面完全同源）；
+ 法向面积取各级坡面三角形的真实三维面积，马道（水平段）不计。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.GroupQuantity.LevelVolume">
+ <summary>各级挖/填方量（含马道段，逐级合计=段总量）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.GroupQuantity.BermArea">
+ <summary>各级马道水平投影面积。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.GroupQuantity.BermLen">
+ <summary>各级马道长度（条带内缘/外缘沿纵线水平长度的均值累计；扇形补丁三角只计面积）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildQtyChains(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 算量专用：把断面链复制一份，被截断断面（Tail=Clip，凹角窗口截断 / 过冲修正）在末尾补插
+ 角平分线交点的虚拟节点（KD_STOP）：平面位置直接用截断时已算好的 RayEndX/Y（凹角求交在
+ 二维平面进行、忽略 Z），高程取理论坡面在该偏距处的外延值 ProfileZAt（该点在坡面上，
+ 不在原地形上，故不能查数模）。只改副本不回写 secs——wfp3d / hsec / 平面图 / dt_nodes 均不受影响。
+ 返回与 secs 平行的节点链列表。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddTailFanTris(Slope_ratio.Command_SweepSlope.GroupQuantity,Slope_ratio.Command_SweepSlope.SlopeGroup,System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SecNode},System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SecNode},System.Int32[],System.Int32[])">
+ <summary>尾部扇形补丁：两断面节点数不等时，公共前缀之后长链剩余段对短链末节点连扇形三角，
+ 封住角部（凹角截断位置不同 / 凸角扇形截断级数不同）的尾部缝隙。绕向与正常配对一致。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ComputeQuantities(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 由断面链统计各边坡段的方量与各级法向面积：
+ 相邻两断面按节点序号对齐组成四边形（与 wfp3d 曲面三角网同一算法），拆成两个三角：
+   方量：三角形平面投影面积 × 三个节点处「坡面-原地形」高差的平均值（棱柱法）；
+         挖方断面高差取 地面-坡面、填方取 坡面-地面，负值视为相反方量。
+   法向面积：非马道段的三角形真实三维面积，按该段所属边坡等级累加。
+ 节点链先经 BuildQtyChains 加工（凹角截断断面补插角平分线交点虚拟节点），
+ 再加尾部扇形补丁，凹角/凸角角部条带严格闭合；原始断面链不被修改。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Command_SweepSlope.DesignTri">
+ <summary>设计曲面三角（断面链生成，与 wfp3d 预览曲面同源），带边坡段号/等级/是否马道。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SweepSlope.DesignTri.IsFan">
+ <summary>尾部扇形补丁三角（仅计马道面积，不计马道长度，与棱柱法口径一致）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.CollectDesignTris(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>把断面链铺成设计曲面三角网（配对规则与 ComputeQuantities 完全一致：
+ 同样经 BuildQtyChains 补插凹角虚拟节点 + 尾部扇形补丁，两方案口径一致）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ComputeQuantitiesSolid(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection},System.Double@,System.Int32@)">
+ <summary>
+ 两曲面围合实体法：设计曲面 TIN 与地形 TIN 叠合求围合体积。
+ 每个设计三角形按地形三角形逐块裁剪（Sutherland–Hodgman），在每块凸多边形上解析积分
+ 「地面−设计面」的高度差（两曲面各自线性 → 差也是线性，三角形扇剖分后 ∫dA = Σ 面积×三顶点均值），
+ 块内跨零线时再按 d=0 把多边形切成正/负两半分别积分。
+ 结果与棱柱法符号约定一致：挖方记正、填方记正记录（净方量=挖−填）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DiffAtSolidTri(Slope_ratio.Command_SweepSlope.DesignTri,Slope_ratio.TerrainPoint,Slope_ratio.TerrainPoint,Slope_ratio.TerrainPoint,System.Double,System.Double)">
+ <summary>设计三角形与某地形三角形的高差（地面−设计面，挖方为正）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PlaneZD(System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>三点平面的高程插值（三点共线返回 NaN）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PolyArea2(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>多边形有向面积（逆时针为正）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ClipConvexPoly(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d})">
+ <summary>凸多边形求交（Sutherland–Hodgman）；两者均按逆时针传入。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ClipHalfPlane(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Collections.Generic.List{System.Double},System.Boolean)">
+ <summary>按线性函数 d 的零线裁凸多边形，取正值侧（keepPositive=True）或负值侧。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.PolyIntegral2(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point2d},System.Collections.Generic.List{System.Double})">
+ <summary>凸多边形上线性函数 d(x,y) 的积分：三角形扇剖分，∫dA = Σ 面积×(三顶点均值)。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DesignTriArea3D(Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode)">
+ <summary>三角形真实三维面积。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddTriQuantity(Slope_ratio.Command_SweepSlope.GroupQuantity,Slope_ratio.Command_SweepSlope.SlopeGroup,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,System.Int32,System.Boolean)">
+ <summary>单个三角的方量（棱柱法，同步按级累计）、（非马道时）法向面积累加。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AccVol(System.Double@,System.Double@,System.Double,System.Boolean)">
+ <summary>挖/填方量累计（挖正填负拆到两侧：本侧为正记本侧，为负记对侧）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AccD(System.Collections.Generic.Dictionary{System.Int32,System.Double},System.Int32,System.Double)">
+ <summary>字典逐级累加（键不存在即新建）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddBermQuad(Slope_ratio.Command_SweepSlope.GroupQuantity,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,System.Int32)">
+ <summary>马道段四边形累计：a1/a2 为本断面马道内缘/外缘点，b1/b2 为相邻断面对应点。
+ 水平投影面积（鞋带公式）+ 马道长度（内缘、外缘沿纵线水平长度的均值）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.AddBermTri(Slope_ratio.Command_SweepSlope.GroupQuantity,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,System.Int32)">
+ <summary>马道扇形补丁三角累计：只计水平投影面积，不计长度（角部条带不构成规则条带）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.QuadPlanArea(Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode,Slope_ratio.Command_SweepSlope.SecNode)">
+ <summary>四边形 p1→p2→p3→p4 的水平投影面积（鞋带公式，绕向不限取绝对值）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SegmentLevels(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SecNode},System.Boolean)">
+ <summary>断面第 k 段（节点 k→k+1）所属边坡等级：坡顶→马道为马道段（等级占位），
+ 马道→坡顶取坡顶等级，设计点→首级/坡脚收尾取当前行进级数；
+ 末级之后的延伸段（按末级坡度继续交地）仍归末级，故行进级数封顶到设定级数。
+ 接受节点链副本（算量补插后的链），isCut 取自所属断面。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.IsBermSeg(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SecNode},System.Int32)">
+ <summary>是否为马道段（水平段）：坡顶→马道，或高差近似为零的其他段（接受节点链副本）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildVolumeTable(System.Collections.Generic.Dictionary{System.Int32,Slope_ratio.Command_SweepSlope.GroupQuantity})">
+ <summary>表1：按边坡编号分边坡等级统计挖方量、填方量、净方量（挖正填负），
+ 每段给出小计，末行合计；逐级行的桩号/长度/平均断面积为段级属性，留「-」。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildAreaTable(System.Collections.Generic.Dictionary{System.Int32,Slope_ratio.Command_SweepSlope.GroupQuantity})">
+ <summary>表2：按边坡编号细分各级边坡的法向面积（马道不计）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildBermTable(System.Collections.Generic.Dictionary{System.Int32,Slope_ratio.Command_SweepSlope.GroupQuantity})">
+ <summary>表3：按边坡编号分边坡等级统计马道水平投影面积与马道长度，
+ 每段给出小计，末行合计；凹角扇形补丁三角只计面积不计长度。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.BuildCompareTableBy(System.Collections.Generic.Dictionary{System.Int32,Slope_ratio.Command_SweepSlope.GroupQuantity},System.Collections.Generic.Dictionary{System.Int32,Slope_ratio.Command_SweepSlope.GroupQuantity},System.String[],System.String[],System.Func{Slope_ratio.Command_SweepSlope.GroupQuantity,System.Double[]},System.Func{Slope_ratio.Command_SweepSlope.GroupQuantity,System.Double[]})">
+ <summary>两方案对比表（通用）：按边坡段逐行比较给定指标，末行合计。
+ 每个指标 4 列：棱柱法值 / 叠合法值 / 差值 / 相对差(%)；names/units 逐项对应。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.SumDict(System.Collections.Generic.Dictionary{System.Int32,System.Double})">
+ <summary>字典值求和（缺项当 0）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DiffPct(System.Double,System.Double)">
+ <summary>相对差（新-旧)/|旧|，百分比保留 3 位；旧值为 0 时返回「-」。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.DrawQuantityTable(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Data.DataTable,ZwSoft.ZwCAD.Geometry.Point3d,System.String)">
+ <summary>绘制一张表（表格 + 表名）；origin 为表格左下角。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.Num(System.Double)">
+ <summary>体积/面积数值格式：保留两位小数。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.Pct(System.Double,System.Double)">
+ <summary>百分比格式（分母为 0 时返回 0.0）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.ClipNormalRaysByConcavePlanes(System.Collections.Generic.List{Slope_ratio.Command_SweepSlope.SlopeSection})">
+ <summary>
+ 凹点竖直平面裁剪：每个凹点定义一个经过凹点、垂直于 XY 平面的竖直平面，平面内即该凹点的角度射线（角平分线）。
+ 所有法向射线断面依次与该平面求交：交点 t0 落在射线长度内、且在角平分线正方向时，即在该处断开——
+ nodes 截断到交点之前（断开点之后的马道点/边坡点/坡口点全部舍弃），Tail=Clip、DayIdx=-1、
+ ToeR/RawToeR 清空（不再记录坡口点）、RayEnd=交点；射线终点同步为交点并改性质为「法向射线（无坡口点）」。
+ 返回被截断的断面条数。凸点（扇形断面）不参与裁剪。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SweepSlope.NodesMaxOffset(Slope_ratio.Command_SweepSlope.SlopeSection)">
+ <summary>断面链节点的最大偏距（没算出坡口时作为射线长度兜底）。</summary>
+</member>
+<member name="T:Slope_ratio.TinModelManager">
+ <summary>
+ 项目单数模管理器：当前项目只持有一份地形数模（TerrainModel）。
+ 取值顺序：内存有效实例 → 当前图纸绑定路径自动加载 → 按命令口径弹窗选择。
+ 内存实例按「全路径 + 修改时间 + 长度」指纹复用，边界提取等派生数据随实例一起复用；
+ 绑定路径持久化在图纸内部（模型空间扩展字典 Xrecord），随图纸保存/携带；未存盘图纸仅本次内存有效。
+ </summary>
+</member>
+<member name="F:Slope_ratio.TinModelManager.BindKey">
+ <summary>绑定记录在图纸扩展字典中的键名（同时作为 XData 应用名口径）。</summary>
+</member>
+<member name="F:Slope_ratio.TinModelManager._sourceFile">
+ <summary>内存实例来源图纸文件名（按图纸隔离：切换图纸即失效；用通用 Filename 比较，不依赖平台原生指针）。</summary>
+</member>
+<member name="P:Slope_ratio.TinModelManager.Current">
+ <summary>当前内存中的数模实例；无则 Nothing。</summary>
+</member>
+<member name="P:Slope_ratio.TinModelManager.IsLoaded">
+ <summary>内存中是否已有可直接使用的数模实例。</summary>
+</member>
+<member name="P:Slope_ratio.TinModelManager.BoundPath">
+ <summary>当前项目绑定/已加载的数模路径；无则空串。</summary>
+</member>
+<member name="M:Slope_ratio.TinModelManager.ReportBound(ZwSoft.ZwCAD.EditorInput.Editor)">
+ <summary>命令栏输出当前使用的数模文件全路径；未绑定/未加载时不输出。</summary>
+</member>
+<member name="M:Slope_ratio.TinModelManager.Resolve(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.EditorInput.Editor,System.Boolean)">
+ <summary>
+ 获取当前项目数模。
+ </summary>
+ <param name="promptMissing">内存与绑定均无可用实例时是否弹窗选择 .tin；False 时不弹窗、直接返回 Nothing（供地形高程仅作参考值的场景）。</param>
+</member>
+<member name="M:Slope_ratio.TinModelManager.BindModel(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.EditorInput.Editor)">
+ <summary>
+ 指定（绑定）当前项目数模文件：弹窗选择 .tin，加载成功后写入绑定记录并驻留内存。
+ </summary>
+ <returns>绑定并加载成功返回 True；取消或解析失败返回 False。</returns>
+</member>
+<member name="M:Slope_ratio.TinModelManager.Invalidate">
+ <summary>清空内存数模实例与指纹（重新构网 / 切换图纸后调用，强制下次重新加载）；绑定记录保留。</summary>
+</member>
+<member name="M:Slope_ratio.TinModelManager.IsSameSource(ZwSoft.ZwCAD.DatabaseServices.Database)">
+ <summary>内存实例是否来自当前图纸（按 Filename 隔离；未存盘图纸活动唯一，判同）。</summary>
+</member>
+<member name="M:Slope_ratio.TinModelManager.IsFresh(System.String,System.DateTime,System.Int64)">
+ <summary>校验缓存文件未被改写：存在、长度与最后写入时间均一致。</summary>
+</member>
+<member name="M:Slope_ratio.TinModelManager.PickTinFile(ZwSoft.ZwCAD.DatabaseServices.Database)">
+ <summary>弹文件对话框选择 .tin；初始目录取当前图纸所在目录。取消返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.TinModelManager.TryLoad(System.String,ZwSoft.ZwCAD.EditorInput.Editor)">
+ <summary>后台线程解析 .tin；主线程分段等待并刷新消息循环，避免大文件加载时界面冻结。</summary>
+</member>
+<member name="M:Slope_ratio.TinModelManager.SaveBinding(ZwSoft.ZwCAD.DatabaseServices.Database,System.String)">
+ <summary>写入图纸内绑定路径；path 为空表示清除绑定。未存盘图纸仅写入内存库，保存时才随图落盘。</summary>
+</member>
+<member name="M:Slope_ratio.TinModelManager.ReadBinding(ZwSoft.ZwCAD.DatabaseServices.Database)">
+ <summary>读取图纸内绑定路径；图纸内无记录时回退旧版目录 json（一次性兼容迁移）。</summary>
+</member>
+<member name="T:Slope_ratio.TinBuilder">
+ <summary>
+ 基于 TriangleNet 的 Delaunay 三角剖分封装：由离散高程点（含等高线顶点）生成 TIN 数模。
+ 源点高程经节点 Label 回写；剖分失败或节点不足时返回 Nothing。
+ </summary>
+</member>
+<member name="F:Slope_ratio.TinBuilder.LastError">
+ <summary>最近一次构网的错误/提示信息，供命令行回显。</summary>
+</member>
+<member name="F:Slope_ratio.TinBuilder.InputConstraints">
+ <summary>实际加入剖分的约束边数量（去重、去零长之后）。</summary>
+</member>
+<member name="F:Slope_ratio.TinBuilder.OutputSegments">
+ <summary>剖分输出网格中保留的约束/边界子段数量。</summary>
+</member>
+<member name="F:Slope_ratio.TinBuilder.UsedConstrained">
+ <summary>本次是否成功走约束 Delaunay 构网；False 表示已退回纯 Delaunay。</summary>
+</member>
+<member name="F:Slope_ratio.TinBuilder.CleanupDroppedTriangles">
+ <summary>最近一次构网清洗剔除的三角形数量。</summary>
+</member>
+<member name="F:Slope_ratio.TinBuilder.CleanupDroppedPoints">
+ <summary>最近一次构网清洗剔除的节点数量。</summary>
+</member>
+<member name="M:Slope_ratio.TinBuilder.Build(System.Collections.Generic.IList{Slope_ratio.TerrainPoint},System.Collections.Generic.IList{System.ValueTuple{System.Int32,System.Int32}})">
+ <summary>
+ 由输入节点构建 TIN 数模。重复平面坐标先合并（保留首次高程），先做约束 Delaunay 剖分；
+ constraints 为等高线相邻顶点的源点索引对，作为约束边强制保留。约束构网失败时退回普通 Delaunay。
+ </summary>
+</member>
+<member name="M:Slope_ratio.TinBuilder.TryTriangulate(TriangleNet.Geometry.Polygon,System.Collections.Generic.List{Slope_ratio.TerrainPoint})">
+ <summary>执行剖分并回写节点/三角形；失败返回 Nothing 并记录异常。</summary>
+</member>
+<member name="T:Slope_ratio.TinBuilder.PKey">
+ <summary>去重键：平面坐标量化值（×10⁴ 取整，= 保留 4 位小数）。两个 Long 字段打包成结构，
+ 值类型相等比较走 CLR 快路径，无字符串分配。坐标值×10⁴ 后在 Long 范围内（±10¹¹ 级）无截断。</summary>
+</member>
+<member name="M:Slope_ratio.TinBuilder.QuantKey(System.Double)">
+ <summary>平面坐标量化为 Long（等效于 Math.Round(v, 4)，再乘 10⁴）。</summary>
+</member>
+<member name="T:Slope_ratio.TerrainExtractor">
+ <summary>
+ 从当前图纸提取地形原始数据：
+  - GCD 图层：高程点（点 / 高程属性块 / 高程文字），高程优先取属性或文字数值，回退点 Z；
+  - DGX 图层：等高线（多段线 / 直线），高程优先取线自带标高(组码38)，其次就近标高标注，回退顶点 Z；
+    相邻顶点记入约束边。
+ </summary>
+</member>
+<member name="F:Slope_ratio.TerrainExtractor.OUTLIER_PAD">
+ <summary>标签高程超出 GCD 高程包络上下各该余量时判为离群，弃用该标签、回退顶点 Z。</summary>
+</member>
+<member name="T:Slope_ratio.TerrainExtractor.ElevLabel">
+ <summary>标高标签：位置 + 解析到的高程值。</summary>
+</member>
+<member name="T:Slope_ratio.TerrainExtractor.DgxLine">
+ <summary>单条等高线顶点集合；LineElev 为多段线自带标高（DXF 组码 38），无则 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.Extract(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.Int32@,System.Int32@,System.Collections.Generic.List{System.ValueTuple{System.Int32,System.Int32}}@,System.Double,System.Boolean)">
+ <summary>遍历模型空间，返回提取到的全部地形节点；同时回传等高线约束线段（源点索引对）与两类实体计数。
+ lineStep &gt; 0 时等高线按该步长离散插点；buildConstraints=False 时不生成约束边（纯散点构网）。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.ExtractGcd(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Entity,System.Collections.Generic.List{Slope_ratio.TerrainPoint})">
+ <summary>提取单个 GCD 高程点。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.ExtractDgxPts(ZwSoft.ZwCAD.DatabaseServices.Entity)">
+ <summary>提取单条等高线的全部顶点。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.DensifyLine(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double)">
+ <summary>沿折线按固定步长线性插值加密；stepSize 无效或顶点不足时原样返回。重合端点由构网层平面去重。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.ExtractDgxElevation(ZwSoft.ZwCAD.DatabaseServices.Entity)">
+ <summary>读取多段线自带标高（DXF 组码 38 / Polyline.Elevation）；非多段线或标高为 0 时返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.CollectLabel(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Entity,System.String,System.Collections.Generic.List{Slope_ratio.TerrainExtractor.ElevLabel})">
+ <summary>收集实体上的标高标签：单行文字、多行文字、块属性。仅收 GCD / DGX 地形图层，
+ 其余图层（本工具节点编号、剖面刻度、设计标高注记等）一律不作为高程标签。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.BuildLabelGrid(System.Collections.Generic.List{Slope_ratio.TerrainExtractor.ElevLabel},System.Collections.Generic.Dictionary{System.Int32,System.Collections.Generic.List{Slope_ratio.TerrainExtractor.ElevLabel}}@,System.Double@,System.Double@,System.Double@,System.Double@)">
+ <summary>标高标签按平面坐标分桶，键 = ix*N+iy；空标签时网格保持 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.MatchLineElev(System.Collections.Generic.Dictionary{System.Int32,System.Collections.Generic.List{Slope_ratio.TerrainExtractor.ElevLabel}},System.Double,System.Double,System.Double,System.Double,System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Nullable{System.Decimal},System.Nullable{System.Decimal})">
+ <summary>在标签网格邻近 3×3 桶内找离折线最近的标签；平方距离比较，不开方。
+ 候选标签高程超出 GCD 高程包络（含 OUTLIER_PAD 余量）时判为离群跳过，避免编号等小整数污染等高线。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.ReadAttributeElev(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.BlockReference)">
+ <summary>读取块参照属性集合中的第一个可解析数值作为高程。</summary>
+</member>
+<member name="M:Slope_ratio.TerrainExtractor.ParseElev(System.String)">
+ <summary>解析字符串为高程数值；去除逗号与空白，失败返回 Nothing。</summary>
+</member>
+<member name="T:Slope_ratio.Command_TinBuild">
+ <summary>
+ 命令：tinbld  构建地形 TIN 数模并保存。
+ 启动后先选择构网方式：
+  方式1：高程点 + 等高线，约束 Delaunay 构网；
+  方式2：等高线按步长离散加密后与高程点一起，纯 Delaunay 构网；
+ 两种方式均输出图纸同名 .tin，落盘前做一道网格清洗（剔除零高飞点、共线退化面与狭长飞边）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_TinBuild.BuildInBackground(System.Collections.Generic.List{Slope_ratio.TerrainPoint},System.Collections.Generic.List{System.ValueTuple{System.Int32,System.Int32}},System.String,ZwSoft.ZwCAD.EditorInput.Editor)">
+ <summary>后台线程执行三角剖分、清洗与写盘；主线程分段等待并刷新消息循环。输入点集/约束为纯内存数据。</summary>
+</member>
+<member name="M:Slope_ratio.Command_TinBuild.DefaultTinPath(System.String)">
+ <summary>按当前图纸路径推导默认 .tin 路径（同名同目录）；图纸未保存时回退我的文档。</summary>
+</member>
+<member name="T:Slope_ratio.Command_TinBind">
+ <summary>
+ 命令：tinset  指定当前项目使用的地形数模文件。
+ 弹窗选择 .tin，加载成功后驻留内存并把绑定路径写入图纸内部；
+ 后续剖切、预览、放坡、算量、录高程等功能直接复用该内存数模，无需重复加载。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Command_TinSection">
+ <summary>
+ 命令：tinsec  读取地形数模，选择一条剖切多段线，沿线内插高程并在当前图内绘制地形剖面图。
+ 数模搜索当前图纸目录下的 .tin（不要求同名）：唯一时直接加载，多个时弹窗让用户选择；无 .tin 或解析失败时弹框让用户选择/重选。
+ 剖面绘图由独立绘图器 SectionPlotter 完成，本命令只负责取数模、选线与高程内插。
+ 设计纵线：若所选多段线已用命令 HW_slope 写入有效的设计高程 XData（程序名 HW_slope，
+ 节点高程数量与当前节点数一致、编号完整不重复——与「沿设计纵线放坡」同一校验函数），
+ 则剖面图同时画出该设计纵线（图层与颜色同平/立/横断面：HW_地形剖切_设计线，黄 ACI 2）；
+ 未设置或节点被增删后未重设者只画地面线，仅提示，不中断。
+ 出图比例：选线后提示输入水平/竖向比例分母（默认 1000 = 现状 1:1 图形单位），图下备注实际比例。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_TinSection.SAMPLE_STEP">
+ <summary>剖面采样步长（m）：线段内部按该步长加密，避免长直线只取两端点而漏掉地形起伏。</summary>
+</member>
+<member name="M:Slope_ratio.Command_TinSection.LoadModel(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.EditorInput.Editor)">
+ <summary>
+ 统一数模入口：走项目单数模管理器（内存复用 + 路径/时间戳缓存）。
+ 内存无可用实例时弹窗选择 .tin；取消或解析失败返回 Nothing。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_TinSection.SelectPolyline(ZwSoft.ZwCAD.EditorInput.Editor,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>单选一条多段线。</summary>
+</member>
+<member name="M:Slope_ratio.Command_TinSection.ReadSection(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,Slope_ratio.TerrainModel,System.Collections.Generic.List{Slope_ratio.SectionPlotter.ProfilePoint},System.Int32@)">
+ <summary>读取剖切折线，沿每条线段按 SAMPLE_STEP 步长加密内插高程，累积里程。</summary>
+</member>
+<member name="M:Slope_ratio.Command_TinSection.AddSample(Slope_ratio.TerrainModel,System.Decimal,System.Decimal,System.Decimal,System.Collections.Generic.List{Slope_ratio.SectionPlotter.ProfilePoint},System.Int32@)">
+ <summary>对单个平面点内插高程并写入剖面序列；范围外计入 outsideCount。</summary>
+</member>
+<member name="M:Slope_ratio.Command_TinSection.DrawBoundary(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,Slope_ratio.TerrainModel)">
+ <summary>绘制数模外缘边界圈：闭合多段线，顶点 Z 恒为 0（纯平面圈）。</summary>
+</member>
+<member name="T:Slope_ratio.SectionPlotter">
+ <summary>
+ 地形剖面独立绘图器：输入里程-高程剖面点列，即在模型空间绘制剖面图。
+ 不依赖地形数模（TerrainModel），可被任意外部流程复用。
+ 坐标系映射：图面 x = 里程(Station)，图面 y = 高程(Elev)，ox/oy 为剖面图左下角图纸坐标。
+ 比例：DrawProfiles 可选 scaleHoriz / scaleVert（分母，默认 1000 即现状 1:1 图形单位），
+ 图面尺寸 = 原尺寸 × 1000/比例分母，图下备注写出实际比例。
+ </summary>
+</member>
+<member name="F:Slope_ratio.SectionPlotter.TICK_TEXT_H">
+ <summary>刻度文字默认高度。</summary>
+</member>
+<member name="F:Slope_ratio.SectionPlotter.TICK_DX">
+ <summary>刻度文字相对刻度线终点的偏移量：高程文字向 X 负方向、里程文字向 Y 负方向。</summary>
+</member>
+<member name="F:Slope_ratio.SectionPlotter.TICK">
+ <summary>刻度线长度（图面单位）。</summary>
+</member>
+<member name="F:Slope_ratio.SectionPlotter.GRID_LINETYPE">
+ <summary>背景网格虚线线型名与实体线型比例。</summary>
+</member>
+<member name="F:Slope_ratio.SectionPlotter.MAX_STEP_X">
+ <summary>横轴里程刻度步长上限（m）。</summary>
+</member>
+<member name="F:Slope_ratio.SectionPlotter.MIN_STEP_X">
+ <summary>横轴里程刻度步长下限（m）：量程很小时步长不小于该值，避免刻度过密。</summary>
+</member>
+<member name="F:Slope_ratio.SectionPlotter.MIN_STEP_Y">
+ <summary>纵轴高程刻度步长下限（m）。</summary>
+</member>
+<member name="F:Slope_ratio.SectionPlotter.PAD_RATIO">
+ <summary>高程方向上下留白比例（相对高程起伏）。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawProfiles(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Collections.Generic.IList{Slope_ratio.SectionPlotter.ProfileCurve},System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>
+ 绘制多曲线剖面：背景网格、各曲线、坐标轴刻度与注记。
+ 图框/网格/刻度的 x、y 轴范围按全部曲线点的综合最大最小值确定。
+ 复用调用方事务与块表记录，不自行开事务。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawProfile(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,System.Collections.Generic.IList{Slope_ratio.SectionPlotter.ProfilePoint},System.Double,System.Double)">
+ <summary>单曲线剖面（兼容既有调用）：内部转单曲线组调用多曲线入口。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.MakeGroundCurve(System.Collections.Generic.IList{Slope_ratio.SectionPlotter.ProfilePoint})">
+ <summary>
+ 构造「地面线」剖面曲线（图层/配色与单曲线入口一致）：供调用方与其它曲线（如设计纵线）
+ 合并后一次性交给 DrawProfiles，共用同一图框、网格与刻度。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawGrid(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>绘制浅灰背景网格：纵向里程线 + 横向高程线。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawCurve(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Collections.Generic.IList{Slope_ratio.SectionPlotter.ProfilePoint},System.Double,System.Double,System.Double,System.Int16,System.Double,System.Double)">
+ <summary>按图层绘制一条曲线；aci>0 时同时写实体颜色；x/y 按比例系数换算（默认 1:1 图形单位）。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawAxes(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>绘制水平里程轴、竖向高程轴及刻度短线与注记。两轴刻度模式统一：主间隔实线刻度+文字，中点虚线半刻度不注记。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawSummary(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,System.Double,System.Double,System.Double,System.Decimal,System.Decimal,System.String)">
+ <summary>图框下方起点处标注剖面长度、高差与出图比例（左对齐 x=0；比例备注可省略）。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawGridLine(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d)">
+ <summary>画一条浅灰网格线（线型随虚线图层 DASHED2，实体线型比例 10.0）。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawLine(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d)">
+ <summary>画一条直线实体并入库。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.EnsureDashedLayer(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction,System.String,System.Int16)">
+ <summary>确保虚线图层存在，并把 DASHED2 线型挂到该图层；返回图层 ObjectId。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.EnsureDashedLinetype(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.Transaction)">
+ <summary>确保 DASHED2 线型已加载到当前图纸；失败返回 Null。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.DrawTickPolyline(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.ObjectId,ZwSoft.ZwCAD.Geometry.Point3d,ZwSoft.ZwCAD.Geometry.Point3d)">
+ <summary>画一条两点多段线（刻度线）并入库。</summary>
+</member>
+<member name="M:Slope_ratio.SectionPlotter.NiceStepInteger(System.Double)">
+ <summary>按量程选取整齐整数刻度步长（1/2/5×10^n），目标刻度数约 8 个。</summary>
+</member>
+<member name="T:Slope_ratio.SectionPlotter.ProfilePoint">
+ <summary>剖面采样点：里程 + 高程。</summary>
+</member>
+<member name="T:Slope_ratio.SectionPlotter.ProfileCurve">
+ <summary>一条剖面曲线：采样点列 + 落图图层名与颜色。</summary>
+</member>
+<member name="T:Slope_ratio.Command_TinView">
+ <summary>
+ 命令：tinview  加载地形数模（默认同名 .tin，缺失时手动选择），将 TIN 三角面写入当前图纸专用图层，
+ 由 ZWCAD 自带三维显示引擎负责着色与轨道观察；不再使用独立弹窗软件渲染。
+ 重复执行会先清除本图层上一次写入的预览面，避免叠加。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_TinView.PREVIEW_LAYER">
+ <summary>三维预览面所在图层（命名规范：HW_模块_对象）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_TinView.ClearLayerEntities(ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.ObjectId)">
+ <summary>清除指定图层在模型空间中的既有实体，避免重复预览叠加。</summary>
+</member>
+<member name="M:Slope_ratio.Command_TinView.FitView(ZwSoft.ZwCAD.ApplicationServices.Document,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.EditorInput.Editor,Slope_ratio.TerrainModel)">
+ <summary>切西南等轴测视角、范围缩放并切概念视觉样式；视角/命令失败不影响已写入实体。</summary>
+</member>
+<member name="M:Slope_ratio.Command_TinView.GetModelCenter(Slope_ratio.TerrainModel)">
+ <summary>求数模包围盒中心，作为视口目标点。</summary>
+</member>
+<member name="T:Slope_ratio.GeometryHelper">
+ <summary>
+ 通用平面几何工具：曲线保形抽稀（Ramer–Douglas–Peucker）。
+ 抽稀结果仅用于出图连线；本模块全部为纯函数——只读输入、返回全新副本，
+ 不回写源记录/源数据表，不改变原始计算精度。立面曲线、剖面地形线后续可复用。
+ </summary>
+</member>
+<member name="M:Slope_ratio.GeometryHelper.RdpSimplify``1(System.Collections.Generic.IList{``0},System.Func{``0,System.Double},System.Func{``0,System.Double},System.Double)">
+ <summary>
+ 泛型保形抽稀：保留原元素类型，由 getX/getY 取平面坐标；返回抽稀后的元素副本列表，源列表不被修改。
+ 供 ProfilePoint 等非 Point2d 曲线对象复用。
+ </summary>
+</member>
+<member name="M:Slope_ratio.GeometryHelper.BuildMask(System.Int32,System.Double[],System.Double[],System.Double)">
+ <summary>生成保留点掩码：首尾必留，其余按距主弦线最大垂直距离递归判定。</summary>
+</member>
+<member name="M:Slope_ratio.GeometryHelper.PerpDist(System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>点 (px,py) 到线段 a-b 的垂直距离；线段退化时返回到 a 的距离。</summary>
+</member>
+<member name="T:Slope_ratio.Command_HwSlope">
+ <summary>
+ 命令：HW_slope  设置设计纵线的设计高程（挖填判定与放坡起算的基准高程）。
+ 流程：
+ 1) 选择设计纵线多段线 → 读顶点（节点编号 0 起，与 wfpsw 的节点顺序一致）；
+ 2) 逐节点提示输入设计高程（默认取该线已存的设计高程；首次设置取多段线节点自身的 Z），
+    录入时在当前节点画临时叉号，便于用户对照图面定位；ESC 取消则不修改任何数据；
+ 3) 全部节点录完后写入该多段线的 XData：程序名 HW_slope，
+    数据为成对的「节点编号(1070 整数) + 节点设计高程(1040 实数)」，即
+    编号0,高程0, 编号1,高程1, … 一一对应；多段线原有的其他程序 XData 保留不动；
+ 4) 同时把该设计纵线归入图层 HW_地形放坡_设计纵线（默认黄色、线宽 0.15），
+    实体颜色/线宽改为随层，保证平立横出图与设计纵线配色一致。
+ wfpsw（沿设计纵线放坡）在选线后按同一程序名读取该校验：数量须与当前节点数一致、
+ 编号须完整不重复，否则提示用户先运行本命令设置设计高程。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.XDATA_APP">
+ <summary>设计纵线设计高程的 XData 程序名（wfpsw 按同名读取，不可随意修改）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.LAYER_DESIGN">
+ <summary>设计纵线专用图层：录入完成后把纵线归入此层。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.DESIGN_ACI">
+ <summary>设计纵线图层颜色：黄色（ACI 2），与平/立面设计线配色一致。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.DESIGN_LW">
+ <summary>设计纵线图层线宽：0.15mm。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.DESIGN_WIDTH">
+ <summary>设计纵线多段线全局几何宽度：0.15。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.PARAM_TAG">
+ <summary>参数段起始标记（1001 之后的 1000 字符串），其后为挖/填分级链式数值。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.SIDE_CUT">
+ <summary>挖方分级段标记。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.SIDE_FILL">
+ <summary>填方分级段标记。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.TAIL_VERT_TAG">
+ <summary>「末级未交地垂直延伸交地」开关标记；旧 XData 无此标记 = 按末级坡比延伸（默认）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.CONVEX_MITER_TAG">
+ <summary>「凸角用锥角（斜接）过渡」开关标记；旧 XData 无此标记 = 扇形圆弧过渡（默认）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.LAYER_MARK">
+ <summary>录入高程时的临时节点标记图层（录完即删除标记实体，图层保留）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_HwSlope.MARK_SIZE">
+ <summary>临时叉号半臂长（m）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.TryReadNodeZ(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.ObjectId,System.Int32,System.Double[]@,System.String@)">
+ <summary>
+ 读取设计纵线节点设计高程：校验 XData 程序名、成对数量、节点数与编号完整性。
+ 成功返回 True 并给出 nodeZ(0..n-1)；失败返回 False 并在 err 中说明原因（err 已含处理建议）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.OtherAppNames(ZwSoft.ZwCAD.DatabaseServices.Entity)">
+ <summary>该实体上已登记的其他 XData 程序名（逗号分隔）；无扩展数据返回空串。</summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.WriteElevXData(ZwSoft.ZwCAD.DatabaseServices.Entity,System.Double[])">
+ <summary>
+ 写入「节点编号 + 节点设计高程」成对 XData；仅替换本程序名分组，
+ 该实体上其他应用程序的 XData 原样保留。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.TryReadParams(ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.DatabaseServices.ObjectId,Slope_ratio.SlopeParams@,System.String@)">
+ <summary>
+ 从设计纵线 XData 读取挖/填分级参数段；无参数段返回 False（非错误，调用方回退内存/默认），
+ 段内数据损坏时 err 说明原因并返回 False。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.WriteParamsXData(ZwSoft.ZwCAD.DatabaseServices.Entity,Slope_ratio.SlopeParams)">
+ <summary>把挖/填分级参数写入纵线 XData：保留其他程序分组与本程序分组的高程段，仅替换参数段。</summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.BuildParamValues(Slope_ratio.SlopeParams)">
+ <summary>参数段链式数值：标记 + 挖方（级数 + 每级 m/h/马道宽）+ 填方（同构）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.LevelsFromRaw(System.Collections.Generic.List{System.Double},System.String,System.Collections.Generic.List{Slope_ratio.SlopeLevel}@,System.String@)">
+ <summary>实数三元组（m、h、马道宽）组装为分级表并校验；该侧为空视为缺省（返回 True、空表）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.DrawMark(ZwSoft.ZwCAD.DatabaseServices.BlockTableRecord,ZwSoft.ZwCAD.DatabaseServices.Transaction,ZwSoft.ZwCAD.DatabaseServices.Database,ZwSoft.ZwCAD.Geometry.Point3d)">
+ <summary>当前输入节点画「×」临时标记，返回其 ObjectId 供下一步擦除。</summary>
+</member>
+<member name="M:Slope_ratio.Command_HwSlope.EraseMark(ZwSoft.ZwCAD.DatabaseServices.Transaction,System.Collections.Generic.List{ZwSoft.ZwCAD.DatabaseServices.ObjectId}@)">
+ <summary>删除临时叉号并清空列表；已擦除或打开失败的对象跳过，不中断整体。</summary>
+</member>
+<member name="T:Slope_ratio.SlopeLevel">
+ <summary>单级放坡参数（dt_slope_W / dt_slope_T 的一行）：级序号、坡度 1:m 的 m、该级马道宽度、该级坡高。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeLevel.No">
+ <summary>级序号（1 起，与 dt_nodes 的等级列一致）。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeLevel.M">
+ <summary>坡度 1:m 的 m（水平:垂直），如 0.75 表示 1:0.75。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeLevel.BermeW">
+ <summary>该级马道宽度（m）；最后一级的马道保留但计算中不使用（末级之后不再设马道）。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeLevel.H">
+ <summary>该级坡高（m），逐级独立设置。</summary>
+</member>
+<member name="T:Slope_ratio.DesignNode">
+ <summary>设计纵线节点：平面坐标 x/y + 设计高程 z（与 HW_slope 写入 XData 的高程一一对应）。</summary>
+</member>
+<member name="T:Slope_ratio.SlopeParams">
+ <summary>
+ 放坡参数表：挖方 dt_slope_W、填方 dt_slope_T 各自独立的「逐级 坡度 + 坡高 + 马道宽」，
+ 行数即级数；每级坡高逐级独立设置（默认挖 8m、填 10m），走完设定级数后按末级坡度继续延伸至交地。
+ 两个开关 DoCut / DoFill 决定是否计算该侧；全部数据随 JSON 文件保存/导入，
+ 默认文件名「放坡设置参数.json」，默认位置为当前图纸所在文件夹。
+ JSON 结构（app 用作有效性标记）：
+ { "app":"HW_slope_params", "version":1, "doCut":true, "doFill":true,
+   "dt_slope_W":[{"no":1,"m":0.75,"h":8,"bermeW":2}, ...],
+   "dt_slope_T":[{"no":1,"m":1.0,"h":10,"bermeW":2}, ...] }
+ </summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams.AppTag">
+ <summary>JSON 文件有效性标记（读到别的 json 即判为无效参数）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams.DefaultFileName">
+ <summary>默认文件名（不含扩展名）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams.SaveFileName">
+ <summary>窗体「保存」对话框的默认文件名（不含扩展名）：文件同时携带设计纵线与放坡参数。</summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams.ExportFileName">
+ <summary>「导出设计纵线到文件」命令的默认文件名（不含扩展名）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams._memory">
+ <summary>内存中最近一次确认/导入的有效放坡参数；Nothing 表示内存尚无有效参数，窗体回退目录文件或内置默认。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeParams.MemoryParams">
+ <summary>跨命令内存参数缓存：导入命令读入、参数窗体优先取用；确认参数后同步更新。</summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams.StepHCutDefault">
+ <summary>挖方每级坡高默认值（m）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams.StepHFillDefault">
+ <summary>填方每级坡高默认值（m）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams.ExtLevels">
+ <summary>设定级数走完后，按末级坡度继续外放的最大虚拟级数（防死循环）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopeParams.MaxLevelsAllowed">
+ <summary>单侧最多级数（防误输入过大）。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeParams.DoCut">
+ <summary>是否进行挖方计算。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeParams.DoFill">
+ <summary>是否进行填方计算。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeParams.Cut">
+ <summary>挖方分级表（dt_slope_W）。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeParams.Fill">
+ <summary>填方分级表（dt_slope_T）。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeParams.DesignLine">
+ <summary>随参数一并保存的设计纵线节点（平面坐标 + 设计高程）；无纵线时为空表。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeParams.TailVertical">
+ <summary>末级边坡未交地时的延伸方式：False=按末级坡比延伸至交地（默认，现状原则）；
+ True=垂直延伸交地（延伸级坡度按 1:0 处理，坡面在同一偏距竖直升高到穿出地面为止）。</summary>
+</member>
+<member name="P:Slope_ratio.SlopeParams.ConvexMiter">
+ <summary>凸角转折方式：False=扇形圆弧过渡（默认，现状）；True=锥角（斜接）过渡，
+ 凸点只布 1 条角平分线斜接射线（性质=法向射线（凸角补插），桩号=凸点），坡口线在此呈尖角。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.Defaults">
+ <summary>内置默认参数：挖方 3 级 1:0.75 马道 2m 坡高 8m；填方 3 级 1:1 马道 2m 坡高 10m；挖填均参与。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.Clone">
+ <summary>深拷贝（弹窗取消时不影响调用方原参数）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.LevelsOf(System.Boolean)">
+ <summary>取某一侧的分级表（isCut=True 挖方 / False 填方）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.EnabledOf(System.Boolean)">
+ <summary>某一侧是否参与计算。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.CountOf(System.Boolean)">
+ <summary>某一侧的级数（= 表中行数）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.MaxCount">
+ <summary>挖填两侧级数较大者（立面分级线绘制用）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.DefaultH(System.Boolean)">
+ <summary>某侧缺省坡高（m）：挖方默认 8、填方默认 10。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.HAt(System.Boolean,System.Int32)">
+ <summary>第 j 级坡高（m，1 起；j 超过级数取末级坡高；空表回退该侧默认值）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.CumH(System.Boolean,System.Int32)">
+ <summary>前 j 级坡高累计和（m）；j 超过级数时末级坡高按延伸段摊入。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.MAt(System.Boolean,System.Int32)">
+ <summary>第 j 级坡度 m（1 起；j 超过级数时取末级坡度，用于延伸段）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.BermAt(System.Boolean,System.Int32)">
+ <summary>第 j 级马道宽度（1 起；j ≥ 级数返回 0——末级马道保留在表里但不参与计算）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.TopO(System.Boolean,System.Int32,System.Double)">
+ <summary>第 j 级坡顶的水平偏距（沿断面法向）；j 超过级数时按末级坡度累加（延伸段）。
+ scale 为凹角角度射线的水平拉长系数 1/cos(δ/2)，常规断面传 1。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.BermO(System.Boolean,System.Int32,System.Double)">
+ <summary>第 j 级马道外缘的水平偏距（= 第 j+1 级坡脚）；j ≥ 级数（末级无马道）返回 0。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.ProfileZ(System.Boolean,System.Double,System.Int32,System.Double)">
+ <summary>理论坡面在偏距 v 处的高程：逐级 1:m 爬升 + 马道平台，走完设定级数后按末级坡度延伸。
+ designZ 为设计高程，sgn=+1 挖方（外升）/ -1 填方（外降）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.DrawingFolder(ZwSoft.ZwCAD.DatabaseServices.Database)">
+ <summary>图纸所在文件夹；图纸未存盘返回空串。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.DefaultPath(ZwSoft.ZwCAD.DatabaseServices.Database)">
+ <summary>默认保存路径：图纸目录\放坡设置参数.json（图纸未存盘时返回空串）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.LoadForDrawing(ZwSoft.ZwCAD.DatabaseServices.Database,Slope_ratio.SlopeParams@,System.String@,System.String@)">
+ <summary>
+ 窗口初始化用：先找图纸目录下的「放坡设置参数.json」，无效再依次尝试目录内其他 json
+ （只认带 app="HW_slope_params" 标记的文件，旧版放坡 json 会被判为无效而跳过）。
+ 找到有效参数返回 True 并给出 paramPath；否则 err 说明原因，由调用方回退内置默认参数。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.LoadFile(System.String,Slope_ratio.SlopeParams@,System.String@)">
+ <summary>读参数文件并校验；无效返回 False，err 给出原因。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.TryParse(System.String,Slope_ratio.SlopeParams@,System.String@)">
+ <summary>解析 JSON 文本并校验是否为有效放坡参数（忽略其中可能携带的设计纵线节点）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.LoadBundle(System.String,Slope_ratio.SlopeParams@,System.Collections.Generic.List{Slope_ratio.DesignNode}@,System.String@)">
+ <summary>
+ 捆绑读取：一次解析文件，同时给出放坡参数与设计纵线节点。
+ 参数无效时返回 False；纵线节点独立判定（nodes 为空表示文件无有效纵线），不影响参数有效性。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.Deserialize(System.String,System.String@)">
+ <summary>反序列化 JSON 为 JFile；失败返回 False 并在 err 说明原因。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.FromJFile(Slope_ratio.SlopeParams.JFile,Slope_ratio.SlopeParams@,System.String@)">
+ <summary>校验应用标记并由 JFile 填充放坡参数（挖/填分级表、开关）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.ParseDesignLine(System.Collections.Generic.List{Slope_ratio.SlopeParams.JDesignNode},System.Collections.Generic.List{Slope_ratio.DesignNode}@)">
+ <summary>JSON 纵线节点数组 → DesignNode 表；丢弃坐标/高程非有限值的节点，少于 2 个视为无有效纵线。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.ParseStep(System.Double,System.Double)">
+ <summary>解析每级坡高：非有限值或不大于 0 时回退默认值。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.ConvertLevels(System.Collections.Generic.List{Slope_ratio.SlopeParams.JLevel},System.String,System.Collections.Generic.List{Slope_ratio.SlopeLevel}@,System.Double,System.String@)">
+ <summary>JSON 分级数组 → 分级表并校验（m&gt;0、马道宽≥0、坡高&gt;0、级数不超上限；缺 h 回退 defH）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.ToJsonText">
+ <summary>把当前参数写成 JSON 文本（带缩进，便于人工查看）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopeParams.SaveFile(System.String)">
+ <summary>写入参数文件（UTF-8）。</summary>
+</member>
+<member name="T:Slope_ratio.Form_SlopeParams">
+ <summary>
+ 放坡参数设置窗口（仿飞时达放坡参数输入）：挖方、填方分列左右，各自一个开关 + 逐级「坡度 1:m + 坡高 + 马道宽」，
+ 行数任意（几行就是几级边坡），每行可单独编辑；底部「保存/导入」读写 JSON 文件，「确定」把参数交回命令。
+ 窗口创建时先读图纸所在文件夹的参数文件（默认「放坡设置参数.json」，也接受目录内其他带
+ app="HW_slope_params" 标记的 json）；无有效文件则载入程序内置默认参数（挖 3 级 1:0.75、填 3 级 1:1，马道 2m）。
+ 每级坡高逐级独立设置（默认挖 8m、填 10m），最后一级马道保留在表中但不参与计算（末级之后按末级坡度延伸至交地）。
+ 全部界面在代码中构建，不使用 designer/resx，避免资源编译问题。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Form_SlopeParams._chkTailExt">
+ <summary>末级延伸方式（互斥二选一，恒有一项勾选）：按末级坡比延伸 / 垂直延伸交地。</summary>
+</member>
+<member name="F:Slope_ratio.Form_SlopeParams._rbConvexArc">
+ <summary>凸角过渡方式单选（互斥）：1=圆弧（扇形，默认） / 2=锥坡（斜接）。</summary>
+</member>
+<member name="F:Slope_ratio.Form_SlopeParams._syncTail">
+ <summary>程序化设置两个延伸复选框时挂起互斥联动（避免事件级联互相改写）。</summary>
+</member>
+<member name="F:Slope_ratio.Form_SlopeParams._designLine">
+ <summary>本次放坡命令已选中的设计纵线节点（保存时随参数一并写入文件）；无则 Nothing。</summary>
+</member>
+<member name="P:Slope_ratio.Form_SlopeParams.ResultParams">
+ <summary>点「确定」后的参数（取消/关闭时保持 Nothing）。</summary>
+</member>
+<member name="P:Slope_ratio.Form_SlopeParams.BoundOk">
+ <summary>本次参数是否已成功写入所选设计纵线的扩展数据（供命令栏回显提示）。</summary>
+</member>
+<member name="M:Slope_ratio.Form_SlopeParams.MakeGroup(System.String,System.Int32,System.Boolean,System.Windows.Forms.DataGridView@)">
+ <summary>构建一侧的分级表分组框（复选框在分组框下方单独放置），回传表格引用。</summary>
+</member>
+<member name="M:Slope_ratio.Form_SlopeParams.ReadGrid(System.Windows.Forms.DataGridView,System.String,System.Collections.Generic.List{Slope_ratio.SlopeLevel}@,System.String@)">
+ <summary>读表格为分级表并校验（m&gt;0、马道宽≥0、级数 1~上限）。</summary>
+</member>
+<member name="M:Slope_ratio.Form_SlopeParams.Collect(Slope_ratio.SlopeParams@,System.String@)">
+ <summary>从界面收集参数并校验；返回 False 时 err 说明原因。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SlopeParams">
+ <summary>
+ 命令 wfpcs：单独打开放坡参数窗口（查看/编辑/保存/导入参数，不进行计算）。
+ 参数文件写到图纸所在文件夹（默认「放坡设置参数.json」），wfpsw 下次启动会自动载入。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Command_ImportDesignLine">
+ <summary>
+ 命令：impdx  从参数文件导入设计纵线并布置到当前图纸。
+ 读取「设计纵线和放坡参数.json」（SlopeParams 捆绑格式）：
+ 1) 文件内含有效设计纵线节点时，按原坐标绘制开放多段线，写入 HW_slope 设计高程 XData，
+    归入设计纵线图层（黄色、0.15），口径与 HW_slope 录高程命令一致，可直接被 wfpsw 选取；
+ 2) 文件内放坡参数有效时，一并读入内存缓存（Cut/Fill 两个 dt），后续打开参数窗体直接沿用；
+    纵线与参数相互独立：缺其一不影响另一方导入。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_ImportDesignLine.CoordsValid(System.Collections.Generic.List{Slope_ratio.DesignNode})">
+ <summary>纵线节点坐标有效性：X/Y/Z 均为有限实数（非 NaN、非无穷）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_ImportDesignLine.DrawDesignLine(ZwSoft.ZwCAD.DatabaseServices.Database,System.Collections.Generic.List{Slope_ratio.DesignNode})">
+ <summary>按节点原坐标绘制开放多段线并写入高程 XData、归入设计纵线图层。成功返回 True。</summary>
+</member>
+<member name="M:Slope_ratio.Command_ImportDesignLine.BoundsOf(System.Collections.Generic.List{Slope_ratio.DesignNode})">
+ <summary>纵线节点的平面范围（绘制在 Z=0 平面，取节点 XY 包围盒）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_ImportDesignLine.ZoomIfOutside(ZwSoft.ZwCAD.EditorInput.Editor,ZwSoft.ZwCAD.DatabaseServices.Extents3d)">
+ <summary>
+ 纵线完全在当前视野内（含 5% 余量）则不动视野；否则把视野缩放到纵线范围
+ （20% 边距 + 视口宽高比修正）。用标准 WCS→DCS 变换（含视图旋转/视点），
+ 平面视图与带扭转视图下都正确。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Command_ExportDesignLine">
+ <summary>
+ 命令：expdx  把所选设计纵线及其放坡参数导出为同一 JSON 文件。
+ 流程：选择设计纵线 → 校验有效性（与 wfpsw / HW_slope 同口径，读 HW_slope 设计高程 XData）→
+ 放坡参数优先取该纵线绑定的 XData 参数，其次内存缓存，再无则取内置默认；
+ 弹出保存对话框，默认文件名「未命名设计纵线」，默认目录为当前图纸所在文件夹。
+ 导出格式与 impdx 导入命令一致（SlopeParams 捆绑 JSON：纵线节点 + 挖/填分级表）。
+ </summary>
+</member>
+<member name="T:Slope_ratio.Command_SplitDesignLine">
+ <summary>
+ 命令：splitdx  地形图截断设计纵线。
+ 流程：
+ 1) 选择一条已录设计高程（HW_slope XData）的设计纵线多段线；
+ 2) 依托当前数模，沿纵线逐采样步长比较「设计高程 - 地形高程」，求填挖交界零点（与 wfpsw
+    FindZeroPoints 同一插值口径）；
+ 3) 在零点处把纵线断开：前段末节点与后段首节点（重合零点）的设计高程用该处地形高程代替；
+ 4) 各段重新写入高程 XData（编号从 0 起、与本段节点顺序一致），可直接被 wfpsw 选取放坡；
+ 5) 配色沿用放坡既有口径：挖方洋红 ACI6、填方青 ACI4（实体色、不随层），归入设计纵线图层。
+ 无填挖交界（全程挖方或全程填方）时不改动原图，仅提示。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Command_SplitDesignLine.SAMPLE_STEP">
+ <summary>沿纵线采样步长（m），与 wfpsw SAMPLE_STEP 一致。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SplitDesignLine.CUT_ACI">
+ <summary>挖方实体色：洋红 ACI6（与 wfpsw 放坡配色一致）。</summary>
+</member>
+<member name="F:Slope_ratio.Command_SplitDesignLine.FILL_ACI">
+ <summary>填方实体色：青 ACI4（与 wfpsw 放坡配色一致）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.BuildStations(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d})">
+ <summary>累计桩号：stations(0)=0，其后为逐段水平长度累加。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.FindZeroPoints(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Double[],Slope_ratio.TerrainModel)">
+ <summary>
+ 沿纵线求填挖交界零点：走通用函数 ZeroPointFinder（输入/输出均为 dt），与 wfpsw 完全同一口径。
+ 解析求交（纵线 × 数模三角形边），不依赖采样步长；无地形覆盖段不出零点。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.SegLen(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Int32)">
+ <summary>纵线第 i 段的平面长度。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.BuildBoundaries(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Double[],System.Collections.Generic.List{Slope_ratio.Command_SplitDesignLine.ZeroPt},Slope_ratio.TerrainModel)">
+ <summary>构造断开边界序列：起点、各零点、终点。零点高程取地形高程（无地形覆盖时退回插值设计高程）。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.CollectSegmentNodes(System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Double[],Slope_ratio.Command_SplitDesignLine.Boundary,Slope_ratio.Command_SplitDesignLine.Boundary)">
+ <summary>收集一段内节点：两端边界点 + 落在开区间 (sA, sB) 内的原纵线顶点。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.SegmentIsFill(Slope_ratio.TerrainModel,System.Double[],System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Double,System.Double)">
+ <summary>
+ 判定一段填挖性质：取段中点（中点无地形覆盖时退回段内首个有效采样点），f = 设计高程 - 地形高程；
+ f ≥ 0 为填方（设计高于地面），f &lt; 0 为挖方，与 wfpsw 判据一致。两侧均无有效地形时按挖方保守处理。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.LocateAt(System.Double[],System.Collections.Generic.List{ZwSoft.ZwCAD.Geometry.Point3d},System.Double[],System.Double,System.Double@,System.Double@,System.Double@)">
+ <summary>按桩号在纵线上定位水平坐标与插值设计高程。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.EvalF(Slope_ratio.TerrainModel,System.Double,System.Double,System.Double)">
+ <summary>计算某点 f = 设计高程 - 地形高程；地形无覆盖返回 NaN。</summary>
+</member>
+<member name="M:Slope_ratio.Command_SplitDesignLine.SelectPolyline(ZwSoft.ZwCAD.EditorInput.Editor,System.String,ZwSoft.ZwCAD.DatabaseServices.ObjectId@)">
+ <summary>选择设计纵线多段线。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SplitDesignLine.ZeroPt">
+ <summary>填挖交界零点。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SplitDesignLine.Boundary">
+ <summary>断开边界（段端点）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_SplitDesignLine.SegNode">
+ <summary>新纵线内的单个节点。</summary>
+</member>
+<member name="T:Slope_ratio.Preview3DData">
+ <summary>
+ 三维预览边坡的纯数据容器（不引用 CAD 与 WPF 类型，只放 Double 坐标）：
+ 由 Command_SweepSlope 从放坡断面链缓存生成，交给 SlopePreview3DWindow 渲染。
+ 单位与图纸一致（m），窗口打开时统一平移/缩放到单位包围球后再画，避免大坐标精度问题。
+ </summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.Tris">
+ <summary>边坡曲面三角面（每个三角自带挖/填属性，用于分色）。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.Profiles">
+ <summary>二维剖面数据（抽稀断面的坡面节点链 + 地形线采样），供窗口桩号探针在右下角绘制当前桩号横断面。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.TerrainTris">
+ <summary>地形曲面三角面（取自数模、裁剪到边坡范围外扩一圈；窗口用「地形」复选框开关）。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.Lines">
+ <summary>结构线（设计线 / 坡口线 / 断面轮廓 / 坡顶马道线），按 Kind 分色，窗口里做成细长薄片绘制。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.Groups">
+ <summary>边坡段表（= dt_slope_group 的范围），按边坡编号升序；窗口据此"每次只显示一个边坡"。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.Center">
+ <summary>包围盒中心（x,y,z）与半径，窗口据此把模型归一化到单位球。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.MainAngleDeg">
+ <summary>设计纵线主方向（平面方位角，度，自 +X 逆时针），供"顺桩号/侧视"预设视角使用。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.SectionCount">
+ <summary>断面条数（状态栏用）。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DData.BuildLog">
+ <summary>数据构建分步耗时（命令栏诊断用），形如「曲面 12ms 线 3ms 地形 210ms 剖面 340ms」。</summary>
+</member>
+<member name="T:Slope_ratio.Preview3DTri">
+ <summary>一个三角面：三个顶点 + 是否填方 + 所属边坡段编号（0=不属于任何段）。</summary>
+</member>
+<member name="T:Slope_ratio.PreviewProfile">
+ <summary>
+ 一个抽稀断面的二维剖面（桩号探针用）：设计线点平面位置与射线方向、坡面节点链（偏距,高程）、
+ 地形线采样（偏距,高程，数模范围外为 NaN，绘图时断线）。
+ </summary>
+</member>
+<member name="F:Slope_ratio.PreviewProfile.X">
+ <summary>设计线点平面坐标（探针吸附目标）。</summary>
+</member>
+<member name="F:Slope_ratio.PreviewProfile.Y">
+ <summary>设计线点平面坐标（探针吸附目标）。</summary>
+</member>
+<member name="F:Slope_ratio.PreviewProfile.DesignZ">
+ <summary>设计线点平面坐标（探针吸附目标）。</summary>
+</member>
+<member name="F:Slope_ratio.PreviewProfile.ToeZ">
+ <summary>交地点（坡口）高程：坡高 = |ToeZ - DesignZ|；零点断面 = DesignZ，NaN 时窗口不显示坡高。</summary>
+</member>
+<member name="F:Slope_ratio.PreviewProfile.Chain">
+ <summary>坡面节点链 {偏距, 高程}（沿射线方向，0=设计线点）。</summary>
+</member>
+<member name="F:Slope_ratio.PreviewProfile.Terrain">
+ <summary>地形线采样 {偏距, 高程}（NaN 表示数模外，绘图时断线）。</summary>
+</member>
+<member name="T:Slope_ratio.Preview3DLine">
+ <summary>一条结构线：两个端点 + 线型 + 所属边坡段编号。Kind：0=设计线 1=挖方坡口线 2=填方坡口线
+ 3=断面轮廓 4=坡顶/马道线。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DLine.KIND_BREAK">
+ <summary>坡顶线/马道线：沿桩号连接各断面同一级转折点（单色模式下的形体骨架）。</summary>
+</member>
+<member name="T:Slope_ratio.Preview3DGroup">
+ <summary>一个边坡段（对应 dt_slope_group 的一行）：编号 + 类型 + 桩号范围，供窗口分坡显示。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DGroup.No">
+ <summary>边坡编号（全局 1 起算，= SlopeSection.GroupId，也是切换顺序）。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DGroup.TypeNo">
+ <summary>当前类型边坡编号（同类型内 1 起算）。</summary>
+</member>
+<member name="F:Slope_ratio.Preview3DGroup.Name">
+ <summary>边坡名称：取自 dt_slope_group 的边坡名称列（填=T+类型编号、挖=W+类型编号）。</summary>
+</member>
+<member name="P:Slope_ratio.Preview3DGroup.Label">
+ <summary>图上标记：dt_slope_group 的边坡名称（兜底：填方 T+类型编号、挖方 W+类型编号）。</summary>
+</member>
+<member name="T:Slope_ratio.SlopePreview3DWindow">
+ <summary>
+ 三维预览边坡（WPF Viewport3D，硬件加速，无第三方依赖）：
+ 输入 Preview3DData（边坡曲面三角网 + 结构线），把模型归一化到单位包围球后绘制，
+ 左键拖动旋转（轨道球）、滚轮缩放、右键拖动平移，并提供轴测/顺桩号/侧视/俯视/反向等预设视角；
+ 工具栏还可切换"全部边坡 / 单个边坡"（单个模式下按边坡编号逐段切换，左上角标注 T/W+类型编号，可勾选隐藏）、
+ 切换彩色/单色、增减结构线线宽，用复选框分别开关断面轮廓、马道线与地形曲面，并把当前视角导出为 PNG 图片。
+ 拖动只改相机参数、不重建几何，因此旋转顺滑；曲面按挖方洋红 / 填方青分色，设计线黄。
+ </summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._center">
+ <summary>当前显示范围的包围盒中心与半径（CAD 坐标）：单坡显示时按该坡自己的范围归一化。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._outX">
+ <summary>当前显示范围的"外法向"平面方向（设计线指向坡口侧），用于把默认视角放到坡面正面。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._outY">
+ <summary>当前显示范围的"外法向"平面方向（设计线指向坡口侧），用于把默认视角放到坡面正面。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._curGno">
+ <summary>当前显示的边坡段编号（0=全部）：BuildScene 用它过滤三角面与结构线。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._showAll">
+ <summary>True=全部边坡一起显示，False=只显示当前一个边坡（此时上一坡/下一坡可用）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._showLabel">
+ <summary>是否显示左上角边坡编号标记。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._chkLabel">
+ <summary>工具栏「坡号」复选框引用：双击左上角标签切换显隐时同步勾选状态。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._groupIdx">
+ <summary>当前边坡段下标（对应 _data.Groups，按边坡编号升序）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._showBreaks">
+ <summary>是否绘制马道线/坡顶线（沿桩号连各断面同一级转折点）；彩色与单色模式都受它控制。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._showTerrain">
+ <summary>是否绘制地形曲面（数模三角网，默认不显示）；彩色与单色模式都受它控制。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._lineScale">
+ <summary>结构线线宽倍率（1.0 为默认，按钮按 1.35 倍步进增减）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._colored">
+ <summary>True=彩色（挖洋红/填青/设计黄）；False=单色（灰阶，便于出图打印）。默认单色启动。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._guardInstalled">
+ <summary>已安装 Dispatcher 未捕获异常处理器。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.Safe(System.Action)">
+ <summary>执行一个 UI 动作，任何异常一律吞掉（本窗口内宁可不反应）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.InstallCrashGuard">
+ <summary>挂 WPF 全局兜底：窗口存活期间 Dispatcher 线程未捕获异常一律标记 Handled，
+ 阻断「事件处理器异常 → Dispatcher → 进程崩溃」路径；关窗时卸载，不影响 CAD 其余部分。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.OnClosed(System.EventArgs)">
+ <summary>窗口关闭时卸载全局异常兜底。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.Sep">
+ <summary>工具条竖分隔线。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.CurrentGroupNo">
+ <summary>当前显示的边坡段编号（0=全部显示）；无段信息、全部模式或下标越界时返回 0。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.ComputeBounds">
+ <summary>
+ 计算当前显示范围（单坡或整体）的包围盒中心与半径，供 ToWpf 归一化：
+ 单坡显示时该坡会铺满视口，不会因为整条线路很长而缩成一条细线。
+ </summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow.SHADE_DIR">
+ <summary>烘焙用光照方向（WPF 坐标，偏左上前方）：面法线与它的夹角决定明暗档位。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.AddSurface(System.Boolean,System.Windows.Media.Color)">
+ <summary>
+ 加一种挖/填属性的曲面（只取当前显示边坡的三角面）：每个三角独立 3 顶点，
+ 按面法线把明暗烘焙进颜色并分 5 档提交（不依赖场景灯光，双面都不发黑，浅色彩色也不会被灯冲白）。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.AddTriList(System.Collections.Generic.List{Slope_ratio.Preview3DTri},System.Windows.Media.Color,System.Boolean)">
+ <summary>把一组三角面提交为网格：每个三角独立 3 顶点，明暗按面法线烘焙成 5 档（双面都可见）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.AddTerrain(System.Windows.Media.Color)">
+ <summary>
+ 加地形曲面（数模三角网，预览数据构建时已裁到边坡范围附近）：
+ 渲染与边坡曲面同一路径（法线朝上烘焙明暗）；地形三角不带边坡段归属，
+ 按三角形包围盒与当前显示范围（外扩 0.25 倍半径）相交过滤，单坡/全部模式都适用。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.Shade(System.Windows.Media.Color,System.Double)">
+ <summary>按倍率压暗颜色（烘焙明暗用；浅色系只压到 0.70 封顶，避免出现脏灰）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.TriValid(System.Windows.Media.Media3D.Point3D,System.Windows.Media.Media3D.Point3D,System.Windows.Media.Media3D.Point3D,System.Windows.Media.Media3D.Vector3D)">
+ <summary>三角三顶点与面法线全部有限才允许进入三角网；无效三角直接丢弃（宁可少画一片，不能崩进程）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.AddLineGroup(System.Int16,System.Windows.Media.Color,System.Double)">
+ <summary>加一组结构线：每段线做成互相垂直的两片薄带（十字截面），任何视角都能看到；颜色恒定、不受灯光朝向影响。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.MakeMaterial(System.Windows.Media.Color)">
+ <summary>曲面/线条材质：漫反射为主，配少量自发光抬底，保证背光面也保留色相、浅底上不发脏。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.ToWpf(System.Double,System.Double,System.Double)">
+ <summary>CAD 世界坐标 → WPF 坐标：Z 朝上映射到 WPF 的 +Y，并平移到当前显示范围的包围球中心、按半径归一化。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.ViewBaseAngle">
+ <summary>
+ 当前显示范围的桩号基准方向（度）：单个边坡取该段设计纵线自身的走向（按段内设计线段方向平均），
+ 全部边坡或取不到时退回整条线的主方向。预设视角都相对它换算，单个边坡下方向才准确。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.PresetView(System.Double,System.Double)">
+ <summary>预设视角：以当前范围的桩号方向为基准偏转 deltaDeg，并复位视距/平移，确保模型完整入画。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.PresetSideView">
+ <summary>侧视：站在坡口一侧（本范围外法向）平看坡面；取不到外法向时退回垂直桩号方向。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.FrameGroup">
+ <summary>
+ 默认视角：站到坡口一侧看坡面正面（外法向方向），俯角 24°；取不到朝向时退回标准轴测。
+ 挖/填坡面朝向相反，按本段自己的外法向取景，切换边坡后都能一眼看到坡面而不是一条侧棱。
+ </summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow._labelRect">
+ <summary>鼠标点（host 坐标）是否落在左上角坡号标签范围内。
+ 标签隐藏后布局尺寸归零，用最后一次可见时缓存的位置（双击原位置可重新显示）。</summary>
+</member>
+<member name="F:Slope_ratio.SlopePreview3DWindow.HOVER_PX">
+ <summary>探针吸附阈值（屏幕像素）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.WorldToScreen(System.Double,System.Double,System.Double)">
+ <summary>CAD 世界坐标 → 视口屏幕像素坐标；点在相机后方或远在视锥外时返回 Nothing。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.UpdateHover(System.Windows.Point)">
+ <summary>在当前显示范围的设计线折线上找鼠标最近点，命中则显示红点/桩号/二维剖面。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.ShowSection2D(Slope_ratio.PreviewProfile)">
+ <summary>右下角绘制当前桩号的二维横断面：坡面轮廓（挖/填分色）+ 原地形线（数模外断线）。
+ 左上角：桩号 + 挖方/填方；左下角：设计高程、坡高（交地点与设计高程差值的绝对值，各 1 位小数）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.AddPolyline(System.Windows.Controls.Canvas,System.Collections.Generic.List{System.Windows.Point},System.Double,System.Double,System.Double,System.Double,System.Double,System.Double,System.Windows.Media.Color)">
+ <summary>把 (偏距, 高程) 折线按比例映射到画布并添加 Polyline（yTop：绘图区顶部留白，曲线只画在留白之下）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.StepGroup(System.Int32)">
+ <summary>按边坡编号顺序切换到相邻边坡（d=-1 往前 / +1 往后）：到头不切换，按钮置灰；全部模式下不响应。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.ToggleScope">
+ <summary>全部边坡 ↔ 单个边坡：全部模式下上一坡/下一坡不可用；切回单个模式沿用原来记住的那一段。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.UpdateScopeButton">
+ <summary>范围按钮文字/提示随当前模式更新（按钮显示的是"当前状态"）。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.UpdateOverlay">
+ <summary>左上角标记：填方 T+类型编号、挖方 W+类型编号，并给出桩号范围与段序；全部模式显示总段数与总范围。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.ChangeLineScale(System.Double)">
+ <summary>按倍率步进调整结构线线宽（0.4~4 倍之间），只重建几何，不动相机。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.ToggleColor">
+ <summary>彩色（挖洋红/填青/设计黄）与单色灰阶之间切换。</summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.ExportPng">
+ <summary>
+ 把当前视口（不含工具条/状态条）渲染为 PNG：默认目录=当前图纸所在文件夹，
+ 默认文件名「三维边坡图片.png」；按 192 DPI 输出，即屏幕像素的 2 倍，便于插图打印。
+ </summary>
+</member>
+<member name="M:Slope_ratio.SlopePreview3DWindow.DefaultExportDir">
+ <summary>默认导出目录：当前图纸所在文件夹（未存盘/取不到时退回「我的文档」）。</summary>
+</member>
+<member name="T:Slope_ratio.Command_CleanLayers">
+ <summary>
+ 非地形图层清理命令：clrlyr。
+ 删除除 GCD（高程点）、DGX（等高线）以外图层上的全部对象（含 0、Defpoints 上的对象）；
+ 图层删除时保留 0、Defpoints、GCD、DGX（系统层与地形层均不删图层本身）。执行前提示用户确认，回车默认 N。
+ </summary>
+</member>
+<member name="M:Slope_ratio.Command_CleanLayers.IsLayerProtected(System.String)">
+ <summary>图层保护（不删除图层本身）：0、Defpoints 系统层 + GCD、DGX 地形层。</summary>
+</member>
+<member name="M:Slope_ratio.Command_CleanLayers.IsObjectProtected(System.String)">
+ <summary>对象保护（层上实体不删除）：仅地形图层 GCD、DGX；0、Defpoints 上的对象照常清理。</summary>
+</member>
+<member name="T:Slope_ratio.Class_titleexport">
+ <summary>
+ 命令：exptitle  导出图号/图名到对照表 xlsx。
+ 选择图纸文件夹，后台遍历每张 dwg，按固定图框数据库（FRAME_DB_FILE）配置定位图框块，
+ 取 Segment0=图号、Segment1=图名，存入 DataTable 后导出 xlsx。
+ 输出口径与批量改图号（Renumdwg）的读取一致：首工作表 A 列图号、B 列图名。
+ </summary>
+</member>
+</members>
+</doc>

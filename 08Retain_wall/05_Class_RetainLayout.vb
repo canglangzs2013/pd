@@ -33,7 +33,7 @@ Public Class Class_RetainLayout
     Private ReadOnly LAYER_TURN_TXT As String = app_name_simple & "_挡墙平面图_地形转折点桩号"
     Private ReadOnly LAYER_WALL_LINE As String = app_name_simple & "_挡墙平面图_加粗挡墙纵线"
 
-    <CommandMethod("rwlay")>
+    <CommandMethod("RWLAY")>
     Public Sub DrawLayout()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

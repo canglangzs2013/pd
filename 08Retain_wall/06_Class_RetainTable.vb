@@ -13,7 +13,7 @@ Imports DataTable = System.Data.DataTable
 ''' </summary>
 Public Class Class_RetainTable
 
-    <CommandMethod("rwtb")>
+    <CommandMethod("RWTAB")>
     Public Sub DrawRetainTable()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

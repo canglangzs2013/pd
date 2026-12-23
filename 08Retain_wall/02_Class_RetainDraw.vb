@@ -42,7 +42,7 @@ Public Class Class_RetainDraw
     Private m_ox As Double = 0.0
     Private m_oy As Double = 0.0
 
-    <CommandMethod("rwdraw")>
+    <CommandMethod("RWDRW")>
     Public Sub DrawRetainWall()
         Dim doc As Document = ZwSoft.ZwCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

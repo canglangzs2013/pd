@@ -10,7 +10,7 @@ Imports ZwSoft.ZwCAD.Runtime
 ''' </summary>
 Public Class Class_WallTierConfig
 
-    <CommandMethod("rwcfg")>
+    <CommandMethod("RWEDT")>
     Public Sub EditWallTiers()
         Using form As New WallTierEditForm()
             form.ShowDialog()
@@ -31,6 +31,7 @@ Public Class WallTierEditForm
     Private WithEvents _btnClose As Button
 
     Public Sub New()
+        ApplyWindowIcon(Me)
         Me.Text = prefix_name & "挡墙高度列表"
         Me.FormBorderStyle = FormBorderStyle.FixedDialog
         Me.StartPosition = FormStartPosition.CenterScreen

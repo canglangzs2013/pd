@@ -22,7 +22,7 @@ Public Class Class_piledesign
     ''' 计算自由段长度 La、嵌固端 Lb、设计长度(0.5m 向上取整)、设计顶/底高程；
     ''' 有锚索锚杆时在桩顶与嵌固高程之间布置锚杆，生成 dt_pile_design 覆盖保存。
     ''' </summary>
-    <CommandMethod("expjs")>
+    <CommandMethod("PICAL")>
     Public Sub DesignPiles()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

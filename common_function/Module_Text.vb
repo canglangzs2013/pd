@@ -51,10 +51,12 @@ Public Module TextHelper
         Return _styleId
     End Function
 
-    ''' <summary>确保图层存在，返回其 ObjectId；显式传入颜色（非 7）或线宽（非 ByLayer）时，已存在图层也同步刷新。</summary>
+    ''' <summary>确保图层存在，返回其 ObjectId；显式传入颜色（非 7）或线宽（非 ByLayer）时，已存在图层也同步刷新。
+    ''' keepColor=True 时只给新建图层设色，已存在的图层保留用户改过的颜色（出图实体一律随层）。</summary>
     Public Function EnsureLayer(db As Database, tr As Transaction, layerName As String,
                                 Optional aciIndex As Integer = 7,
-                                Optional lineWeight As LineWeight = LineWeight.ByLayer) As ObjectId
+                                Optional lineWeight As LineWeight = LineWeight.ByLayer,
+                                Optional keepColor As Boolean = False) As ObjectId
         ResetCache(db)
         Dim oid As ObjectId
         If _layers.TryGetValue(layerName, oid) Then Return oid
@@ -73,7 +75,7 @@ Public Module TextHelper
             oid = lt(layerName)
         End If
 
-        If aciIndex <> 7 OrElse lineWeight <> LineWeight.ByLayer Then
+        If Not keepColor AndAlso (aciIndex <> 7 OrElse lineWeight <> LineWeight.ByLayer) Then
             Dim rec As LayerTableRecord = CType(tr.GetObject(oid, OpenMode.ForWrite), LayerTableRecord)
             rec.Color = Color.FromColorIndex(ColorMethod.ByAci, CShort(aciIndex))
             If lineWeight <> LineWeight.ByLayer Then rec.LineWeight = lineWeight
@@ -104,7 +106,7 @@ Public Module TextHelper
         txt.AlignmentPoint = pt
         txt.TextStyleId = EnsureStyle(db, tr)
         txt.LayerId = EnsureLayer(db, tr, layerName, aciIndex)
-        If colorAci.HasValue Then txt.Color = Color.FromColorIndex(ColorMethod.ByColor, CShort(colorAci.Value))
+        If colorAci.HasValue Then txt.Color = Color.FromColorIndex(ColorMethod.ByAci, CShort(colorAci.Value))
         btr.AppendEntity(txt)
         tr.AddNewlyCreatedDBObject(txt, True)
     End Sub

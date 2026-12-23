@@ -15,7 +15,7 @@ Imports DataTable = System.Data.DataTable
 ''' </summary>
 Public Class Class_RetainPlane
 
-    <CommandMethod("rwpm")>
+    <CommandMethod("RWPLN")>
     Public Sub ExportPlaneLine()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

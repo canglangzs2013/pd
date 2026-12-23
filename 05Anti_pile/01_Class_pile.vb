@@ -15,7 +15,7 @@ Public Class Class_pilelayout
     ''' 命令：hzpz  桩平面布桩
     ''' 沿所选多段线按中心距批量插入方桩/圆桩属性块，桩编号 1、2、3……递增。
     ''' </summary>
-    <CommandMethod("hzpz")>
+    <CommandMethod("PILAY")>
     Public Sub LayoutPiles()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -50,12 +50,10 @@ Public Class Class_pilelayout
             End If
 
             ' 4. 桩型：1 方桩(默认) / 2 圆桩
-            Dim pio As New PromptIntegerOptions(vbLf & prefix_name & "桩类型 [1=方桩(默认)/2=圆桩] <1> <默认1>: ")
-            pio.AllowNone = True
-            Dim pir As PromptIntegerResult = ed.GetInteger(pio)
-            If pir.Status = PromptStatus.Cancel Then Return
-            Dim pileType As Integer = If(pir.Status = PromptStatus.OK, pir.Value, 1)
-            Dim isSquare As Boolean = (pileType <> 2)
+            Dim pileTypeIdx As Integer = PromptHelper.GetNumberChoice(ed, "桩类型",
+                                                                      New String() {"方桩", "圆桩"}, 0)
+            If pileTypeIdx < 0 Then Return
+            Dim isSquare As Boolean = (pileTypeIdx = 0)
 
             Dim hgt As Double = 0.0   ' 方桩高度（垂直布置线方向）
             Dim wid As Double = 0.0   ' 方桩宽度（沿布置线方向）

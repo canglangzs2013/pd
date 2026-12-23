@@ -16,7 +16,7 @@ Imports ZwSoft.ZwCAD.EditorInput
 ''' </summary>
 Public Class Class_wallexport
 
-    <CommandMethod("mgexp")>
+    <CommandMethod("AWEXP")>
     Public Sub ExportWallProfile()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -186,11 +186,9 @@ Public Class Class_wallexport
         If pRes.Status <> PromptStatus.OK Then Return Nothing
         Dim y1 As Decimal = CDec(pRes.Value.Y)
 
-        Dim eOpt As New PromptDoubleOptions(vbLf & prefix_name & "请输入该点的实际高程值: ")
-        eOpt.AllowNone = False
-        Dim eRes As PromptDoubleResult = ed.GetDouble(eOpt)
-        If eRes.Status = PromptStatus.Cancel Then Return Nothing
-        Dim y2 As Decimal = CDec(If(eRes.Status = PromptStatus.OK, eRes.Value, 0.0))
+        Dim y2Raw As Double? = PromptHelper.GetDoubleRequired(ed, "请输入该点的实际高程值")
+        If y2Raw Is Nothing Then Return Nothing
+        Dim y2 As Decimal = CDec(y2Raw.Value)
 
         Return y2 - y1
     End Function

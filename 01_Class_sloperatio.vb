@@ -1,4 +1,4 @@
-﻿Imports System
+Imports System
 Imports ZwSoft.ZwCAD.ApplicationServices
 Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.EditorInput
@@ -13,7 +13,7 @@ Public Class Class_sloperatio
     ''' </summary>
     Private Const Eps As Double = 0.000001
 
-    <CommandMethod("pdd")>
+    <CommandMethod("BSDRW")>
     Public Sub DrawSlopeLine()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         Dim db As Database = doc.Database
@@ -22,17 +22,8 @@ Public Class Class_sloperatio
         ed.WriteMessage(vbLf & app_name)
 
         ' 1. 输入坡率 1:m（m），回车取默认 1.5
-        Dim slopeRatio As Double = 0.0
-        Dim pso As New PromptDoubleOptions(vbLf & prefix_name & "请输入边坡坡率 (如 1:m 请输入m，默认1.5): ")
-        pso.AllowNone = True
-        Dim pdr As PromptDoubleResult = ed.GetDouble(pso)
-        If pdr.Status = PromptStatus.OK Then
-            slopeRatio = pdr.Value
-        ElseIf pdr.Status = PromptStatus.None Then
-            slopeRatio = 1.5
-        Else
-            Return
-        End If
+        Dim slopeRatio As Double = PromptHelper.GetDouble(ed, "请输入边坡坡率（如 1:m 请输入 m）", 1.5)
+        If Double.IsNaN(slopeRatio) Then Return
         If slopeRatio = 0 Then
             ed.WriteMessage(vbLf & "边坡坡率不能为 0。") : Return
         End If
@@ -91,7 +82,7 @@ Public Class Class_sloperatio
     Private Shared Function Dist2d(a As Point3d, b As Point3d) As Double
         Return Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y))
     End Function
-    '<CommandMethod("gpd")>
+    '<CommandMethod("BSGRD")>
     'Public Sub getSlope()
     '    Dim doc As Document = Application.DocumentManager.MdiActiveDocument
     '    Dim db As Database = doc.Database
@@ -143,7 +134,7 @@ Public Class Class_sloperatio
     'End Sub
 
 
-    <CommandMethod("gpd")>
+    <CommandMethod("BSGRD")>
     Public Sub getSlope()
         Const Eps As Double = 0.00000001
         Const TextHeight As Double = 0.3    '文字高度

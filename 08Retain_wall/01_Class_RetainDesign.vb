@@ -16,7 +16,7 @@ Imports ZwSoft.ZwCAD.ApplicationServices
 ''' </summary>
 Public Class Class_RetainDesign
 
-    <CommandMethod("rwjs")>
+    <CommandMethod("RWCAL")>
     Public Sub DesignRetainWall()
         Dim doc As Document = ZwSoft.ZwCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return

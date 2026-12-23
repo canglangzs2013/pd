@@ -31,6 +31,18 @@ Public Module XDataHelper
         Return ent.GetXDataForApplication(appName)
     End Function
 
+    ''' <summary>读某应用的业务字段（已去掉 1001 应用名，位置即业务字段顺序）；没有该应用返回 Nothing。</summary>
+    Public Function Values(ent As DBObject, appName As String) As List(Of TypedValue)
+        Dim rb As ResultBuffer = Read(ent, appName)
+        If rb Is Nothing Then Return Nothing
+        Dim vals As New List(Of TypedValue)()
+        For Each tv As TypedValue In rb
+            If tv.TypeCode <> DxfCode.ExtendedDataRegAppName Then vals.Add(tv)
+        Next
+        rb.Dispose()
+        Return vals
+    End Function
+
     ''' <summary>取带前缀的字符串字段（如 N=xxx），无前缀匹配返回空串。</summary>
     Public Function GetString(rb As ResultBuffer, prefix As String) As String
         If rb Is Nothing Then Return ""

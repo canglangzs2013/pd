@@ -24,7 +24,7 @@ Imports ZwApp = ZwSoft.ZwCAD.ApplicationServices.Application
 ''' </summary>
 Public Class Class_titleexport
 
-    <CommandMethod("exptitle")>
+    <CommandMethod("TTEXP")>
     Public Sub ExportTitle()
         Dim ed As Editor = ZwApp.DocumentManager.MdiActiveDocument.Editor
         If ed Is Nothing Then Return
@@ -90,15 +90,6 @@ Public Class Class_titleexport
             Return
         End If
 
-        ' 记录已在编辑器中打开的文件（跳过）
-        Dim openNames As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-        For Each obj As Object In ZwApp.DocumentManager
-            Dim d As ZwSoft.ZwCAD.ApplicationServices.Document = TryCast(obj, ZwSoft.ZwCAD.ApplicationServices.Document)
-            If d IsNot Nothing AndAlso Not String.IsNullOrEmpty(d.Name) Then
-                openNames.Add(d.Name)
-            End If
-        Next
-
         ' 结果表：A=图号，B=图名（与批量改图号读取口径一致），其余为追溯辅助列
         Dim dt As New System.Data.DataTable("图号图名对照表")
         dt.Columns.Add("图号", GetType(String))
@@ -140,9 +131,24 @@ Public Class Class_titleexport
             prog.Refresh()
             WinApp.DoEvents()
 
-            If openNames.Contains(path) OrElse openNames.Contains(fn) Then
-                AddRow(dt, "", "", fn, "", "", "文件已在CAD中打开，跳过")
-                ed.WriteMessage(vbLf & "[" & i & "/" & dwgFiles.Count & "] " & fn & " : 已在CAD中打开，跳过")
+            Dim openDoc As Object = FrameHelper.FindOpenDocument(path)
+            If openDoc IsNot Nothing Then
+                Dim docLock As Object = Nothing
+                Try
+                    Dim activeDoc As Object = ZwApp.DocumentManager.MdiActiveDocument
+                    If activeDoc Is Nothing OrElse Not String.Equals(DirectCast(openDoc, ZwSoft.ZwCAD.ApplicationServices.Document).Name,
+                                                                       DirectCast(activeDoc, ZwSoft.ZwCAD.ApplicationServices.Document).Name,
+                                                                       StringComparison.OrdinalIgnoreCase) Then
+                        docLock = DirectCast(openDoc, ZwSoft.ZwCAD.ApplicationServices.Document).LockDocument()
+                    End If
+                    ScanDatabase(DirectCast(openDoc, ZwSoft.ZwCAD.ApplicationServices.Document).Database, fn, frames, dt)
+                    ed.WriteMessage(vbLf & "[" & i & "/" & dwgFiles.Count & "] " & fn & " : 已打开，读取当前图形")
+                Catch ex As System.Exception
+                    AddRow(dt, "", "", fn, "", "", "处理失败：" & ex.Message)
+                    ed.WriteMessage(vbLf & "[" & i & "/" & dwgFiles.Count & "] " & fn & "（已打开）失败：" & ex.Message)
+                Finally
+                    If docLock IsNot Nothing Then DirectCast(docLock, IDisposable).Dispose()
+                End Try
                 Continue For
             End If
 
@@ -499,9 +505,8 @@ Public Class Class_titleexport
             End Using
             Return Nothing
         Catch
-            Dim res As PromptResult = ed.GetString(vbLf & prefix_name & title & " 请输入完整文件夹路径回车: ")
-            If res.Status = PromptStatus.OK Then
-                Dim inputPath As String = res.StringResult.Trim().Trim(""""c)
+            Dim inputPath As String = PromptHelper.GetText(ed, title & " 请输入完整文件夹路径").Trim(""""c)
+            If inputPath <> "" Then
                 If Directory.Exists(inputPath) Then Return inputPath
                 ed.WriteMessage(vbLf & "输入路径不存在！")
             End If

@@ -1,0 +1,21 @@
+[2026-12-12 17:41:49] 
+{"clientType":"ZWCAD","clientVersion":"V2.0.0","deviceInfo":"DESKTOP-J4MUD54","bachId":"1797068509906",
+"eventId":"Login",
+"eventName":"登录",
+"operateModel":"中望CAD","customData":{}}
+[2026-12-12 17:41:50] 
+{"code":0,"msg":"success","data":""}
+[2026-12-12 17:54:05] 
+{"clientType":"ZWCAD","clientVersion":"V2.0.0","deviceInfo":"DESKTOP-J4MUD54","bachId":"1797069245824",
+"eventId":"Login",
+"eventName":"登录",
+"operateModel":"中望CAD","customData":{}}
+[2026-12-12 17:54:05] 
+{"code":0,"msg":"success","data":""}
+[2026-12-12 18:03:06] 
+{"clientType":"ZWCAD","clientVersion":"V2.0.0","deviceInfo":"DESKTOP-J4MUD54","bachId":"1797069786743",
+"eventId":"Login",
+"eventName":"登录",
+"operateModel":"中望CAD","customData":{}}
+[2026-12-12 18:03:06] 
+{"code":0,"msg":"success","data":""}

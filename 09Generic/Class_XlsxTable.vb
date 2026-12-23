@@ -15,7 +15,7 @@ Imports DataTable = System.Data.DataTable
 ''' </summary>
 Public Class Class_XlsxTable
 
-    <CommandMethod("xltb")>
+    <CommandMethod("MXXLS")>
     Public Sub DrawXlsxTable()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -42,6 +42,7 @@ Public Class Class_XlsxTable
             Next
 
             Dim opt As New PromptStringOptions(vbLf & prefix_name & "请输入要绘制的工作表序号或表名: ")
+            opt.AllowSpaces = False
             Dim res As PromptResult = ed.GetString(opt)
             If res.Status = PromptStatus.Cancel Then Return
 

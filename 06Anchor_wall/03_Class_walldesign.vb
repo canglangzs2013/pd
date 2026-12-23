@@ -19,7 +19,7 @@ Public Class Class_walldesign
 
     Private Const Eps As Double = 0.00000001
 
-    <CommandMethod("mgjs")>
+    <CommandMethod("AWCAL")>
     Public Sub DesignWall()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -72,10 +72,10 @@ Public Class Class_walldesign
             If Double.IsNaN(tMin) Then Return
             Dim bMin As Double = PromptHelper.GetDouble(ed, "最下方锚杆距地面最小距离 B_min_dis（m）", 0.5)
             If Double.IsNaN(bMin) Then Return
-            Dim modeStr As String = PromptHelper.GetChoice(ed, "锚杆布置方式：1=自下而上(与地面线平行) 2=自上而下(与顶梁平行) 3=横平竖直",
-                                                           New String() {"1", "2", "3"}, 1)
-            If modeStr = "" Then Return
-            Dim anchorMode As AnchorMode = CType(Integer.Parse(modeStr, CultureInfo.InvariantCulture), AnchorMode)
+            Dim modeIdx As Integer = PromptHelper.GetNumberChoice(ed, "锚杆布置方式",
+                                                           New String() {"自下而上(与地面线平行)", "自上而下(与顶梁平行)", "横平竖直"}, 1)
+            If modeIdx < 0 Then Return
+            Dim anchorMode As AnchorMode = CType(modeIdx + 1, AnchorMode)
             ' 方式3 横平竖直按肋柱顶下推对齐排线，不使用起始距离；仅方式1/2 录入
             Dim dsStart As Double = 0.0
             If anchorMode <> AnchorMode.Aligned Then

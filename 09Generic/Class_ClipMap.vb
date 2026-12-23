@@ -6,14 +6,14 @@ Imports ZwSoft.ZwCAD.Geometry
 
 ''' <summary>
 ''' 地形图裁切命令：clipmap。
-''' 选择一条边界多段线（首尾相连即可，不要求闭合）作为边界，清理边界外对象：
+''' 选择一条边界多段线（首尾相连即可，不要求闭合，支持轻量/二维/三维多段线）作为边界，清理边界外对象：
 ''' 块参照 / 文字 / 点 / 属性按定位点判断；直线、多段线逐段与边界求交，只保留内侧段；
 ''' 圆弧 / 圆 / 椭圆及其他对象按中心（包围盒中心）判断。
 ''' 边界自身保留，仅处理模型空间顶级对象。
 ''' </summary>
 Public Class Class_ClipMap
 
-    <CommandMethod("clipmap")>
+    <CommandMethod("TNCLP")>
     Public Sub ClipTerrain()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -28,12 +28,12 @@ Public Class Class_ClipMap
 
         Dim polygon As List(Of Point2d)
         Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim boundary As Polyline = TryCast(tr.GetObject(boundaryId, OpenMode.ForRead), Polyline)
-            If boundary Is Nothing OrElse boundary.NumberOfVertices < 3 Then
+            Dim ent As Entity = TryCast(tr.GetObject(boundaryId, OpenMode.ForRead), Entity)
+            polygon = ReadBoundaryPolygon(ent)
+            If polygon.Count < 3 Then
                 ed.WriteMessage(vbLf & prefix_name & "边界不是有效多段线，命令退出。")
                 Return
             End If
-            polygon = ReadPolygon(boundary)
             tr.Commit()
         End Using
 
@@ -79,8 +79,21 @@ Public Class Class_ClipMap
         Dim trimmedHatch As Integer = 0
         Dim failed As Integer = 0
         Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim boundary As Polyline = CType(tr.GetObject(boundaryId, OpenMode.ForRead), Polyline)
+            Dim boundary As Polyline = BoundaryCurve(tr.GetObject(boundaryId, OpenMode.ForRead))
             Dim btr As BlockTableRecord = CType(tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite), BlockTableRecord)
+
+            ' 锁定图层上的对象 ForWrite 打开会抛异常：先记录并临时解锁，结束后恢复
+            Dim lockedLayers As New List(Of ObjectId)()
+            Dim layerTable As LayerTable = CType(tr.GetObject(db.LayerTableId, OpenMode.ForRead), LayerTable)
+            For Each layerId As ObjectId In layerTable
+                Dim ltr As LayerTableRecord = CType(tr.GetObject(layerId, OpenMode.ForWrite), LayerTableRecord)
+                If ltr.IsLocked Then
+                    lockedLayers.Add(layerId)
+                    ltr.IsLocked = False
+                End If
+            Next
+
+            Try
 
             For Each oid As ObjectId In toErase
                 Try
@@ -132,6 +145,13 @@ Public Class Class_ClipMap
                     failed += 1
                 End Try
             Next
+            Finally
+                ' 恢复原锁定的图层
+                For Each layerId As ObjectId In lockedLayers
+                    Dim ltr As LayerTableRecord = CType(tr.GetObject(layerId, OpenMode.ForWrite), LayerTableRecord)
+                    ltr.IsLocked = True
+                Next
+            End Try
 
             tr.Commit()
         End Using
@@ -146,9 +166,11 @@ Public Class Class_ClipMap
 
     ''' <summary>选择一条边界多段线（首尾相连即可，不要求闭合）作为裁切边界；ESC / 取消返回 False。</summary>
     Private Function SelectBoundary(ed As Editor, ByRef boundaryId As ObjectId) As Boolean
-        Dim opt As New PromptEntityOptions(vbLf & prefix_name & "请选择作为裁切边界的多段线（首尾相连即可）：")
+        Dim opt As New PromptEntityOptions(vbLf & prefix_name & "请选择作为裁切边界的多段线（首尾相连即可，支持轻量/二维/三维多段线）：")
         opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择多段线。")
         opt.AddAllowedClass(GetType(Polyline), False)
+        opt.AddAllowedClass(GetType(Polyline2d), False)
+        opt.AddAllowedClass(GetType(Polyline3d), False)
         Dim res As PromptEntityResult = ed.GetEntity(opt)
         If res.Status <> PromptStatus.OK Then Return False
         boundaryId = res.ObjectId
@@ -162,6 +184,27 @@ Public Class Class_ClipMap
             pts.Add(boundary.GetPoint2dAt(i))
         Next
         Return pts
+    End Function
+
+    ''' <summary>边界实体转平面多边形：轻量多段线取顶点；老式二维/三维多段线取拉伸点（弧段按弦近似）。</summary>
+    Private Shared Function ReadBoundaryPolygon(ent As Entity) As List(Of Point2d)
+        Dim pl = TryCast(ent, Polyline)
+        If pl IsNot Nothing Then Return ReadPolygon(pl)
+        If ent Is Nothing Then Return New List(Of Point2d)()
+        Return StretchPoints(ent)
+    End Function
+
+    ''' <summary>边界实体转用于求交的轻量多段线；老式多段线按顶点在内存中重建（弧段按弦近似）。</summary>
+    Private Shared Function BoundaryCurve(ent As Entity) As Polyline
+        Dim pl = TryCast(ent, Polyline)
+        If pl IsNot Nothing Then Return pl
+        Dim np As New Polyline()
+        If ent Is Nothing Then Return np
+        Dim pts = StretchPoints(ent)
+        For i As Integer = 0 To pts.Count - 1
+            np.AddVertexAt(i, pts(i), 0.0, 0.0, 0.0)
+        Next
+        Return np
     End Function
 
     ''' <summary>按实体类型判定归属：加入待删除或待裁断列表。</summary>

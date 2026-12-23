@@ -16,7 +16,7 @@ Public Class Class_profileexport
     ''' 分别选择地形线、设计顶纵线(yt)、设计嵌岩线(yb)；三条线各自的转折点分别存入
     ''' 三个 DataTable（ID/x/y），保存到同一个 xlsx 的三个工作表：地面线 / 设计纵顶线 / 设计嵌岩线。
     ''' </summary>
-    <CommandMethod("expyd")>
+    <CommandMethod("PIPRF")>
     Public Sub ExportProfileData()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -132,11 +132,9 @@ Public Class Class_profileexport
         If pRes.Status <> PromptStatus.OK Then Return Nothing
         Dim y1 As Decimal = CDec(pRes.Value.Y)
 
-        Dim eOpt As New PromptDoubleOptions(vbLf & prefix_name & "请输入该点的实际高程值: ")
-        eOpt.AllowNone = False
-        Dim eRes As PromptDoubleResult = ed.GetDouble(eOpt)
-        If eRes.Status = PromptStatus.Cancel Then Return Nothing
-        Dim y2 As Decimal = CDec(If(eRes.Status = PromptStatus.OK, eRes.Value, 0.0))
+        Dim y2Raw As Double? = PromptHelper.GetDoubleRequired(ed, "请输入该点的实际高程值")
+        If y2Raw Is Nothing Then Return Nothing
+        Dim y2 As Decimal = CDec(y2Raw.Value)
 
         Return y2 - y1
     End Function

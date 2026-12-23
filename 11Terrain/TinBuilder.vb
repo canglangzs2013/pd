@@ -34,11 +34,12 @@ Public Module TinBuilder
         UsedConstrained = False
         If points Is Nothing OrElse points.Count < 3 Then Return Nothing
 
-        ' 1. 坐标去重：键 = 平面坐标（保留 4 位小数），避免重合节点导致剖分退化
+        ' 1. 坐标去重：键 = 平面坐标量化值（保留 4 位小数），避免重合节点导致剖分退化。
+        '    量化 Long 结构键替代原字符串拼接键：同一量化口径、同一结果，省去字符串分配与比较。
         Dim unique As New List(Of TerrainPoint)()
-        Dim seen As New Dictionary(Of String, Integer)()
+        Dim seen As New Dictionary(Of PKey, Integer)()
         For Each p As TerrainPoint In points
-            Dim key As String = FmtKey(p.X) & "," & FmtKey(p.Y)
+            Dim key As New PKey() With {.Qx = QuantKey(p.X), .Qy = QuantKey(p.Y)}
             Dim idx As Integer
             If seen.TryGetValue(key, idx) Then Continue For
             seen(key) = unique.Count
@@ -62,8 +63,8 @@ Public Module TinBuilder
                 Dim ci As Integer = c.Item1
                 Dim cj As Integer = c.Item2
                 If ci < 0 OrElse ci >= points.Count OrElse cj < 0 OrElse cj >= points.Count Then Continue For
-                Dim ki As String = FmtKey(points(ci).X) & "," & FmtKey(points(ci).Y)
-                Dim kj As String = FmtKey(points(cj).X) & "," & FmtKey(points(cj).Y)
+                Dim ki As New PKey() With {.Qx = QuantKey(points(ci).X), .Qy = QuantKey(points(ci).Y)}
+                Dim kj As New PKey() With {.Qx = QuantKey(points(cj).X), .Qy = QuantKey(points(cj).Y)}
                 Dim ai As Integer, aj As Integer
                 If Not seen.TryGetValue(ki, ai) OrElse Not seen.TryGetValue(kj, aj) OrElse ai = aj Then Continue For
                 ' 过滤零长度约束段
@@ -138,8 +139,16 @@ Public Module TinBuilder
         Return model
     End Function
 
-    Private Function FmtKey(v As Double) As String
-        Return Math.Round(v, 4).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
+    ''' <summary>去重键：平面坐标量化值（×10⁴ 取整，= 保留 4 位小数）。两个 Long 字段打包成结构，
+    ''' 值类型相等比较走 CLR 快路径，无字符串分配。坐标值×10⁴ 后在 Long 范围内（±10¹¹ 级）无截断。</summary>
+    Private Structure PKey
+        Public Qx As Long
+        Public Qy As Long
+    End Structure
+
+    ''' <summary>平面坐标量化为 Long（等效于 Math.Round(v, 4)，再乘 10⁴）。</summary>
+    Private Function QuantKey(v As Double) As Long
+        Return CLng(Math.Round(v * 10000.0))
     End Function
 
 End Module

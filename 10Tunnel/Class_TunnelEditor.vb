@@ -11,7 +11,7 @@ Public Class ClassTunnelEditor
     Private Shared _editor As JsonWebEditor
     Private Shared _editorPath As String
 
-    <CommandMethod("tncfg")>
+    <CommandMethod("TUEDT")>
     Public Sub EditTunnelParams()
         Dim doc As Document = ZwSoft.ZwCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument
         Dim ed = If(doc IsNot Nothing, doc.Editor, Nothing)

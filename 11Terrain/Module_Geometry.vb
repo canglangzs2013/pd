@@ -30,30 +30,6 @@ Public Module GeometryHelper
         Return out
     End Function
 
-    ''' <summary>
-    ''' 泛型保形抽稀：保留原元素类型，由 getX/getY 取平面坐标；返回抽稀后的元素副本列表，源列表不被修改。
-    ''' 供 ProfilePoint 等非 Point2d 曲线对象复用。
-    ''' </summary>
-    Public Function RdpSimplify(Of T)(items As IList(Of T), getX As Func(Of T, Double), getY As Func(Of T, Double), tol As Double) As List(Of T)
-        If items Is Nothing OrElse items.Count = 0 Then Return New List(Of T)()
-        If getX Is Nothing OrElse getY Is Nothing Then Return New List(Of T)(items)
-        If items.Count < 3 OrElse tol <= Eps Then Return New List(Of T)(items)
-
-        Dim x As Double() = New Double(items.Count - 1) {}
-        Dim y As Double() = New Double(items.Count - 1) {}
-        For i As Integer = 0 To items.Count - 1
-            x(i) = getX(items(i))
-            y(i) = getY(items(i))
-        Next
-
-        Dim keep As Boolean() = BuildMask(items.Count, x, y, tol)
-        Dim out As New List(Of T)(items.Count)
-        For i As Integer = 0 To items.Count - 1
-            If keep(i) Then out.Add(items(i))
-        Next
-        Return out
-    End Function
-
     ''' <summary>生成保留点掩码：首尾必留，其余按距主弦线最大垂直距离递归判定。</summary>
     Private Function BuildMask(n As Integer, x As Double(), y As Double(), tol As Double) As Boolean()
         Dim keep As Boolean() = New Boolean(n - 1) {}

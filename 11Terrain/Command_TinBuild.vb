@@ -16,7 +16,7 @@ Public Class Command_TinBuild
 
     Private Const DEFAULT_STEP As Double = 5.0
 
-    <CommandMethod("tinbld")>
+    <CommandMethod("TNBLD")>
     Public Sub BuildTerrainModel()
         Dim doc As Document = Application.DocumentManager.MdiActiveDocument
         If doc Is Nothing Then Return
@@ -27,11 +27,11 @@ Public Class Command_TinBuild
 
         Try
             ' 1. 选择构网方式
-            Dim modeStr As String = PromptHelper.GetChoice(
-                ed, "选择数模构网方式：1=高程点和等高线构网 2=等高线离散化后和高程点一起构网",
-                New String() {"1", "2"}, 0)
-            If modeStr = "" Then Return
-            Dim byPoints As Boolean = (modeStr = "2")
+            Dim modeIdx As Integer = PromptHelper.GetNumberChoice(
+                ed, "选择数模构网方式",
+                New String() {"高程点和等高线构网", "等高线离散化后和高程点一起构网"}, 0)
+            If modeIdx < 0 Then Return
+            Dim byPoints As Boolean = (modeIdx = 1)
 
             Dim stepVal As Double = DEFAULT_STEP
             If byPoints Then
@@ -79,6 +79,8 @@ Public Class Command_TinBuild
                                 TinBuilder.CleanupDroppedPoints & " 个。")
             End If
             ed.WriteMessage(vbLf & prefix_name & "数模文件：" & tinPath)
+            ' 新数模已落盘，清掉内存旧实例，强制下次用到时重新选择/加载
+            TinModelManager.Invalidate()
         Catch ex As System.Exception
             ed.WriteMessage(vbLf & prefix_name & "建模出错：" & ex.Message)
         End Try
