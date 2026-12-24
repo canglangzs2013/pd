@@ -60,6 +60,8 @@ Module Module_dt_hp
         'dt_hp_temp.Columns("WaterU").Caption = "底部孔隙水压力Ui(KN/m)"
         dt_hp_temp.Columns.Add("F", System.Type.GetType("System.Double"))
         dt_hp_temp.Columns("F").Caption = "浮力Fi(KN/m)"
+        dt_hp_temp.Columns.Add("D", System.Type.GetType("System.Double"))
+        dt_hp_temp.Columns("D").Caption = "动水压力Di(KN/m)"
         dt_hp_temp.Columns.Add("N", System.Type.GetType("System.Double"))
         dt_hp_temp.Columns("N").Caption = "法向分力Ni(KN/m)"
         dt_hp_temp.Columns.Add("R", System.Type.GetType("System.Double"))

@@ -29,6 +29,31 @@ Public Class ToolGroup
     End Sub
 End Class
 
+''' <summary> 命令行文字标签：换行时按行高逐行居中绘制，让每行间距与单行行高一致，避免默认换行行距过紧 </summary>
+Public Class ToolRowLabel
+    Inherits Label
+
+    Public Property Lines As List(Of String)
+    Public Property LinePitch As Integer = 24
+
+    Protected Overrides Sub OnPaint(e As PaintEventArgs)
+        If Lines Is Nothing OrElse Lines.Count <= 1 Then
+            MyBase.OnPaint(e)
+            Return
+        End If
+        MyBase.OnPaintBackground(e)
+        Using fmt As New StringFormat()
+            fmt.Alignment = StringAlignment.Near
+            fmt.LineAlignment = StringAlignment.Center
+            Using br As New SolidBrush(Me.ForeColor)
+                For i As Integer = 0 To Lines.Count - 1
+                    e.Graphics.DrawString(Lines(i), Me.Font, br, New RectangleF(0, i * LinePitch, Me.Width, LinePitch), fmt)
+                Next
+            End Using
+        End Using
+    End Sub
+End Class
+
 Public Class SlopeToolPanel
     Inherits UserControl
 
@@ -43,6 +68,7 @@ Public Class SlopeToolPanel
     Private _tip As ToolTip
     Private ReadOnly _textRows As New List(Of KeyValuePair(Of Panel, Label))()
     Private _adjustingLayout As Boolean
+    Private _adjustPending As Boolean
 
     Public Sub New()
         Me.SuspendLayout()
@@ -91,6 +117,7 @@ Public Class SlopeToolPanel
         _imgList.Images.Add("TTEXP", My.Resources.exptitle)
         _imgList.Images.Add("TTNUM", My.Resources.renum)
         _imgList.Images.Add("MXEXP", My.Resources.getdata)
+        _imgList.Images.Add("GCLJS", My.Resources.xltb)
 
         ' 程序目录 Icons\*.png 按文件名覆盖同名图标：换图标不用重编译，缺文件就沿用内置资源
         LoadFolderIcons()
@@ -149,13 +176,17 @@ Public Class SlopeToolPanel
         Dim groups As New List(Of ToolGroup)
 
         Dim gBz As New ToolGroup("边坡绘制")
-        gBz.Commands.Add(New ToolCommand("标注边坡坡度", "BSGRD", "BSGRD"))
-        gBz.Commands.Add(New ToolCommand("根据输入坡度、坡高画线", "BSDRW", "BSDRW"))
-        gBz.Commands.Add(New ToolCommand("选边坡绘制锚杆", "ANDRW", "ANDRW"))
-        gBz.Commands.Add(New ToolCommand("绘制单根锚杆", "ANSGL", "ANSGL"))
-        gBz.Commands.Add(New ToolCommand("修改锚杆参数", "ANEDT", "ANEDT"))
-        gBz.Commands.Add(New ToolCommand("锚杆格式刷", "ANBRS", "ANBRS"))
-        gBz.Commands.Add(New ToolCommand("读取xlsx文件绘制表格", "MXXLS", "MXXLS"))
+        gBz.Commands.Add(New ToolCommand("·　标注边坡坡度", "BSGRD", "BSGRD"))
+        gBz.Commands.Add(New ToolCommand("·　根据输入坡度、坡高画线", "BSDRW", "BSDRW"))
+        gBz.Commands.Add(New ToolCommand("·　选边坡绘制锚杆", "ANDRW", "ANDRW"))
+        gBz.Commands.Add(New ToolCommand("·　绘制单根锚杆", "ANSGL", "ANSGL"))
+        gBz.Commands.Add(New ToolCommand("·　修改锚杆参数", "ANEDT", "ANEDT"))
+        gBz.Commands.Add(New ToolCommand("·　锚杆格式刷", "ANBRS", "ANBRS"))
+        gBz.Commands.Add(New ToolCommand("·　读取xlsx文件绘制表格", "MXXLS", "MXXLS"))
+        gBz.Commands.Add(New ToolCommand("·　批量加文字遮罩", "TXTMSK", "TXTMSK"))
+        gBz.Commands.Add(New ToolCommand("·　坐标标注", "BSXY", "BSXY"))
+        gBz.Commands.Add(New ToolCommand("·　工程量速算表", "GCLJS", "GCLJS"))
+
 
         groups.Add(gBz)
 
@@ -163,22 +194,25 @@ Public Class SlopeToolPanel
         ' 后面的名称从同一列起排，面板上文字左边对齐。图标一律用命令名做键（Icons\*.png 可覆盖）。
         Dim gTerrain As New ToolGroup("地形剖切")
         gTerrain.Commands.Add(New ToolCommand("------地形处理------", "", ""))
-        gTerrain.Commands.Add(New ToolCommand("· 清理非地形图层", "TNCLR", "TNCLR"))
-        gTerrain.Commands.Add(New ToolCommand("· 地形图一键置灰", "TNGRY", "TNGRY"))
-        gTerrain.Commands.Add(New ToolCommand("· 地形图裁切", "TNCLP", "TNCLP"))
+        gTerrain.Commands.Add(New ToolCommand("·　清理非地形图层", "TNCLR", "TNCLR"))
+        gTerrain.Commands.Add(New ToolCommand("·　地形图一键置灰", "TNGRY", "TNGRY"))
+        gTerrain.Commands.Add(New ToolCommand("·　地形图裁切", "TNCLP", "TNCLP"))
 
-        gTerrain.Commands.Add(New ToolCommand("------数模相关------", "", ""))
+        gTerrain.Commands.Add(New ToolCommand("------数模构建------", "", ""))
         gTerrain.Commands.Add(New ToolCommand("① 构建地形数模文件", "TNBLD", "TNBLD"))
         gTerrain.Commands.Add(New ToolCommand("② 指定项目数模文件", "TNSET", "TNSET"))
-        gTerrain.Commands.Add(New ToolCommand("· 标注平面构造物", "TNOBJ", "TNOBJ"))
-        gTerrain.Commands.Add(New ToolCommand("· 切地形剖面图", "TNSEC", "TNSEC"))
-        gTerrain.Commands.Add(New ToolCommand("· 标注剖面高程", "TNELE", "TNELE"))
+        gTerrain.Commands.Add(New ToolCommand("------平剖一体------", "", ""))
+        gTerrain.Commands.Add(New ToolCommand("·　标注平面构造物", "TNOBJ", "TNOBJ"))
+        gTerrain.Commands.Add(New ToolCommand("·　切地形剖面图", "TNSEC", "TNSEC"))
+        gTerrain.Commands.Add(New ToolCommand("·　标注剖面高程", "TNELE", "TNELE"))
+        gTerrain.Commands.Add(New ToolCommand("·　绘制桩号", "BSZH", "BSZH"))
 
         gTerrain.Commands.Add(New ToolCommand("------放坡设计------", "", ""))
         gTerrain.Commands.Add(New ToolCommand("③ 设置设计纵线设计高程", "DLELE", "DLELE"))
         gTerrain.Commands.Add(New ToolCommand("④ 导入设计纵线文件绘制平面", "DLIMP", "DLIMP"))
         gTerrain.Commands.Add(New ToolCommand("⑤ 导出设计纵线数据到文件", "DLEXP", "DLEXP"))
         gTerrain.Commands.Add(New ToolCommand("⑥ 按填挖分界截断设计纵线", "DLSEP", "DLSEP"))
+        gTerrain.Commands.Add(New ToolCommand("·　查看（调整）设计纵线属性", "DLATTR", "DLATTR"))
         gTerrain.Commands.Add(New ToolCommand("⑦ 放坡", "BSRAY", "BSRAY"))
         gTerrain.Commands.Add(New ToolCommand("⑦-2 高级放坡", "BSADV", "BSADV"))
         gTerrain.Commands.Add(New ToolCommand("⑧ 生成边坡3d曲面", "BSFCX", "BSFCX"))
@@ -190,19 +224,19 @@ Public Class SlopeToolPanel
         gTerrain.Commands.Add(New ToolCommand("⑬ 指定桩号切横断面（基于设计面）", "BSXSF", "BSXSF"))
         gTerrain.Commands.Add(New ToolCommand("⑭ 绘制边坡立面图（基于设计线）", "BSELV", "BSELV"))
 
-        gTerrain.Commands.Add(New ToolCommand("· 3D属性查询", "BSINF", "BSINF"))
+        gTerrain.Commands.Add(New ToolCommand("·　3D属性查询", "BSINF", "BSINF"))
         gTerrain.Commands.Add(New ToolCommand("⑮ 算边坡工程量", "BSQTY", "BSQTY"))
 
         gTerrain.Commands.Add(New ToolCommand("------放坡绘图------", "", ""))
-        gTerrain.Commands.Add(New ToolCommand("· 计算边坡线马道线", "BERMOFF", "BERMOFF"))
+        gTerrain.Commands.Add(New ToolCommand("·　计算边坡线马道线", "BERMOFF", "BERMOFF"))
         gTerrain.Commands.Add(New ToolCommand("⑯ 绘制边坡平面布置图", "BSPLN", "BSPLN"))
 
-        gTerrain.Commands.Add(New ToolCommand("------数模其它工具------", "", ""))
-        gTerrain.Commands.Add(New ToolCommand("· 计算地形表面积", "TNARE", "TNARE"))
-        gTerrain.Commands.Add(New ToolCommand("· 数模点查高程", "TNPZ", "TNPZ"))
-        gTerrain.Commands.Add(New ToolCommand("· 数模两点查坡度", "TNSLP", "TNSLP"))
-        gTerrain.Commands.Add(New ToolCommand("· 简易方格网法计算", "TNGRD", "TNGRD"))
-        gTerrain.Commands.Add(New ToolCommand("· 数模预览", "TNSHW", "TNSHW"))
+        gTerrain.Commands.Add(New ToolCommand("------数模小工具------", "", ""))
+        gTerrain.Commands.Add(New ToolCommand("·　计算地形表面积", "TNARE", "TNARE"))
+        gTerrain.Commands.Add(New ToolCommand("·　数模点查高程", "TNPZ", "TNPZ"))
+        gTerrain.Commands.Add(New ToolCommand("·　数模两点查坡度", "TNSLP", "TNSLP"))
+        gTerrain.Commands.Add(New ToolCommand("·　简易方格网法计算", "TNGRD", "TNGRD"))
+        gTerrain.Commands.Add(New ToolCommand("·　数模预览", "TNSHW", "TNSHW"))
         groups.Add(gTerrain)
 
         Dim gPz As New ToolGroup("桩绘图")
@@ -211,7 +245,7 @@ Public Class SlopeToolPanel
         gPz.Commands.Add(New ToolCommand("③ 导出桩纵断面数据到文件", "PIPRF", "PIPRF"))
         gPz.Commands.Add(New ToolCommand("④ 桩纵断面设计计算", "PICAL", "PICAL"))
         gPz.Commands.Add(New ToolCommand("⑤ 绘制桩立面布置图", "PIDRW", "PIDRW"))
-        gPz.Commands.Add(New ToolCommand("  从文件导入桩平面布置", "PIIMP", "PIIMP"))
+        gPz.Commands.Add(New ToolCommand("·　从文件导入桩平面布置", "PIIMP", "PIIMP"))
         groups.Add(gPz)
 
         Dim gTunnel As New ToolGroup("隧洞绘图")
@@ -226,7 +260,7 @@ Public Class SlopeToolPanel
         groups.Add(gMg)
 
         'Dim gHz As New ToolGroup("边坡绘制")
-        'gHz.Commands.Add(New ToolCommand("根据输入坡度画线", "BSDRW", "BSDRW"))
+        'gHz.Commands.Add(New ToolCommand("·　根据输入坡度画线", "BSDRW", "BSDRW"))
         'groups.Add(gHz)
 
         Dim gDq As New ToolGroup("挡墙绘图")
@@ -234,7 +268,7 @@ Public Class SlopeToolPanel
         gDq.Commands.Add(New ToolCommand("① 导出挡墙纵断面数据到文件", "RWEXP", "RWEXP"))
         gDq.Commands.Add(New ToolCommand("② 挡墙纵断面设计计算", "RWCAL", "RWCAL"))
         gDq.Commands.Add(New ToolCommand("③ 绘制挡墙立面布置图", "RWDRW", "RWDRW"))
-        gDq.Commands.Add(New ToolCommand("  修改挡墙高度列表", "RWEDT", "RWEDT"))
+        gDq.Commands.Add(New ToolCommand("·　修改挡墙高度列表", "RWEDT", "RWEDT"))
         'groups.Add(gDq)
 
         'Dim gDq2 As New ToolGroup("挡墙绘制2-平面")
@@ -249,26 +283,27 @@ Public Class SlopeToolPanel
 
 
         gTkth.Commands.Add(New ToolCommand("① 标记图框", "HW_TK", "HW_TK"))
-        gTkth.Commands.Add(New ToolCommand("· 查看（调整）图框属性", "TKEDT", "TKEDT"))
-        gTkth.Commands.Add(New ToolCommand("· 亮显图框", "TKHL", "TKHL"))
-        gTkth.Commands.Add(New ToolCommand("· 关闭亮显图框", "TKHLOFF", "TKHLOFF"))
+        gTkth.Commands.Add(New ToolCommand("·　查看（调整）图框属性", "TKEDT", "TKEDT"))
+        gTkth.Commands.Add(New ToolCommand("·　亮显图框", "TKHL", "TKHL"))
+        gTkth.Commands.Add(New ToolCommand("·　关闭亮显图框", "TKHLOFF", "TKHLOFF"))
         gTkth.Commands.Add(New ToolCommand("② 标记图名图号", "TMTAG", "TMTAG"))
         gTkth.Commands.Add(New ToolCommand("③ 刷新图框的图名图号属性", "TKRF", "TKRF"))
         gTkth.Commands.Add(New ToolCommand("④ 设置图纸打印顺序", "TKEXP", "TKEXP"))
-        gTkth.Commands.Add(New ToolCommand("· 导出图名图号到文件", "TKOUT", "TKOUT"))
-        gTkth.Commands.Add(New ToolCommand("· 读图名图号文件更新图纸", "TKUPD", "TKUPD"))
+        gTkth.Commands.Add(New ToolCommand("·　导出图名图号到文件", "TKOUT", "TKOUT"))
+        gTkth.Commands.Add(New ToolCommand("·　读图名图号文件更新图纸", "TKUPD", "TKUPD"))
         gTkth.Commands.Add(New ToolCommand("⑤ 一键导出目录", "TKTOC", "TKTOC"))
-        gTkth.Commands.Add(New ToolCommand("· 读图名图号文件生成目录", "TKML", "TKML"))
+        gTkth.Commands.Add(New ToolCommand("·　读图名图号文件生成目录", "TKML", "TKML"))
         gTkth.Commands.Add(New ToolCommand("⑥ 一键打印PDF", "TKPDF", "TKPDF"))
 
-        gTkth.Commands.Add(New ToolCommand("① 一键导出图号图名到文件（旧）", "TTEXP", "TTEXP"))
-        gTkth.Commands.Add(New ToolCommand("② 读文件批量修改图号（旧）", "TTNUM", "TTNUM"))
+        gTkth.Commands.Add(New ToolCommand("·　一键导出图号图名到文件（旧）", "TTEXP", "TTEXP"))
+        gTkth.Commands.Add(New ToolCommand("·　读文件批量修改图号（旧）", "TTNUM", "TTNUM"))
 
         groups.Add(gTkth)
 
 
         Dim gHp As New ToolGroup("滑坡计算")
-        gHp.Commands.Add(New ToolCommand("导出滑坡剖面数据到文件", "MXEXP", "MXEXP"))
+        gHp.Commands.Add(New ToolCommand("·　导出滑坡剖面数据到文件", "MXEXP", "MXEXP"))
+        gHp.Commands.Add(New ToolCommand("·　滑坡计算程序", "HPJS", "HPJS"))
         groups.Add(gHp)
 
         Return groups
@@ -314,8 +349,9 @@ Public Class SlopeToolPanel
                 ico.ImageAlign = ContentAlignment.MiddleCenter
                 ico.BackColor = Color.Transparent
 
-                Dim txt As New Label()
+                Dim txt As New ToolRowLabel()
                 txt.Dock = DockStyle.Fill
+                txt.LinePitch = RowHeight
                 txt.Text = $"{cmd.Text} ({cmd.Cmd})"
                 txt.TextAlign = ContentAlignment.MiddleLeft
                 txt.BackColor = Color.Transparent
@@ -398,32 +434,90 @@ Public Class SlopeToolPanel
         End If
     End Sub
 
-    ''' <summary>按面板当前宽度重新测量命令文字换行后的行高，避免窄面板时换行文字被裁切。</summary>
+    ''' <summary>
+    ''' 按 GDI+ 实际排版口径把文字拆成显示行：中文逐字可断，连续英文/数字/括号保持整体，优先在空格处换行。
+    ''' </summary>
+    Private Shared Function WrapText(g As Graphics, text As String, font As System.Drawing.Font, maxW As Single, lineH As Single) As List(Of String)
+        Dim tokens As New List(Of String)()
+        Dim word As New System.Text.StringBuilder()
+        For Each ch As Char In text
+            If ch >= "!"c AndAlso ch <= "~"c Then
+                word.Append(ch)
+            Else
+                If word.Length > 0 Then
+                    tokens.Add(word.ToString())
+                    word.Clear()
+                End If
+                tokens.Add(ch.ToString())
+            End If
+        Next
+        If word.Length > 0 Then tokens.Add(word.ToString())
+
+        Dim lines As New List(Of String)()
+        Dim cur As String = String.Empty
+        For Each tk As String In tokens
+            Dim cand As String = cur & tk
+            If cur.Length = 0 OrElse g.MeasureString(cand.TrimEnd(), font, maxW).Height < lineH * 1.5F Then
+                cur = cand
+            Else
+                lines.Add(cur.TrimEnd())
+                cur = If(tk = " ", String.Empty, tk)
+            End If
+        Next
+        If cur.TrimEnd().Length > 0 Then lines.Add(cur.TrimEnd())
+        Return lines
+    End Function
+
+    ''' <summary>
+    ''' 按面板当前宽度重排命令行的行高：单行固定为 RowHeight，文字换行成几行就取几倍（仅影响换行的命令），
+    ''' 分隔标题行保持 RowHeight 不变，避免窄面板时换行文字被裁切。
+    ''' </summary>
     Private Sub AdjustRowHeights()
-        If _adjustingLayout OrElse _scroll Is Nothing Then Return
+        If _scroll Is Nothing OrElse _textRows.Count = 0 Then Return
+        ' 调整行高时可能触发滚动条显隐、再次引发 Resize，记下待重算标记，本轮结束后再按新宽度算一次
+        If _adjustingLayout Then
+            _adjustPending = True
+            Return
+        End If
         _adjustingLayout = True
         Me.SuspendLayout()
         Try
-            Dim availW As Integer = Math.Max(80, _scroll.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 4)
-            Dim textW As Integer = Math.Max(40, availW - IconWidth - 4)
-            For Each kv As KeyValuePair(Of Panel, Label) In _textRows
-                Dim sz As Size = TextRenderer.MeasureText(kv.Value.Text, kv.Value.Font, New Size(textW, Integer.MaxValue), TextFormatFlags.WordBreak)
-                Dim h As Integer = Math.Max(RowHeight, sz.Height + 8)
-                If kv.Key.Height <> h Then kv.Key.Height = h
-            Next
-            For Each c As Control In _scroll.Controls
-                Dim groupPanel As Panel = TryCast(c, Panel)
-                If groupPanel Is Nothing Then Continue For
-                Dim body As Panel = TryCast(groupPanel.Tag, Panel)
-                If body Is Nothing Then Continue For
-                Dim bodyH As Integer = 0
-                For Each rowCtrl As Control In body.Controls
-                    bodyH += rowCtrl.Height
+            Do
+                _adjustPending = False
+                _scroll.PerformLayout()
+                ' Label 默认 UseCompatibleTextRendering=True，内部用 GDI+ DrawString 绘制；
+                ' 先按同一口径把文字拆成各行，行高按 24×行数，绘制时每行在各自 24px 行高带内居中，行距与单行一致
+                Using g As Graphics = Graphics.FromHwnd(IntPtr.Zero)
+                    Dim font As System.Drawing.Font = _textRows(0).Value.Font
+                    Dim lineH As Single = g.MeasureString("测", font, 10000).Height
+                    For Each kv As KeyValuePair(Of Panel, Label) In _textRows
+                        ' 直接用文字标签自身的实际宽度测量，不再自行扣滚动条/边距
+                        Dim textW As Integer = kv.Value.ClientSize.Width
+                        If textW < 20 Then textW = Math.Max(40, _scroll.ClientSize.Width - IconWidth)
+                        Dim lines As List(Of String) = WrapText(g, kv.Value.Text, kv.Value.Font, CSng(textW), lineH)
+                        Dim h As Integer = RowHeight * Math.Max(1, lines.Count)
+                        Dim lbl As ToolRowLabel = TryCast(kv.Value, ToolRowLabel)
+                        If lbl IsNot Nothing Then
+                            lbl.Lines = lines
+                            lbl.Invalidate()
+                        End If
+                        If kv.Key.Height <> h Then kv.Key.Height = h
+                    Next
+                End Using
+                For Each c As Control In _scroll.Controls
+                    Dim groupPanel As Panel = TryCast(c, Panel)
+                    If groupPanel Is Nothing Then Continue For
+                    Dim body As Panel = TryCast(groupPanel.Tag, Panel)
+                    If body Is Nothing Then Continue For
+                    Dim bodyH As Integer = 0
+                    For Each rowCtrl As Control In body.Controls
+                        bodyH += rowCtrl.Height
+                    Next
+                    If body.Height <> bodyH Then body.Height = bodyH
+                    Dim wantH As Integer = If(body.Visible, HeaderHeight + body.Height, HeaderHeight)
+                    If groupPanel.Height <> wantH Then groupPanel.Height = wantH
                 Next
-                If body.Height <> bodyH Then body.Height = bodyH
-                Dim wantH As Integer = If(body.Visible, HeaderHeight + body.Height, HeaderHeight)
-                If groupPanel.Height <> wantH Then groupPanel.Height = wantH
-            Next
+            Loop While _adjustPending
         Finally
             _adjustingLayout = False
             Me.ResumeLayout()
@@ -464,6 +558,9 @@ Public Class SlopeToolPanel
             Return
         End If
 
+        If String.Equals(cmdName, "TXTMSK", StringComparison.OrdinalIgnoreCase) Then
+            Command_TextMask.CaptureImpliedSelection(doc)
+        End If
         doc.SendStringToExecute($"{cmdName} ", True, False, True)
     End Sub
 

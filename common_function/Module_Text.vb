@@ -88,12 +88,12 @@ Public Module TextHelper
     ''' 插入单行文字。高度、旋转角、对齐方式、图层名与缺省颜色由调用方给定；
     ''' 复用调用方事务，供批量插入。
     ''' </summary>
-    Public Sub AddText(btr As BlockTableRecord, tr As Transaction, db As Database, text As String,
-                       height As Double, pt As Point3d, rotation As Double,
-                       hAlign As TextHorizontalMode, vAlign As TextVerticalMode,
-                       layerName As String, Optional aciIndex As Integer = 7,
-                       Optional colorAci As Integer? = Nothing)
-        If String.IsNullOrWhiteSpace(text) Then Return
+    Public Function AddText(btr As BlockTableRecord, tr As Transaction, db As Database, text As String,
+                            height As Double, pt As Point3d, rotation As Double,
+                            hAlign As TextHorizontalMode, vAlign As TextVerticalMode,
+                            layerName As String, Optional aciIndex As Integer = 7,
+                            Optional colorAci As Integer? = Nothing) As DBText
+        If String.IsNullOrWhiteSpace(text) Then Return Nothing
 
         Dim txt As New DBText()
         txt.TextString = text
@@ -109,7 +109,8 @@ Public Module TextHelper
         If colorAci.HasValue Then txt.Color = Color.FromColorIndex(ColorMethod.ByAci, CShort(colorAci.Value))
         btr.AppendEntity(txt)
         tr.AddNewlyCreatedDBObject(txt, True)
-    End Sub
+        Return txt
+    End Function
 
     ''' <summary>切换图纸后清空样式/图层缓存，避免复用失效 ObjectId。</summary>
     Private Sub ResetCache(db As Database)

@@ -16,7 +16,9 @@ Imports ZwSoft.ZwCAD.Runtime
 ''' 节点高程数量与当前节点数一致、编号完整不重复——与「沿设计纵线放坡」同一校验函数），
 ''' 则剖面图同时画出该设计纵线（图层 HW_地形剖切_剖面图_剖面设计纵线，黄 ACI 2，线宽 0.15）；
 ''' 未设置或节点被增删后未重设者只画地面线，仅提示，不中断。
-''' 出图比例：选线后询问水平/竖向比例分母（回车默认 1000，即 1:1000），图下备注实际比例。
+''' 剖切线切到图上带 HW_terrain 扩展属性、对象类型为「设计纵线」的多段线（二维/三维）时，
+''' 在交点桩号处按平面构造物同款标记画出竖线，并标注该设计纵线的名称（XData 的 "N=..." 字段，缺省「设计纵线」）和桩号（剖切线自身就是设计纵线时不算）。
+''' 出图比例：选线提示中输入 S 分别设置水平/竖向比例分母，不设置默认 1:1000；图下备注实际比例。
 ''' </summary>
 Public Class Command_TinSection
 
@@ -24,6 +26,8 @@ Public Class Command_TinSection
     Private Const BOUNDARY_ACI As Short = 8
     ''' <summary>剖面采样步长（m）：线段内部按该步长加密，避免长直线只取两端点而漏掉地形起伏。</summary>
     Private Const SAMPLE_STEP As Double = 2.0
+    ''' <summary>默认出图比例分母（1:1000）。</summary>
+    Private Const DEFAULT_SCALE As Double = 1000.0
 
     <CommandMethod("TNSEC")>
     Public Sub DrawSection()
@@ -32,7 +36,7 @@ Public Class Command_TinSection
         Dim db As Database = doc.Database
         Dim ed As Editor = doc.Editor
 
-        ed.WriteMessage(vbLf & app_name & "地形数模剖切剖面 tinsec（比例可输入，回车默认 1:1000）")
+        ed.WriteMessage(vbLf & app_name & "地形数模剖切剖面 tinsec（默认比例 1:1000，输入 S 可设置比例）")
 
         Try
             ' 1. 定位并加载数模
@@ -47,19 +51,19 @@ Public Class Command_TinSection
                 tr.Commit()
             End Using
 
-            ' 2. 选择剖切多段线
+            ' 2. 选择剖切多段线：输入 S 先设水平/竖向出图比例，不设置按默认 1:1000
+            Dim scaleH As Double = DEFAULT_SCALE
+            Dim scaleV As Double = DEFAULT_SCALE
             Dim sectionId As ObjectId
-            If Not SelectPolyline(ed, "请选择剖切多段线: ", sectionId) Then Return
-
-            ' 2.1 出图比例：选线后询问水平/竖向分母，直接回车取 1:1000；ESC 取消（NaN）则退出
-            Dim scaleH As Double = PromptHelper.GetDouble(ed, "出图水平比例分母（如 1:1000 输入 1000，回车默认 1000）", 1000.0)
-            If Double.IsNaN(scaleH) Then Return
-            Dim scaleV As Double = PromptHelper.GetDouble(ed, "出图竖向比例分母（如 1:1000 输入 1000，回车默认 1000）", 1000.0)
-            If Double.IsNaN(scaleV) Then Return
-            If scaleH < 1.0 OrElse scaleV < 1.0 Then
-                ed.WriteMessage(vbLf & prefix_name & "比例分母必须 ≥1，命令退出。")
-                Return
-            End If
+            Do
+                Dim sel As String = SelectPolyline(ed, "请选择剖切多段线或 [选项(S)]: ", sectionId)
+                If sel = "S" Then
+                    SetScale(ed, scaleH, scaleV)
+                    Continue Do
+                End If
+                If sel <> "OK" Then Return
+                Exit Do
+            Loop
 
             ' 2.5 若该多段线已用命令 HW_slope 设置过有效的设计高程（XData 程序名 HW_slope，
             '     节点数与当前多段线节点数一致、编号完整不重复），则本次剖面同时绘制设计纵线。
@@ -115,8 +119,12 @@ Public Class Command_TinSection
             Dim ox As Double, oy As Double
             If Not PromptHelper.GetLowerLeft(ed, "请点取剖面图左下角位置（回车默认原坐标）: ", 0, CDbl(minElev), ox, oy) Then Return
 
-            ' 5. 绘制剖面：地面线 + （若有效）设计纵线 + 平面构造物位置标记，一次交给 SectionPlotter 共用同一图框/网格/刻度
-            Dim marks As List(Of SectionPlotter.SectionMarker) = Module_SectionMarker.PlanObjMarks(db, secPts)
+            ' 5. 绘制剖面：地面线 + （若有效）设计纵线 + 平面构造物/设计纵线位置标记，一次交给 SectionPlotter 共用同一图框/网格/刻度
+            Dim planMarks As List(Of SectionPlotter.SectionMarker) = Module_SectionMarker.PlanObjMarks(db, secPts)
+            Dim designMarks As List(Of SectionPlotter.SectionMarker) = Module_SectionMarker.DesignLineMarks(db, secPts, sectionId)
+            Dim marks As New List(Of SectionPlotter.SectionMarker)(planMarks)
+            marks.AddRange(designMarks)
+            marks = marks.OrderBy(Function(m) m.Station).ToList()
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
                 Dim btr As BlockTableRecord = CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForWrite), BlockTableRecord)
@@ -144,10 +152,15 @@ Public Class Command_TinSection
                                 "），本次仅绘制地面线。")
             End If
             ed.WriteMessage(vbLf & "💡 数模文件：" & model.SourcePath)
-            If marks.Count > 0 Then
-                ed.WriteMessage(vbLf & "💡 剖到平面构造物 " & marks.Count & " 处（" &
-                                String.Join("、", marks.Select(Function(m) m.Name & " 桩号 " & Fmt(m.Station)).ToArray()) &
+            If planMarks.Count > 0 Then
+                ed.WriteMessage(vbLf & "💡 剖到平面构造物 " & planMarks.Count & " 处（" &
+                                String.Join("、", planMarks.Select(Function(m) m.Name & " 桩号 " & Fmt(m.Station)).ToArray()) &
                                 "），已在图上标名称。")
+            End If
+            If designMarks.Count > 0 Then
+                ed.WriteMessage(vbLf & "💡 剖到设计纵线 " & designMarks.Count & " 处（" &
+                                String.Join("、", designMarks.Select(Function(m) m.Name & " 桩号 " & Fmt(m.Station)).ToArray()) &
+                                "），已在图上标名称和桩号。")
             End If
             If outsideCount > 0 Then
                 ed.WriteMessage(vbLf & "⚠ 提示：" & outsideCount & " 个采样点落在数模范围外，已跳过。")
@@ -173,17 +186,38 @@ Public Class Command_TinSection
         Return m
     End Function
 
-    ''' <summary>单选一条多段线：二维、三维都允许（设计纵线常是三维多段线）。</summary>
-    Private Function SelectPolyline(ed As Editor, prompt As String, ByRef id As ObjectId) As Boolean
+    ''' <summary>单选一条多段线：二维、三维都允许（设计纵线常是三维多段线）。
+    ''' 返回 "OK"=选中（id 回传），"S"=输入了设置选项，""=取消/退出。</summary>
+    Private Function SelectPolyline(ed As Editor, prompt As String, ByRef id As ObjectId) As String
         Dim opt As New PromptEntityOptions(vbLf & prefix_name & prompt)
         opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择二维或三维多段线。")
         opt.AddAllowedClass(GetType(Polyline), False)
         opt.AddAllowedClass(GetType(Polyline3d), False)
+        opt.Keywords.Add("S", "S", "选项(S)")
+        opt.AppendKeywordsToMessage = False
         Dim res As PromptEntityResult = ed.GetEntity(opt)
-        If res.Status <> PromptStatus.OK Then Return False
+        If res.Status = PromptStatus.Keyword Then Return res.StringResult
+        If res.Status <> PromptStatus.OK Then Return ""
         id = res.ObjectId
-        Return True
+        Return "OK"
     End Function
+
+    ''' <summary>输入 S 后设置出图比例：分别询问水平、竖向比例分母（回车取当前值）；
+    ''' 任一步 ESC 放弃本次修改，分母 &lt;1 不采用。</summary>
+    Private Sub SetScale(ed As Editor, ByRef scaleH As Double, ByRef scaleV As Double)
+        Dim h As Double = PromptHelper.GetDouble(ed, "出图水平比例分母（如 1:1000 输入 1000）", scaleH)
+        If Double.IsNaN(h) Then Return
+        Dim v As Double = PromptHelper.GetDouble(ed, "出图竖向比例分母（如 1:1000 输入 1000）", scaleV)
+        If Double.IsNaN(v) Then Return
+        If h < 1.0 OrElse v < 1.0 Then
+            ed.WriteMessage(vbLf & prefix_name & "比例分母必须 ≥1，本次设置未生效。")
+            Return
+        End If
+        scaleH = h
+        scaleV = v
+        ed.WriteMessage(vbLf & prefix_name & "出图比例已设为：水平 1:" & scaleH.ToString("0.#", CultureInfo.InvariantCulture) &
+                        "，竖向 1:" & scaleV.ToString("0.#", CultureInfo.InvariantCulture) & "。")
+    End Sub
 
     ''' <summary>读取剖切折线顶点，沿每条线段按 SAMPLE_STEP 步长加密内插高程，累积里程。
     ''' 顶点由 AxisVertices 统一取，二维 / 三维多段线（含设计纵线）都能剖。</summary>

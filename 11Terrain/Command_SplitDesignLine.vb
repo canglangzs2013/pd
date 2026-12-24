@@ -84,6 +84,8 @@ Public Class Command_SplitDesignLine
                 Dim btr As BlockTableRecord =
                     CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForWrite), BlockTableRecord)
                 XDataHelper.EnsureRegApp(db, tr, Command_SweepSlope.CUT_XDATA_APP)
+                Dim oldAxisName As String = Command_HwSlope.ReadAxisName(
+                    CType(tr.GetObject(lineId, OpenMode.ForRead), Entity))
                 Dim layerId As ObjectId = TextHelper.EnsureLayer(db, tr,
                     Command_HwSlope.LAYER_DESIGN, Command_HwSlope.DESIGN_ACI, Command_HwSlope.DESIGN_LW)
 
@@ -114,7 +116,7 @@ Public Class Command_SplitDesignLine
                     ' 先入库再写 XData：WriteElevXData 要用 ent.Database 注册程序名
                     btr.AppendEntity(pl)
                     tr.AddNewlyCreatedDBObject(pl, True)
-                    Command_HwSlope.WriteElevXData(pl, segZ, tr)
+                    Command_HwSlope.WriteElevXData(pl, segZ, tr, oldAxisName)
                     DrawOrderHelper.BringToTop(tr, btr, pl.ObjectId)
                 Next
 

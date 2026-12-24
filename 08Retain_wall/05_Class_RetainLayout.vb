@@ -175,41 +175,10 @@ Public Class Class_RetainLayout
                     Continue For
             End Select
 
-            Dim px As Double = CDbl(m.X)
-            Dim py As Double = CDbl(m.Y)
-            Dim tx As Double = Math.Cos(m.Angle)
-            Dim ty As Double = Math.Sin(m.Angle)
-            Dim nx As Double = Math.Sin(m.Angle)
-            Dim ny As Double = -Math.Cos(m.Angle)
-
-            ' 桩号线（法向短线）
-            Dim tick As New Polyline()
-            tick.AddVertexAt(0, New Point2d(px, py), 0, 0, 0)
-            tick.AddVertexAt(1, New Point2d(px + nx * TICK_LEN, py + ny * TICK_LEN), 0, 0, 0)
-            tick.ConstantWidth = 0
-            tick.LayerId = TextHelper.EnsureLayer(db, tr, lineLayer, 6)
-            tick.Color = Color.FromColorIndex(ColorMethod.ByColor, CShort(COLOR_GREEN))
-            btr.AppendEntity(tick)
-            tr.AddNewlyCreatedDBObject(tick, True)
-
-            Dim ex As Double = px + nx * TICK_LEN
-            Dim ey As Double = py + ny * TICK_LEN
-            ' 文字基线沿桩号线（桩点→端头）方向，字头朝线路前进方向；转角归一到 (-π, π]
-            Dim textAngle As Double = Math.Atan2(ny, nx)
-            If textAngle > Math.PI Then textAngle -= 2.0 * Math.PI
-            If textAngle <= -Math.PI Then textAngle += 2.0 * Math.PI
-
-            ' 桩号文字：端头切向正侧偏移 0.05，右下对齐
-            Dim ptSt As New Point3d(ex + tx * TEXT_OFF, ey + ty * TEXT_OFF, 0)
-            TextHelper.AddText(btr, tr, db, StationHelper.FormatStation(m.Station), TEXT_H, ptSt, textAngle,
-                TextHorizontalMode.TextRight, TextVerticalMode.TextBottom, txtLayer, 7, COLOR_GREEN)
-
-            ' 标记文字：端头切向负侧偏移 0.05，右上对齐（非空才画）
-            If Not String.IsNullOrWhiteSpace(m.Mark) Then
-                Dim ptNote As New Point3d(ex - tx * TEXT_OFF, ey - ty * TEXT_OFF, 0)
-                TextHelper.AddText(btr, tr, db, m.Mark, TEXT_H, ptNote, textAngle,
-                    TextHorizontalMode.TextRight, TextVerticalMode.TextTop, noteLayer, 7, COLOR_GREEN)
-            End If
+            ' 桩号线、桩号文字与标记文字统一由通用桩号函数绘制
+            StationHelper.DrawStationMark(btr, tr, db, m.Station, CDbl(m.X), CDbl(m.Y), m.Angle,
+                                          TICK_LEN, lineLayer, txtLayer, False, TEXT_H, TEXT_OFF, COLOR_GREEN, True,
+                                          m.Mark, noteLayer)
         Next
     End Sub
 

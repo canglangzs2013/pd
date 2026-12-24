@@ -1,4 +1,30 @@
-﻿Module Module_NormalizeData
+﻿Imports ZwSoft.ZwCAD.EditorInput
+
+Module Module_NormalizeData
+    ''' <summary>
+    ''' 按滑动方向排序条块行：从右往左滑动（默认）= x 降序（后缘在右），从左往右滑动 = x 升序（后缘在左）。
+    ''' </summary>
+    Public Function SortBySlideDirection(dt As DataTable, slideLeftToRight As Boolean) As DataTable
+        Dim dv As New DataView(dt)
+        dv.Sort = If(slideLeftToRight, "x ASC", "x DESC")
+        Return dv.ToTable()
+    End Function
+
+    ''' <summary>
+    ''' 按滑动方向排序；若首末条块滑面高程与所选方向相反（坡降方向对不上），询问是否自动按相反方向排序。
+    ''' </summary>
+    Public Function SortLandslideSlices(ed As Editor, dt As DataTable, slideLeftToRight As Boolean) As DataTable
+        Dim sorted As DataTable = SortBySlideDirection(dt, slideLeftToRight)
+        If sorted.Rows.Count < 2 Then Return sorted
+        If CDbl(sorted.Rows(0)("y1")) < CDbl(sorted.Rows(sorted.Rows.Count - 1)("y1")) Then
+            If PromptHelper.GetBinaryChoice(ed, "所选滑动方向与坡降（首末条块滑面高程）相反，是否自动按相反方向排序",
+                                            "自动纠正", "仍按所选方向") Then
+                sorted = SortBySlideDirection(dt, Not slideLeftToRight)
+            End If
+        End If
+        Return sorted
+    End Function
+
     Public Function NormalizeData(dt As DataTable) As DataTable
         If dt Is Nothing OrElse dt.Rows.Count = 0 Then
             Return dt

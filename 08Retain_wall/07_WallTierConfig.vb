@@ -37,7 +37,9 @@ Public Class WallTierEditForm
         Me.StartPosition = FormStartPosition.CenterScreen
         Me.MinimizeBox = False
         Me.MaximizeBox = False
-        Me.ClientSize = New Size(420, 360)
+        Me.Font = New Font("微软雅黑", 9.0F)
+        Me.Padding = New Padding(8)
+        Me.ClientSize = New Size(448, 360)
         BuildUi()
         LoadGrid(WallGradeHelper.Tiers())
     End Sub
@@ -45,23 +47,25 @@ Public Class WallTierEditForm
     Private Sub BuildUi()
         _grid = New DataGridView()
         _grid.Dock = DockStyle.Top
-        _grid.Height = 280
+        _grid.Height = 300
         _grid.AllowUserToAddRows = True
         _grid.AllowUserToDeleteRows = True
         _grid.ReadOnly = False
         _grid.RowHeadersVisible = False
         _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect
         _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
+        _grid.RowTemplate.Height = 24
+        _grid.ColumnHeadersHeight = 26
         _grid.Columns.Add("colGrade", "挡墙高度（m）")
         _grid.Columns.Add("colFoundation", "基础埋深（m）")
         Me.Controls.Add(_grid)
 
         Dim panel As New Panel() With {.Dock = DockStyle.Bottom, .Height = 44}
-        _btnAdd = MakeButton("新增", 12)
-        _btnDelete = MakeButton("删除选中", 82)
-        _btnReset = MakeButton("恢复默认", 162)
-        _btnSave = MakeButton("保存", 248)
-        _btnClose = MakeButton("关闭", 318)
+        _btnAdd = MakeButton("新增", 8)
+        _btnDelete = MakeButton("删除选中", 96)
+        _btnReset = MakeButton("恢复默认", 184)
+        _btnSave = MakeButton("保存", 272)
+        _btnClose = MakeButton("关闭", 360)
         panel.Controls.AddRange({_btnAdd, _btnDelete, _btnReset, _btnSave, _btnClose})
         Me.Controls.Add(panel)
     End Sub
@@ -70,9 +74,9 @@ Public Class WallTierEditForm
         Dim btn As New Button() With {
             .Text = text,
             .Left = left,
-            .Top = 10,
-            .Width = 64,
-            .Height = 26
+            .Top = 8,
+            .Width = 80,
+            .Height = 28
         }
         Return btn
     End Function

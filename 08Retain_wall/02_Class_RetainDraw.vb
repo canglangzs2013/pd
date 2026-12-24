@@ -26,7 +26,8 @@ Public Class Class_RetainDraw
     Private ReadOnly LAYER_TOP As String = app_name_simple & "_挡墙_纵设线"
     Private ReadOnly LAYER_BOT As String = app_name_simple & "_挡墙_纵地线"
     Private ReadOnly LAYER_TXT As String = app_name_simple & "_挡墙_标注"
-    Private ReadOnly LAYER_ELEV As String = app_name_simple & "_挡墙_高程"
+    ''' <summary>高程符号的块名/图层同名。</summary>
+    Private ReadOnly LAYER_ELEV As String = app_name_simple & "_高程符号_挡墙"
     Private ReadOnly LAYER_DIM_H As String = app_name_simple & "_挡墙_水平标注"
     Private ReadOnly LAYER_DIM_V As String = app_name_simple & "_挡墙_竖向标注"
     Private ReadOnly LAYER_STATION_LINE As String = app_name_simple & "_挡墙_桩号线"

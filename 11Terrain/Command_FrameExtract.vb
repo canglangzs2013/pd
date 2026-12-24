@@ -1040,7 +1040,7 @@ Public Class FramePreviewForm
         Return New DataGridViewTextBoxColumn() With {
             .Name = name, .HeaderText = name, .DataPropertyName = dataProp,
             .ReadOnly = True, .AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells,
-            .DefaultCellStyle = New DataGridViewCellStyle() With {.BackColor = Color.FromArgb(235, 235, 235)}}
+            .DefaultCellStyle = New DataGridViewCellStyle() With {.BackColor = GridStyleHelper.ReadOnlyBackColor}}
     End Function
 
     Private Shared Function ComboColumn(name As String, dataProp As String, items As IEnumerable(Of String)) As DataGridViewComboBoxColumn
@@ -1065,7 +1065,7 @@ Public Class FramePreviewForm
             Dim v As Object = row.Cells(0).Value
             If v Is Nothing OrElse v Is DBNull.Value OrElse Convert.ToString(v).Trim() = "" Then
                 row.ReadOnly = True
-                row.DefaultCellStyle.BackColor = Color.FromArgb(235, 235, 235)
+                GridStyleHelper.SetReadOnlyStyle(row.DefaultCellStyle)
             End If
         Next
     End Sub

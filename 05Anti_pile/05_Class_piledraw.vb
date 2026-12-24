@@ -37,7 +37,8 @@ Public Class Class_piledraw
     Private m_textStyleId As ObjectId = ObjectId.Null
     Private m_db As Database = Nothing
 
-    Private ReadOnly ELEV_NAME As String = app_name_simple & "_桩_立面高程"
+    ''' <summary>顶高程符号的块名/图层同名（桩底为 名称_底）。</summary>
+    Private ReadOnly ELEV_NAME As String = app_name_simple & "_高程符号_桩"
 
     ''' <summary>
     ''' 命令：expdraw  由数据文件绘制桩纵断面图
@@ -206,7 +207,7 @@ Public Class Class_piledraw
                     ElevBlockHelper.InsertElevBlockTop(btr, tr, db, ELEV_NAME,
                         p.Chain + CDec(m_ox), topElevVal + CDec(m_oy), Fmt2(topElevVal))
 
-                    ' 桩底高程符号（颠倒三角，文字在横边之下）
+                    ' 桩底高程符号（颠倒三角，文字在横边之下；块名/图层为 ELEV_NAME & "_底"）
                     ElevBlockHelper.InsertElevBlockBottom(btr, tr, db, ELEV_NAME,
                         p.Chain + CDec(m_ox), p.YBot + CDec(m_oy), Fmt2(p.YBot))
 

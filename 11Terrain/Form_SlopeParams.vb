@@ -46,6 +46,8 @@ Partial Public Class Form_SlopeParams
         _lineId = lineId
         InitializeComponent()
         ApplyWindowIcon(Me)
+        GridStyleHelper.SetReadOnlyColumn(cutNo)
+        GridStyleHelper.SetReadOnlyColumn(fillNo)
         FitGridRows()
         '_lblNote.Text = "参数随当前设计纵线保存：点「确定」即把本表（含末端控制方式）写入已选纵线的扩展数据（保存在图纸）；点「取消」不绑定、终止本次放坡。" & vbCrLf &
         '                 "边坡分级编号顺序：挖方边坡自下而上编号，填方边坡自上而下编号。" & vbCrLf &

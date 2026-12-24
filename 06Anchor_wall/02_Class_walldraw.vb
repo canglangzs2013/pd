@@ -26,7 +26,8 @@ Public Class Class_walldraw
     Private ReadOnly LAYER_YB As String = app_name_simple & "_锚杆挡墙_底纵线"
     Private ReadOnly LAYER_DIM_H As String = app_name_simple & "_锚杆挡墙_立面图_水平标注"
     Private ReadOnly ANCHOR_NAME As String = app_name_simple & "_锚杆挡墙_锚杆"
-    Private ReadOnly ELEV_NAME As String = app_name_simple & "_锚杆挡墙_立面高程"
+    ''' <summary>顶高程符号的块名/图层同名（底部为 名称_底）。</summary>
+    Private ReadOnly ELEV_NAME As String = app_name_simple & "_高程符号_锚杆挡墙"
 
     Private m_ox As Double = 0.0
     Private m_oy As Double = 0.0

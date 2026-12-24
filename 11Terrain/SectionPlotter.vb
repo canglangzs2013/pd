@@ -39,10 +39,10 @@ Public Class SectionPlotter
     Private Shared ReadOnly LAYER_MARK_LINE As String = app_name_simple & "_剖面图_平面构造物_竖线"
     Private Shared ReadOnly LAYER_MARK_NAME As String = app_name_simple & "_剖面图_平面构造物_名字"
     Private Shared ReadOnly LAYER_MARK_STA As String = app_name_simple & "_剖面图_平面构造物_桩号"
-    ''' <summary>平面构造物标记：竖线最短长度（地面线贴框顶时的兜底）、文字高度、文字在竖线两侧的偏移、图层色（洋红）。</summary>
+    ''' <summary>平面构造物标记：竖线最短长度（地面线贴框顶时的兜底）、文字高度、图层色（洋红）。
+    ''' 文字到竖线的可见净距按 0.15×字高，与桩号绘制一致。</summary>
     Private Const MARK_MIN_LEN As Double = 1.0
     Private Const MARK_TEXT_H As Double = 3.0
-    Private Const MARK_TEXT_OFF As Double = 0.05
     Private Const MARK_ACI As Short = 6
     Private Const LINE_ACI As Short = 4
     Private Const TEXT_ACI As Short = 7
@@ -261,9 +261,10 @@ Public Class SectionPlotter
     End Sub
 
     ''' <summary>
-    ''' 画平面构造物位置标记：每处在里程对应位置画一根竖线，起点取图框最上（Y 最大值），自上往下画到地面线，
-    ''' 名称竖排写在竖线上端右侧：旋转 270°（字头朝右、自上往下读），锚点=竖线上端、左下对齐、右偏 MARK_TEXT_OFF；
-    ''' 桩号竖排写在竖线上端左侧，同向旋转 270°，锚点=竖线上端、左上对齐、左偏 MARK_TEXT_OFF，文本由里程转 K+ 形式。
+    ''' 画平面构造物/设计纵线位置标记：每处在里程对应位置画一根竖线，起点取图框最上（Y 最大值），自上往下画到地面线。
+    ''' 名称、桩号竖排写在竖线上端两侧，旋转 270°（字头朝右、自上往下读），起点均为竖线上端：
+    ''' 名称在竖线右侧、底边对齐(TextBottom)向右展开，桩号在竖线左侧、顶边对齐(TextTop)向左展开，
+    ''' 两者最近可见边到竖线的净距均为 0.15×字高（与桩号绘制偏移比例一致），两侧对称。
     ''' 该里程没有地面线（数模外）时，竖线画到图框下边。
     ''' </summary>
     Private Shared Sub DrawMarkers(btr As BlockTableRecord, tr As Transaction, db As Database,
@@ -275,6 +276,8 @@ Public Class SectionPlotter
         Dim idLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_MARK_LINE, MARK_ACI)
         TextHelper.EnsureLayer(db, tr, LAYER_MARK_NAME, MARK_ACI)
         TextHelper.EnsureLayer(db, tr, LAYER_MARK_STA, MARK_ACI)
+        Dim textOff As Double = MARK_TEXT_H * StationHelper.TextOffsetRatio
+        Dim markAngle As Double = 3.0 * Math.PI / 2.0
         Dim yTop As Double = oy + plotMax * sy
         For Each m As SectionMarker In markers
             Dim px As Double = ox + CDbl(m.Station) * sx
@@ -291,17 +294,14 @@ Public Class SectionPlotter
                 Dim tmp As Double = y0 : y0 = y1 : y1 = tmp
             End If
             If y1 - y0 < MARK_MIN_LEN Then y0 = y1 - MARK_MIN_LEN
-            ' 竖线自上而下画：起点=上端（名称/桩号文字的锚点），终点=地面线
+            ' 竖线自上而下画：起点=上端（名称/桩号文字的对齐起点），终点=地面线
             DrawLine(btr, tr, idLine, New Point3d(px, y1, 0), New Point3d(px, y0, 0))
-            TextHelper.AddText(btr, tr, db, m.Name, MARK_TEXT_H, New Point3d(px + MARK_TEXT_OFF, y1, 0),
-                               3.0 * Math.PI / 2.0, TextHorizontalMode.TextLeft, TextVerticalMode.TextBottom,
-                               LAYER_MARK_NAME, 7)
-            ' 桩号：竖线左侧，与名称同向竖排（字头朝右），锚点=竖线起点（上端）、左上对齐、左偏 MARK_TEXT_OFF，
-            ' 文字顶点朝右贴线，向左侧展开，与竖线净距 MARK_TEXT_OFF；里程转 K+ 形式
+            ' 名称右侧底边对齐、桩号左侧顶边对齐，均以文字外边缘为锚点，保证两侧到竖线净距同为 textOff
+            TextHelper.AddText(btr, tr, db, m.Name, MARK_TEXT_H, New Point3d(px + textOff, y1, 0), markAngle,
+                               TextHorizontalMode.TextLeft, TextVerticalMode.TextBottom, LAYER_MARK_NAME, 7)
             TextHelper.AddText(btr, tr, db, StationHelper.FormatStation(m.Station), MARK_TEXT_H,
-                               New Point3d(px - MARK_TEXT_OFF, y1, 0), 3.0 * Math.PI / 2.0,
-                               TextHorizontalMode.TextLeft, TextVerticalMode.TextTop,
-                               LAYER_MARK_STA, 7)
+                               New Point3d(px - textOff, y1, 0), markAngle,
+                               TextHorizontalMode.TextLeft, TextVerticalMode.TextTop, LAYER_MARK_STA, 7)
         Next
     End Sub
 

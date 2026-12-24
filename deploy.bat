@@ -9,7 +9,7 @@ rem ============================================================
 
 set "MSBUILD=C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe"
 set "ROOT=D:\移动云盘同步盘\B 分类整理资料（原微云同步助手）\微云同步盘\14 软件开发项目\2025新平台开发\15边坡坡度-中望cad\sloperatio"
-set "SLN=%ROOT%\Renumdwg.sln"
+set "SLN=%ROOT%\HW_TOOLBOX.sln"
 set "SRC=%ROOT%\bin\Release"
 set "DST=C:\Users\XD\AppData\Local\Programs\寒武岩土工具箱"
 
@@ -50,6 +50,12 @@ if errorlevel 1 (
 copy /Y "%SRC%\Slope_ratio.pdb" "%DST%\Slope_ratio.pdb" >nul
 copy /Y "%SRC%\Slope_ratio.xml" "%DST%\Slope_ratio.xml" >nul
 if exist "%ROOT%\HW目录模板.xlsx" copy /Y "%ROOT%\HW目录模板.xlsx" "%DST%\HW目录模板.xlsx" >nul
+
+rem 附带的独立滑坡计算程序（HPCal）整目录同步到安装目录
+robocopy "%ROOT%\HPCal" "%DST%\HPCal" /E /NFL /NDL /NJH /NJS /NP >nul
+
+rem 附带的独立工程量速算表程序（CAL_quantities）整目录同步到安装目录
+robocopy "%ROOT%\CAL_quantities" "%DST%\CAL_quantities" /E /NFL /NDL /NJH /NJS /NP >nul
 
 echo.
 echo 部署完成：%DST%\Slope_ratio.dll

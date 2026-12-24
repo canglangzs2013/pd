@@ -293,6 +293,7 @@
     <Compile Include="11Terrain\Command_FrameCatalog.vb" />
     <Compile Include="11Terrain\Command_FrameCatalogExport.vb" />
     <Compile Include="11Terrain\Command_FrameHighlight.vb" />
+    <Compile Include="11Terrain\Command_TextMask.vb" />
     <Compile Include="03_Renumdwg\02_Class_titleexport.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">

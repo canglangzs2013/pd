@@ -99,6 +99,11 @@ Public Class Class_main
             datatable_landslide_AB_point.Columns.Add("y2", System.Type.GetType("System.Double"))
             datatable_landslide_AB_point.Columns.Add("yw", System.Type.GetType("System.Double"))
 
+            ' 滑坡滑动方向：默认从右往左滑动（后缘在右，x 降序），选 2 为从左往右滑动（后缘在左，x 升序）
+            Dim slideDirIdx As Integer = PromptHelper.GetNumberChoice(ed, "请选择滑坡滑动方向",
+                                                                       New String() {"从右往左", "从左往右"}, 0)
+            If slideDirIdx < 0 Then Return
+            Dim slideLeftToRight As Boolean = (slideDirIdx = 1)
 
             ed.WriteMessage(prefix_name & version_name & "第1步（1/4）：请选择滑坡水位线! (按工况顺序依次选择多个工况水位线，无水位线请按ESC或回车取消)" & Environment.NewLine)
 
@@ -185,7 +190,7 @@ Public Class Class_main
             If psr_pile.Status = PromptStatus.Cancel Then
                 'Application.ShowAlertDialog(version_name & "###未选择桩所在的滑坡条块剖分线！不影响运行###" & Environment.NewLine)
                 ed.WriteMessage(version_name & "###未选择桩所在的滑坡条块剖分线！不影响运行###" & Environment.NewLine)
-            ElseIf psr_landslide_point.Status = PromptStatus.OK Then
+            ElseIf psr_pile.Status = PromptStatus.OK Then
 
                 'ss_pile = psr_pile.Value
                 'If ss_pile.Count > 0 Then
@@ -382,9 +387,7 @@ Public Class Class_main
 
                 Next
 
-                Dim dv As DataView = New DataView(dt_temp)
-                dt_temp.DefaultView.Sort = "x DESC"
-                dt_temp = dt_temp.DefaultView.ToTable
+                dt_temp = SortLandslideSlices(ed, dt_temp, slideLeftToRight)
                 dt_temp = NormalizeData(dt_temp)
                 Dim dt_g As System.Data.DataTable = Process_data(dt_temp)
                 dataset_landslide_caldata.Tables.Add(dt_g)
@@ -614,9 +617,7 @@ Public Class Class_main
 
 
                     Next
-                    Dim dv As DataView = New DataView(dt_temp)
-                    dt_temp.DefaultView.Sort = "x DESC"
-                    dt_temp = dt_temp.DefaultView.ToTable
+                    dt_temp = SortLandslideSlices(ed, dt_temp, slideLeftToRight)
                     dt_temp = NormalizeData(dt_temp)
                     Dim dt_g As System.Data.DataTable = Process_data(dt_temp)
                     dataset_landslide_caldata.Tables.Add(dt_g)
@@ -629,16 +630,22 @@ Public Class Class_main
 
             'Dim str_file As String = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(db.Filename), "剖面" & DateTime.Now.ToString("hh:mm:ss") & ".xls")
             Dim str_file As String = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(db.Filename), "剖面计算数据" & DateTime.Now.ToString("yyyyMMddHHmmss") & ".xlsx")
-            Dim str_file2 As String = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(db.Filename), "剖面几何图形数据" & DateTime.Now.ToString("yyyyMMddHHmmss") & ".xlsx")
-            'HH为24小时，hh为12小时，文件名不能有：冒号yyyyMMdd
-            'Application.ShowAlertDialog(dataset_landslide_caldata.Tables.Count)
-            'Application.ShowAlertDialog(dataset_geometry_data.Tables.Count)
-            Export_dataset_to_excel(dataset_landslide_caldata, str_file, arr)
-            Export_dataset_to_excel(dataset_geometry_data, str_file2, arr)
+            '剖面几何图形数据并入同一工作簿，作为隐藏工作表（剖面几何图形数据_工况i）
+            Dim hidden_sheet_names As New System.Collections.Generic.List(Of String)
+            Dim geo_index As Integer = 0
+            Do While dataset_geometry_data.Tables.Count > 0
+                geo_index += 1
+                Dim dt_geo As System.Data.DataTable = dataset_geometry_data.Tables(0)
+                Dim geo_sheet_name As String = "剖面几何图形数据_工况" & geo_index
+                dataset_geometry_data.Tables.Remove(dt_geo)
+                dt_geo.TableName = geo_sheet_name
+                dataset_landslide_caldata.Tables.Add(dt_geo)
+                arr.Add(geo_sheet_name)
+                hidden_sheet_names.Add(geo_sheet_name)
+            Loop
+            Export_dataset_to_excel(dataset_landslide_caldata, str_file, arr, Nothing, Nothing, hidden_sheet_names.ToArray())
             ed.WriteMessage(version_name & "###滑坡条块数据导出完毕！###" & Environment.NewLine)
             ed.WriteMessage(version_name & "文件保存位置：" & str_file & Environment.NewLine)
-            'ed.WriteMessage(version_name & "文件保存位置：" & str_file & Environment.NewLine)
-            'ed.WriteMessage(version_name & "文件保存位置：" & str_file2 & Environment.NewLine)
         Catch ex As system.Exception
             LogError(ex) ' 记录错误
             Application.ShowAlertDialog($"崩溃: {ex.Message}")

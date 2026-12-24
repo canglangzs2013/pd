@@ -23,13 +23,45 @@ Imports ZwSoft.ZwCAD.Runtime
 ''' </summary>
 Public Class Command_HwSlope
 
+    ''' <summary>设计纵线名称在 XData 中的前缀标记（1000 字符串 "N=名称"），缺省为「设计纵线」。</summary>
+    Friend Const AXIS_NAME_TAG As String = "N="
+
     ''' <summary>设计纵线数据挂在统一程序名 HW_terrain 下，前三个字段与其它线同形：
-    ''' 对象类型（设计纵线）/ 边坡编号（占位 0）/ 边坡类型（占位空串），其后才是节点编号+高程、参数段。</summary>
-    Private Shared Function AxisHead() As List(Of TypedValue)
+    ''' 对象类型（设计纵线）/ 边坡编号（占位 0）/ 边坡类型（占位空串），第四个字段为名称（"N=设计纵线"），
+    ''' 其后才是节点编号+高程、参数段。</summary>
+    Private Shared Function AxisHead(Optional axisName As String = "") As List(Of TypedValue)
         Return New List(Of TypedValue) From {
             New TypedValue(DxfCode.ExtendedDataAsciiString, Command_SweepSlope.OT_AXIS),
             New TypedValue(DxfCode.ExtendedDataInteger16, CShort(0)),
-            New TypedValue(DxfCode.ExtendedDataAsciiString, "")}
+            New TypedValue(DxfCode.ExtendedDataAsciiString, ""),
+            New TypedValue(DxfCode.ExtendedDataAsciiString, AXIS_NAME_TAG & NormalizeAxisName(axisName))}
+    End Function
+
+    ''' <summary>名称空串/空白时取默认「设计纵线」。</summary>
+    Private Shared Function NormalizeAxisName(name As String) As String
+        Dim s As String = If(name, "").Trim()
+        Return If(s = "", Command_SweepSlope.OT_AXIS, s)
+    End Function
+
+    ''' <summary>从设计纵线 XData 业务字段中取名称（找 "N=..." 字段）；旧数据没有名称字段时返回「设计纵线」。</summary>
+    Friend Shared Function AxisNameFromVals(vals As List(Of TypedValue)) As String
+        If vals IsNot Nothing Then
+            For Each tv As TypedValue In vals
+                If tv.TypeCode = DxfCode.ExtendedDataAsciiString Then
+                    Dim s As String = Convert.ToString(tv.Value)
+                    If s.StartsWith(AXIS_NAME_TAG, StringComparison.OrdinalIgnoreCase) Then
+                        Return NormalizeAxisName(s.Substring(AXIS_NAME_TAG.Length))
+                    End If
+                End If
+            Next
+        End If
+        Return Command_SweepSlope.OT_AXIS
+    End Function
+
+    ''' <summary>读实体上设计纵线的名称；无 XData 或旧数据无名称字段时返回「设计纵线」。</summary>
+    Public Shared Function ReadAxisName(ent As Entity) As String
+        If ent Is Nothing Then Return Command_SweepSlope.OT_AXIS
+        Return AxisNameFromVals(XDataHelper.Values(ent, Command_SweepSlope.CUT_XDATA_APP))
     End Function
 
     ''' <summary>设计纵线专用图层：录入 / 导入 / 拆分后都归入此层。</summary>
@@ -305,19 +337,22 @@ Public Class Command_HwSlope
         Return String.Join(", ", names.ToArray())
     End Function
 
-    ''' <summary>写入「节点编号 + 节点设计高程」成对 XData，挂在统一程序名 HW_terrain 下（对象类型 = 设计纵线）；
-    ''' 只替换本程序名分组，其它应用程序的 XData 原样保留。
+    ''' <summary>
+    ''' 写入「节点编号 + 节点设计高程」成对 XData，挂在统一程序名 HW_terrain 下（对象类型 = 设计纵线）；
+    ''' 只替换本程序名分组，其它应用程序的 XData 原样保留。名称：axisName 非空用它，否则沿用实体原名称，没有则默认「设计纵线」。
     ''' 调用前实体必须已加入数据库（ent.Database 不能为空），注册程序名要用它。</summary>
-    Public Shared Sub WriteElevXData(ent As Entity, nodeZ As Double(), tr As Transaction)
+    Public Shared Sub WriteElevXData(ent As Entity, nodeZ As Double(), tr As Transaction,
+                                     Optional axisName As String = Nothing)
         Dim db As Database = ent.Database
         If db Is Nothing Then
             Throw New InvalidOperationException("写设计纵线 XData 前必须先把实体加入数据库。")
         End If
+        Dim nm As String = If(String.IsNullOrWhiteSpace(axisName), ReadAxisName(ent), axisName)
         XDataHelper.EnsureRegApp(db, tr, Command_SweepSlope.CUT_XDATA_APP)
         Dim all As New List(Of TypedValue)()
         all.AddRange(GroupsExceptAxis(ent))
         all.Add(New TypedValue(DxfCode.ExtendedDataRegAppName, Command_SweepSlope.CUT_XDATA_APP))
-        all.AddRange(AxisHead())
+        all.AddRange(AxisHead(nm))
         For i As Integer = 0 To nodeZ.Length - 1
             all.Add(New TypedValue(DxfCode.ExtendedDataInteger16, CShort(i)))
             all.Add(New TypedValue(DxfCode.ExtendedDataReal, nodeZ(i)))

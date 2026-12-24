@@ -115,7 +115,8 @@ Module Module_Export
 
     Function Export_dataset_to_excel(ByVal dataset_temp As DataSet, ByVal workbookname As String, ByVal sheetname As ArrayList,
                                      Optional ByVal grayCols As String() = Nothing,
-                                     Optional ByVal comboCols As System.Collections.Generic.Dictionary(Of String, String()) = Nothing) As Boolean
+                                     Optional ByVal comboCols As System.Collections.Generic.Dictionary(Of String, String()) = Nothing,
+                                     Optional ByVal hiddenSheets As String() = Nothing) As Boolean
         '提取cad数据到excel
 
         '保存前检查：目标文件被占用（如已在Excel中打开）则放弃保存
@@ -254,6 +255,10 @@ Module Module_Export
             End If
 
             AutoFitColumns(sheet1, datatable_temp, 40)
+
+            If hiddenSheets IsNot Nothing AndAlso Array.IndexOf(hiddenSheets, CStr(sheetname(ss))) >= 0 Then
+                wb.SetSheetHidden(ss, SheetVisibility.Hidden)
+            End If
 
             '2020.5删
             'If dt_hp.Rows(0)("method") = "隐式解" Then
