@@ -269,8 +269,8 @@ Public Class Class_RetainDesign
             For i As Integer = 0 To rows.Count - 2
                 Dim a As DataRow = rows(i), b As DataRow = rows(i + 1)
                 ' 地形高差低于最小支挡高度的剖分线不设墙，不参与成墙（零点边界仍保留在分段表）
-                If CDec(a("h_sqx")) < Module_declear_dq.MinRetainHeight OrElse
-                   CDec(b("h_sqx")) < Module_declear_dq.MinRetainHeight Then Continue For
+                If CDec(a("h_sqx")) < Module_declear_dq.MinRetainHeight - WallGradeHelper.Eps OrElse
+                   CDec(b("h_sqx")) < Module_declear_dq.MinRetainHeight - WallGradeHelper.Eps Then Continue For
                 Dim sel As DataRow = If(CDec(a("y_dq_fgx_bot")) <= CDec(b("y_dq_fgx_bot")), a, b)
                 id += 1
                 Dim dr As DataRow = dt.NewRow()
@@ -327,7 +327,7 @@ Public Class Class_RetainDesign
                     Dim grpMin As Decimal = cur.Min(Function(x) CDec(x("挡墙底标高y_dq_bot")))
                     Dim grpMax As Decimal = cur.Max(Function(x) CDec(x("挡墙底标高y_dq_bot")))
                     Dim heightBoundary As Boolean =
-                        Math.Max(grpMax, bot) - Math.Min(grpMin, bot) >= Module_declear_dq.BotElevThreshold
+                        Math.Max(grpMax, bot) - Math.Min(grpMin, bot) > Module_declear_dq.BotElevThreshold
                     If forcedBoundary OrElse heightBoundary Then
                         prelim.Add(cur)
                         cur = New List(Of DataRow)()
@@ -352,12 +352,34 @@ Public Class Class_RetainDesign
                     ' 情况1：起止均为强制线，无法调整，保留短段
                     i += 1
                 ElseIf startForced Then
-                    ' 情况2：起始强制，向后吸收；放开标高阈值，长度满足即止
-                    While len < Module_declear_dq.MinSegmentLength AndAlso i < prelim.Count - 1
-                        g.AddRange(prelim(i + 1))
-                        prelim.RemoveAt(i + 1)
-                        len = GroupLen(g)
-                    End While
+                    ' 情况2：起始强制，仅统筹后一分段；不改动后一分段终止线，按剖分线逐行重划分分界
+                    If i < prelim.Count - 1 Then
+                        Dim nextGroup As List(Of DataRow) = prelim(i + 1)
+                        Dim comb As List(Of DataRow) = g.Concat(nextGroup).ToList()
+                        If GroupLen(comb) < 2D * Module_declear_dq.MinSegmentLength Then
+                            ' 2.2 无论怎么统筹两段都难达标，合并为一道墙；放开阈值，不再受最小长度限制
+                            g.AddRange(nextGroup)
+                            prelim.RemoveAt(i + 1)
+                        Else
+                            ' 2.3 存在使前后两段均达标的分界点则重新划分；找不到则兜底合并
+                            Dim split As Integer = -1
+                            For k As Integer = 1 To comb.Count - 1
+                                Dim frontLen As Decimal = CDec(comb(k - 1)("x_end")) - CDec(comb(0)("x_start"))
+                                Dim backLen As Decimal = CDec(comb(comb.Count - 1)("x_end")) - CDec(comb(k)("x_start"))
+                                If frontLen >= Module_declear_dq.MinSegmentLength AndAlso
+                                   backLen >= Module_declear_dq.MinSegmentLength Then
+                                    split = k
+                                End If
+                            Next
+                            If split >= 0 Then
+                                prelim(i) = comb.GetRange(0, split)
+                                prelim(i + 1) = comb.GetRange(split, comb.Count - split)
+                            Else
+                                g.AddRange(nextGroup)
+                                prelim.RemoveAt(i + 1)
+                            End If
+                        End If
+                    End If
                     i += 1
                 ElseIf endForced Then
                     ' 情况3：终止强制，仅统筹前一分段；不改动前一分段起始线，只调整其终止分界
@@ -369,7 +391,7 @@ Public Class Class_RetainDesign
                             prelim(i - 1).AddRange(g)
                             prelim.RemoveAt(i)
                         Else
-                            ' 3.3 存在使左右两段均达标的分界点则重新划分，最多只回退前一分段
+                            ' 3.3 存在使左右两段均达标的分界点则重新划分，最多只回退前一分段；找不到则兜底合并
                             Dim split As Integer = -1
                             For k As Integer = 1 To comb.Count - 1
                                 Dim leftLen As Decimal = CDec(comb(k - 1)("x_end")) - CDec(comb(0)("x_start"))
@@ -382,6 +404,10 @@ Public Class Class_RetainDesign
                             If split >= 0 Then
                                 prelim(i - 1) = comb.GetRange(0, split)
                                 prelim(i) = comb.GetRange(split, comb.Count - split)
+                            Else
+                                prelim(i - 1).AddRange(g)
+                                prelim.RemoveAt(i)
+                                Continue While
                             End If
                         End If
                     End If

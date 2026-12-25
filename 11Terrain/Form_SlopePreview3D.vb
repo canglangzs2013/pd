@@ -95,6 +95,15 @@ Friend Class SlopePreview3DWindow
     Private _showSurface As Boolean = True
     ''' <summary>是否绘制地形曲面（数模三角网，默认不显示）；彩色与单色模式都受它控制。</summary>
     Private _showTerrain As Boolean = False
+    ''' <summary>True=地形只画设计面包围盒外扩 TERRAIN_MARGIN 米的范围；False=外扩整个场景半径（默认）。</summary>
+    Private _trimTerrain As Boolean = False
+    Private Const TERRAIN_MARGIN As Double = 100.0
+    ''' <summary>场景里的地形面模型：旋转/平移期间整组隐藏，松开鼠标再显示（地形三角最多，是旋转卡顿的主因）。</summary>
+    Private ReadOnly _terrainModels As New List(Of GeometryModel3D)()
+    ''' <summary>三维窗口的绘制方式（状态栏显示）：窗口首次渲染后才读得到，之前为空。</summary>
+    Private _accelText As String = ""
+    ''' <summary>结构线窄带朝向：俯视角 ≥45° 时用水平窄带，否则用竖直窄带（单窄带在另一朝向下会看成一条细线）。</summary>
+    Private _lineFlat As Boolean = False
 
     ''' <summary>坡面三角：只认 wf3dface 的逐面 dt（_faceDiagDt），首用时还原一次；未出过面则为空。</summary>
     Private _faceTris As New List(Of Preview3DTri)()
@@ -128,6 +137,19 @@ Friend Class SlopePreview3DWindow
                  ResetView()
                  UpdateStatus()
              End Sub)
+        ' 首次渲染后向命令栏报告三维窗口的渲染级别：0=软件绘制（无硬件加速，旋转会明显卡顿），≥1=硬件加速。
+        ' 必须等窗口真正渲染过再读，构造时读到的恒为 0。
+        AddHandler ContentRendered, Sub(s, a)
+                                       Safe(Sub()
+                                                Dim tier As Integer = RenderCapability.Tier >> 16
+                                                _accelText = If(tier = 0, "软件绘制（无硬件加速）", "硬件加速 L" & tier)
+                                                UpdateStatus()
+                                                Dim doc As ZwSoft.ZwCAD.ApplicationServices.Document =
+                                                    ZwSoft.ZwCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument
+                                                If doc Is Nothing Then Return
+                                                doc.Editor.WriteMessage(vbLf & prefix_name & "三维预览渲染级别：" & _accelText)
+                                            End Sub)
+                                   End Sub
         AddHandler KeyDown, Sub(s, e)
                                 Safe(Sub()
                                          If e.Key = Key.Escape Then Close()
@@ -270,6 +292,23 @@ Friend Class SlopePreview3DWindow
                      End Sub)
             End Sub
         barPanel.Children.Add(chkTerrain)
+
+        ' 地形裁边：勾选后地形只画设计面包围盒外扩 100 m 的范围（默认不勾选，画整个场景半径范围）
+        Dim chkTrim As New CheckBox()
+        chkTrim.Content = "裁切多余地形"
+        chkTrim.Foreground = New SolidColorBrush(UI_TEXT)
+        chkTrim.VerticalAlignment = VerticalAlignment.Center
+        chkTrim.IsChecked = False
+        chkTrim.Margin = New Thickness(0, 0, 9, 0)
+        chkTrim.ToolTip = "勾选后地形只显示设计面包围盒外扩 100 m 以内的部分，三角数量少、旋转更流畅"
+        AddHandler chkTrim.Click,
+            Sub()
+                Safe(Sub()
+                         _trimTerrain = (chkTrim.IsChecked = True)
+                         BuildScene()
+                     End Sub)
+            End Sub
+        barPanel.Children.Add(chkTrim)
 
         ' 左上角坡号标记的显隐
         Dim chkLabel As New CheckBox()
@@ -430,6 +469,8 @@ Friend Class SlopePreview3DWindow
         _curGno = CurrentGroupNo()
         ComputeBounds()
         _modelGroup.Children.Clear()
+        _terrainModels.Clear()
+        _lineFlat = Math.Abs(_pitch) >= 45.0
         ' 只用环境光 + 自发光：WPF 对背向三角形不计漫反射，平行光会让一类坡面整片发暗，
         ' 因此明暗改在加色时按面法线烘焙（Shade），灯光只负责把整体亮度抬到浅色系应有的水平。
         _modelGroup.Children.Add(New AmbientLight(Color.FromRgb(140, 144, 154)))
@@ -636,6 +677,20 @@ Friend Class SlopePreview3DWindow
         Dim ex As Double = _radius * 1.25
         Dim loX As Double = _center.X - ex, hiX As Double = _center.X + ex
         Dim loY As Double = _center.Y - ex, hiY As Double = _center.Y + ex
+        If _trimTerrain Then
+            ' 裁地形：按当前显示范围内的设计面包围盒外扩 TERRAIN_MARGIN
+            Dim x0 As Double = Double.MaxValue, x1 As Double = Double.MinValue
+            Dim y0 As Double = Double.MaxValue, y1 As Double = Double.MinValue
+            For Each t As Preview3DTri In _data.Tris
+                If Not InScope(t.GroupNo) Then Continue For
+                x0 = Math.Min(x0, Math.Min(t.X0, Math.Min(t.X1, t.X2))) : x1 = Math.Max(x1, Math.Max(t.X0, Math.Max(t.X1, t.X2)))
+                y0 = Math.Min(y0, Math.Min(t.Y0, Math.Min(t.Y1, t.Y2))) : y1 = Math.Max(y1, Math.Max(t.Y0, Math.Max(t.Y1, t.Y2)))
+            Next
+            If x0 <= x1 Then
+                loX = x0 - TERRAIN_MARGIN : hiX = x1 + TERRAIN_MARGIN
+                loY = y0 - TERRAIN_MARGIN : hiY = y1 + TERRAIN_MARGIN
+            End If
+        End If
         For Each t As Preview3DTri In _data.TerrainTris
             Dim bx0 As Double = Math.Min(t.X0, Math.Min(t.X1, t.X2))
             Dim bx1 As Double = Math.Max(t.X0, Math.Max(t.X1, t.X2))
@@ -666,6 +721,14 @@ Friend Class SlopePreview3DWindow
             Dim gm As New GeometryModel3D(mesh, mat)
             gm.BackMaterial = mat
             _modelGroup.Children.Add(gm)
+            _terrainModels.Add(gm)
+        Next
+    End Sub
+
+    ''' <summary>旋转/平移期间把地形面从场景移出（不参与渲染），松开鼠标后再放回。</summary>
+    Private Sub SetTerrainVisible(vis As Boolean)
+        For Each gm As GeometryModel3D In _terrainModels
+            If vis Then _modelGroup.Children.Add(gm) Else _modelGroup.Children.Remove(gm)
         Next
     End Sub
 
@@ -701,7 +764,7 @@ Friend Class SlopePreview3DWindow
         Dim nrm As New Vector3DCollection()
         Dim idx As New Int32Collection()
         Dim vi As Integer = 0
-        Dim w As Double = 0.0022 * widthFactor   ' 归一化后的线宽（模型半径=1），默认细线
+        Dim w As Double = 0.0022 * widthFactor * If(_lineFlat, 1.0, 1.3)   ' 归一化后的线宽（模型半径=1）；单窄带略加粗补回观感
         For Each ln As Preview3DLine In _data.Lines
             If ln.Kind <> kind Then Continue For
             If Not InScope(ln.GroupNo) Then Continue For
@@ -719,8 +782,8 @@ Friend Class SlopePreview3DWindow
         _modelGroup.Children.Add(gm)
     End Sub
 
-    Private Shared Sub AddSegment(pos As Point3DCollection, nrm As Vector3DCollection, idx As Int32Collection,
-                                  ByRef vi As Integer, a As Point3D, b As Point3D, w As Double)
+    Private Sub AddSegment(pos As Point3DCollection, nrm As Vector3DCollection, idx As Int32Collection,
+                           ByRef vi As Integer, a As Point3D, b As Point3D, w As Double)
         Dim d As Vector3D = b - a
         If d.LengthSquared < 1.0E-20 Then Return
         d.Normalize()
@@ -728,11 +791,14 @@ Friend Class SlopePreview3DWindow
         If Math.Abs(Vector3D.DotProduct(d, ref)) > 0.97 Then ref = New Vector3D(1, 0, 0)
         Dim u As Vector3D = Vector3D.CrossProduct(d, ref)
         u.Normalize()
-        Dim v As Vector3D = Vector3D.CrossProduct(d, u)
-        v.Normalize()
-        Dim h As Double = w * 0.5
-        AddQuad(pos, nrm, idx, vi, a - u * h, b - u * h, b + u * h, a + u * h)
-        AddQuad(pos, nrm, idx, vi, a - v * h, b - v * h, b + v * h, a + v * h)
+        ' 只画一条窄带：竖直窄带（u×d 方向）在斜视角下可见，水平窄带（u 方向）在俯视角下可见
+        If _lineFlat Then
+            AddQuad(pos, nrm, idx, vi, a - u * (w * 0.5), b - u * (w * 0.5), b + u * (w * 0.5), a + u * (w * 0.5))
+        Else
+            Dim v As Vector3D = Vector3D.CrossProduct(d, u)
+            v.Normalize()
+            AddQuad(pos, nrm, idx, vi, a - v * (w * 0.5), b - v * (w * 0.5), b + v * (w * 0.5), a + v * (w * 0.5))
+        End If
     End Sub
 
     Private Shared Sub AddQuad(pos As Point3DCollection, nrm As Vector3DCollection, idx As Int32Collection,
@@ -880,6 +946,7 @@ Friend Class SlopePreview3DWindow
             End If
             _drag = True
             _lastPos = e.GetPosition(_host)
+            SetTerrainVisible(False)
             _host.CaptureMouse()
             e.Handled = True
         Catch
@@ -902,6 +969,7 @@ Friend Class SlopePreview3DWindow
     Private Sub OnLeftUp(sender As Object, e As MouseButtonEventArgs)
         Try
             _drag = False
+            SetTerrainVisible(True)
             _host.ReleaseMouseCapture()
             e.Handled = True
         Catch
@@ -912,6 +980,7 @@ Friend Class SlopePreview3DWindow
         Try
             _panning = True
             _lastPos = e.GetPosition(_host)
+            SetTerrainVisible(False)
             _host.CaptureMouse()
             e.Handled = True
         Catch
@@ -921,6 +990,7 @@ Friend Class SlopePreview3DWindow
     Private Sub OnRightUp(sender As Object, e As MouseButtonEventArgs)
         Try
             _panning = False
+            SetTerrainVisible(True)
             _host.ReleaseMouseCapture()
             e.Handled = True
         Catch
@@ -1438,6 +1508,7 @@ Friend Class SlopePreview3DWindow
         If Not _showSurface Then s &= " · 坡面隐藏（仅结构线）"
         s &= If(_showTerrain, " · 地形 " & _data.TerrainTris.Count & " 面", " · 地形隐藏")
         If buildMs >= 0 Then s &= " · 建模 " & buildMs & " ms"
+        If _accelText <> "" Then s &= " · " & _accelText
         If _status IsNot Nothing Then _status.Text = s
     End Sub
 

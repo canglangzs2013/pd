@@ -206,7 +206,7 @@ Partial Class Form_SlopeParams
         Me._rbCutVert.Name = "_rbCutVert"
         Me._rbCutVert.Size = New System.Drawing.Size(109, 21)
         Me._rbCutVert.TabIndex = 22
-        Me._rbCutVert.Text = "2 垂直延伸交地"
+        Me._rbCutVert.Text = "2 水平延伸交地"
         Me._rbCutVert.UseVisualStyleBackColor = True
         '
         'pnlCutSide

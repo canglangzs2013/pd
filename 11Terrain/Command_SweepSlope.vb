@@ -1237,21 +1237,6 @@ Partial Public Class Command_SweepSlope
 
 
     Private Function SelectPolyline(ed As Editor, prompt As String, ByRef id As ObjectId) As Boolean
-        If _advUsePreselection Then
-            Dim ps As PromptSelectionResult = ed.SelectImplied()
-            AdvTrace("selImplied flag=" & _advUsePreselection & " status=" & ps.Status.ToString() & " cnt=" & If(ps.Value Is Nothing, -1, ps.Value.Count))
-            If ps.Status = PromptStatus.OK AndAlso ps.Value IsNot Nothing AndAlso ps.Value.Count = 1 Then
-                Dim pid As ObjectId = ps.Value(0).ObjectId
-                Using tr As Transaction = Application.DocumentManager.MdiActiveDocument.Database.TransactionManager.StartTransaction()
-                    Dim ent As Entity = TryCast(tr.GetObject(pid, OpenMode.ForRead, False), Entity)
-                    If TypeOf ent Is Polyline OrElse TypeOf ent Is Polyline3d Then
-                        ed.SetImpliedSelection(New ObjectId() {})
-                        id = pid
-                        Return True
-                    End If
-                End Using
-            End If
-        End If
         Dim opt As New PromptEntityOptions(vbLf & prefix_name & prompt)
         opt.SetRejectMessage(vbLf & prefix_name & "无效对象，请选择设计纵线（三维多段线或二维多段线）。")
         Command_HwSlope.AllowAxisClasses(opt)

@@ -90,7 +90,7 @@ Public Class SlopeParams
     Public Property DesignLine As New List(Of DesignNode)()
     ''' <summary>随设计纵线导出/导入的地形数模文件全路径（.tin）；未记录时为空串。</summary>
     Public Property TinPath As String = ""
-    ''' <summary>末端控制方式（挖方侧）：1=按坡比延伸交地（默认），2=垂直延伸交地（坡面竖直升高穿出地面）。</summary>
+    ''' <summary>末端控制方式（挖方侧）：1=按末级坡率延伸交地（默认），2=按末级坡顶高程水平延伸交地。</summary>
     Public Property CutTailMode As Integer = 1
     ''' <summary>末端控制方式（填方侧），含义同 CutTailMode。</summary>
     Public Property FillTailMode As Integer = 1
@@ -151,8 +151,8 @@ Public Class SlopeParams
     End Function
 
     ''' <summary>
-    ''' 边坡终点控制方式：挖方 1=按末级坡率延伸交地、3=按末级坡顶高程水平延伸交地；
-    ''' 填方 1=按末级坡率延伸交地、2=垂直向下交地。旧挖方 2 按 3 兼容。
+    ''' 边坡终点控制方式：挖方 1=按末级坡率延伸交地、2=按末级坡顶高程水平延伸交地；
+    ''' 填方 1=按末级坡率延伸交地、2=垂直向下交地。
     ''' </summary>
     Public Function TailModeOf(isCut As Boolean) As Integer
         If isCut Then
@@ -262,7 +262,7 @@ Public Class SlopeParams
     End Function
 
     ''' <summary>理论坡面在偏距 v 处的高程：逐级 1:m 爬升 + 马道平台，走完设定级数后按末级坡度延伸；
-    ''' 末端控制方式=2（垂直延伸交地）时延伸段竖直升高，单值查询取坡顶高程。</summary>
+    ''' 末端控制方式=2（挖方水平延伸/填方垂直向下）时延伸段水平不再前进，单值查询取坡顶高程。</summary>
     Public Function ProfileZ(isCut As Boolean, designZ As Double, sgn As Integer, v As Double) As Double
         Dim lv As List(Of SlopeLevel) = LevelsOf(isCut)
         If lv.Count = 0 Then Return designZ

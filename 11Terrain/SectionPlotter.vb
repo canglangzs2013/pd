@@ -23,6 +23,10 @@ Public Class SectionPlotter
     ''' <summary>剖面图扩展数据（程序名 CUT_XDATA_APP）里的对象类型。</summary>
     Private Const OT_SEC_GROUND As String = "剖面地形线"
     Private Const OT_SEC_DESIGN As String = "剖面设计纵线"
+    ''' <summary>剖面线 XData 逐节点写高程的节点数上限：单个实体 XData 上限 16KB，按每节点最多 16 字节估算并留余量，超过则改写压缩记法。</summary>
+    Private Const XDATA_ELEV_MAX As Integer = 800
+    ''' <summary>压缩记法标记串（第 2 个字段为它）：对象类型 + 标记 + 图面基准 oy + 竖向比例 sy，高程由节点图面 Y 反算。</summary>
+    Private Const XDATA_GEOM_MARK As String = "GEOM"
     Private Const SEC_GROUND_ACI As Short = 4
     Private Const SEC_DESIGN_ACI As Short = 2
     Private Shared ReadOnly SEC_LW As LineWeight = LineWeight.LineWeight015
@@ -163,7 +167,7 @@ Public Class SectionPlotter
     ''' <summary>
     ''' 构造剖面图主线（地形线 / 设计纵线）：图层按对象类型定（地形线青、设计纵线黄），
     ''' 图层色与线宽 0.15 由 EnsureLayer 写入，实体颜色随层；出图时把各节点高程依次写进
-    ''' CUT_XDATA_APP 扩展数据（第 1 个字段=对象类型，其后各字段=该节点高程），供按名回读。
+    ''' CUT_XDATA_APP 扩展数据（第 1 个字段=对象类型，其后各字段=该节点高程；节点过多时改记压缩格式），供按名回读。
     ''' </summary>
     Public Shared Function MakeSectionCurve(profile As IList(Of ProfilePoint), kind As String) As ProfileCurve
         Dim isDesign As Boolean = (kind = OT_SEC_DESIGN)
@@ -186,6 +190,53 @@ Public Class SectionPlotter
             Return OT_SEC_DESIGN
         End Get
     End Property
+
+    ''' <summary>
+    ''' 读剖面线（剖面地形线/剖面设计纵线）的逐节点高程，个数与实体顶点数一致；不是这两类线、数据不全返回 Nothing。
+    ''' 兼容两种记法：逐点实数（节点不超过 XDATA_ELEV_MAX）；[对象类型, GEOM, 图面基准 oy, 竖向比例 sy]（超过时），
+    ''' 压缩记法的高程按节点图面 Y 反算：高程 = (Y - oy) / sy。供标注剖面高程、纵线表等按同一口径回读。
+    ''' </summary>
+    Public Shared Function ReadSectionElevs(ent As Entity) As List(Of Double)
+        Dim vals As List(Of TypedValue) = XDataHelper.Values(ent, Command_SweepSlope.CUT_XDATA_APP)
+        If vals Is Nothing OrElse vals.Count < 2 Then Return Nothing
+        If vals(0).TypeCode <> DxfCode.ExtendedDataAsciiString Then Return Nothing
+        Dim name As String = CStr(vals(0).Value)
+        If name <> OT_SEC_GROUND AndAlso name <> OT_SEC_DESIGN Then Return Nothing
+
+        Dim ys As New List(Of Double)()
+        Dim pl As Polyline = TryCast(ent, Polyline)
+        If pl IsNot Nothing Then
+            For i As Integer = 0 To pl.NumberOfVertices - 1
+                ys.Add(pl.GetPoint2dAt(i).Y)
+            Next
+        Else
+            Dim pts As New Point3dCollection()
+            ent.GetStretchPoints(pts)   ' 二维多段线取顶点
+            For i As Integer = 0 To pts.Count - 1
+                ys.Add(pts(i).Y)
+            Next
+        End If
+        If ys.Count < 2 Then Return Nothing
+
+        Dim elevs As New List(Of Double)()
+        If vals(1).TypeCode = DxfCode.ExtendedDataAsciiString Then
+            ' 压缩记法：节点太多写不下逐点高程，按图面基准与竖向比例反算
+            If CStr(vals(1).Value) <> XDATA_GEOM_MARK OrElse vals.Count <> 4 Then Return Nothing
+            If vals(2).TypeCode <> DxfCode.ExtendedDataReal OrElse vals(3).TypeCode <> DxfCode.ExtendedDataReal Then Return Nothing
+            Dim baseY As Double = CDbl(vals(2).Value), sy As Double = CDbl(vals(3).Value)
+            If sy <= 0.0 Then Return Nothing
+            For Each y As Double In ys
+                elevs.Add((y - baseY) / sy)
+            Next
+        Else
+            For i As Integer = 1 To vals.Count - 1
+                If vals(i).TypeCode <> DxfCode.ExtendedDataReal Then Return Nothing
+                elevs.Add(CDbl(vals(i).Value))
+            Next
+            If elevs.Count <> ys.Count Then Return Nothing
+        End If
+        Return elevs
+    End Function
 
     ''' <summary>
     ''' 曲线组的高程范围：{最低高程, 最高高程, 图框下边, 图框上边}，后两者按 PAD_RATIO 上下留白。
@@ -230,7 +281,7 @@ Public Class SectionPlotter
     End Sub
 
     ''' <summary>按图层绘制一条曲线；颜色随层（图层色由 EnsureLayer 按 Aci 设定），x/y 按比例系数换算（默认 1:1 图形单位）。
-    ''' 曲线上带对象类型时写 CUT_XDATA_APP 扩展数据：第一个字段对象类型，其后每个节点一个高程。</summary>
+    ''' 曲线上带对象类型时写 CUT_XDATA_APP 扩展数据：第一个字段对象类型，其后每个节点一个高程（节点过多时改记压缩格式，见 ReadSectionElevs）。</summary>
     Private Shared Sub DrawCurve(btr As BlockTableRecord, tr As Transaction, db As Database, layerId As ObjectId,
                                   profile As IList(Of ProfilePoint), ox As Double, oy As Double,
                                   Optional globalWidth As Double = 0.1,
@@ -253,9 +304,16 @@ Public Class SectionPlotter
             XDataHelper.EnsureRegApp(db, tr, app)
             Dim vals As New List(Of TypedValue) From {
                 New TypedValue(DxfCode.ExtendedDataAsciiString, xdataKind)}
-            For Each q As ProfilePoint In profile
-                vals.Add(New TypedValue(DxfCode.ExtendedDataReal, CDbl(q.Elev)))
-            Next
+            If profile.Count <= XDATA_ELEV_MAX Then
+                For Each q As ProfilePoint In profile
+                    vals.Add(New TypedValue(DxfCode.ExtendedDataReal, CDbl(q.Elev)))
+                Next
+            Else
+                ' 节点太多逐点高程会超 XData 上限：改记图面基准 oy 与竖向比例 sy，回读时按节点图面 Y 反算
+                vals.Add(New TypedValue(DxfCode.ExtendedDataAsciiString, XDATA_GEOM_MARK))
+                vals.Add(New TypedValue(DxfCode.ExtendedDataReal, oy))
+                vals.Add(New TypedValue(DxfCode.ExtendedDataReal, sy))
+            End If
             XDataHelper.Write(pl, app, vals.ToArray())
         End If
     End Sub
@@ -496,19 +554,22 @@ Public Class SectionPlotter
         Public TopElev As Double
     End Structure
 
-    ''' <summary>剖面采样点：里程 + 高程；Kind 记该点由哪类线切出来（轮廓/坡口线/马道线/边坡线/设计纵线，空=其它）。</summary>
+    ''' <summary>剖面采样点：里程 + 高程；Kind 记该点由哪类线切出来（轮廓/坡口线/马道线/边坡线/设计纵线，空=其它）；
+    ''' ToeGroup 是坡口点的归属边坡编号（0=坡口线没写边坡编号），供「不同边坡的坡口线之间不连线」判定。</summary>
     Public Structure ProfilePoint
         Public Station As Decimal
         Public Elev As Decimal
         Public Kind As String
+        Public ToeGroup As Integer
         Public Sub New(station As Decimal, elev As Decimal)
             Me.Station = station
             Me.Elev = elev
         End Sub
-        Public Sub New(station As Decimal, elev As Decimal, kind As String)
+        Public Sub New(station As Decimal, elev As Decimal, kind As String, Optional toeGroup As Integer = 0)
             Me.Station = station
             Me.Elev = elev
             Me.Kind = kind
+            Me.ToeGroup = toeGroup
         End Sub
     End Structure
 
@@ -518,7 +579,7 @@ Public Class SectionPlotter
         Public LayerName As String
         Public Aci As Short
         Public LineWeight As LineWeight
-        ''' <summary>非空时按该对象类型写 CUT_XDATA_APP 扩展数据，并将各节点高程依次追加在后面。</summary>
+        ''' <summary>非空时按该对象类型写 CUT_XDATA_APP 扩展数据：节点不多时各节点高程依次追加在后面，节点过多时改记压缩格式。</summary>
         Public XDataKind As String
         Public Sub New(points As IList(Of ProfilePoint), layerName As String, aci As Short)
             Me.New(points, layerName, aci, LineWeight.ByLayer, "")

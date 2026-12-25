@@ -64,7 +64,7 @@ Partial Public Class Command_SweepSlope
                 Dim isBerm As Boolean = String.Equals(layer, BERM_LINE_LAYER, StringComparison.OrdinalIgnoreCase)
                 If Not isAxis AndAlso Not isToe AndAlso Not isSlope AndAlso Not isBerm Then Continue For
                 Dim kind As String = LineKindOf(ent)
-                If isToe AndAlso kind <> KIND_TOE Then Continue For
+                If isToe AndAlso kind <> KIND_TOE AndAlso kind <> KIND_FIELD_TOE Then Continue For
                 If isSlope AndAlso kind <> KIND_SLOPE Then Continue For
                 If isBerm AndAlso kind <> KIND_BERM Then Continue For
                 Dim pts3 As List(Of Point3d) = EntityPts3d(tr, ent)

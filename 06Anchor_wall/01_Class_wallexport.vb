@@ -166,7 +166,7 @@ Public Class Class_wallexport
         Else
             ent.GetStretchPoints(pts)   ' 二维多段线取顶点
         End If
-        elevs = ReadSectionElevs(ent, pts.Count)
+        elevs = SectionPlotter.ReadSectionElevs(ent)
 
         Dim dt As New System.Data.DataTable()
         dt.Columns.Add("ID", GetType(String))
@@ -210,23 +210,6 @@ Public Class Class_wallexport
         Next
         dt.Columns.Remove("elev_xdata")
     End Sub
-
-    ''' <summary>严格按「标注剖面高程」口径读剖面线 XData 节点高程：程序名 CUT_XDATA_APP，首字段对象类型须为剖面地形线/剖面设计纵线，
-    ''' 其余字段全为实数且个数与节点数一致（至少 2 个）；不符合返回 Nothing。</summary>
-    Private Shared Function ReadSectionElevs(ent As Entity, vertexCount As Integer) As List(Of Double)
-        Dim vals As List(Of TypedValue) = XDataHelper.Values(ent, Command_SweepSlope.CUT_XDATA_APP)
-        If vals Is Nothing OrElse vals.Count = 0 Then Return Nothing
-        If vals(0).TypeCode <> DxfCode.ExtendedDataAsciiString Then Return Nothing
-        Dim name As String = CStr(vals(0).Value)
-        If name <> SectionPlotter.SectionGroundKind AndAlso name <> SectionPlotter.SectionDesignKind Then Return Nothing
-        Dim elevs As New List(Of Double)()
-        For i As Integer = 1 To vals.Count - 1
-            If vals(i).TypeCode <> DxfCode.ExtendedDataReal Then Return Nothing
-            elevs.Add(CDbl(vals(i).Value))
-        Next
-        If elevs.Count < 2 OrElse elevs.Count <> vertexCount Then Return Nothing
-        Return elevs
-    End Function
 
     ''' <summary>取 x 列最小值。</summary>
     Private Shared Function MinX(dt As System.Data.DataTable) As Double

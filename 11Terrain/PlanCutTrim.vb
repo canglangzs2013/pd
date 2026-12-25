@@ -283,9 +283,13 @@ Partial Public Class Command_SweepSlope
     ''' <summary>图上三维线的类型：按线身上 XData 的程序名认（老图没有属性时退回图层）。</summary>
     Friend Const KIND_CONTOUR As String = "轮廓"
     Friend Const KIND_TOE As String = "坡口线"
+    ''' <summary>场平坡口线：起点场平面与地面的交地线（与坡口线性质不同，剖切时不能混为一类）。</summary>
+    Friend Const KIND_FIELD_TOE As String = "场平坡口线"
     Friend Const KIND_BERM As String = "马道线"
     Friend Const KIND_SLOPE As String = "边坡线"
     Friend Const KIND_AXIS As String = "设计纵线"
+    ''' <summary>场平棱线：两张场平面（起点水平延伸）互相裁切求交的棱线，只作剖切约束线参与求交。</summary>
+    Friend Const KIND_FIELD_RIDGE As String = "场平棱线"
 
     ''' <summary>一条射线轮廓：三维多段线的原始节点，0 号点在设计纵线上，末点即坡口点；桩号、方向角用来排序。</summary>
     Friend Class TrimRay3dLine
@@ -293,7 +297,7 @@ Partial Public Class Command_SweepSlope
         Public IsFill As Boolean
         Public Sta As Double
         Public Ang As Double
-        ''' <summary>线类型（KIND_CONTOUR / KIND_TOE / KIND_BERM / KIND_SLOPE / KIND_AXIS）。</summary>
+        ''' <summary>线类型（KIND_CONTOUR / KIND_TOE / KIND_FIELD_TOE / KIND_BERM / KIND_SLOPE / KIND_AXIS / KIND_FIELD_RIDGE）。</summary>
         Public Kind As String = ""
         ''' <summary>轮廓水平方向（由内向外，单位向量）。</summary>
         Public DirX As Double = 1.0, DirY As Double = 0.0
@@ -305,7 +309,8 @@ Partial Public Class Command_SweepSlope
         Public Pos As Double = 0.0
         ''' <summary>折点组内的排序角：轮廓方向相对前段外法向的有符号转角（弧度）。</summary>
         Public FanAng As Double = 0.0
-        ''' <summary>所属边坡段编号（按挖/填分段，1 起算；0=尚未分配）。三维预览据此单坡显示。</summary>
+        ''' <summary>所属边坡段编号（按挖/填分段，1 起算；0=尚未分配）。三维预览据此单坡显示；
+        ''' 坡口线读图时直接取 XData 里的边坡编号，剖切据此判断相邻两坡口点是否属同一边坡。</summary>
         Public GroupNo As Integer = 0
     End Class
 
@@ -324,8 +329,10 @@ Partial Public Class Command_SweepSlope
         Public Feats As New List(Of TrimRay3dLine)()
         ''' <summary>带节点设计高程的设计纵线（一层一条，Z 已按 XData 赋好）——剖切时作坡面起点高程用。</summary>
         Public AxisZ As New List(Of List(Of Point3d))()
-        ''' <summary>坡口线本身（交地点连线）：指定桩号出断面时用来定剖线要伸到多远的交地点。</summary>
+        ''' <summary>坡口线本身（交地点连线，含主坡坡口线）：指定桩号出断面时用来定放坡侧剖线要伸到多远的交地点。</summary>
         Public ToeLines As New List(Of List(Of Point3d))()
+        ''' <summary>场平坡口线（场平的交地线）：指定桩号出断面时用来定非放坡侧要剖到场平交地点外多远。</summary>
+        Public FieldToeLines As New List(Of List(Of Point3d))()
     End Class
 
     ''' <summary>
@@ -447,9 +454,9 @@ Partial Public Class Command_SweepSlope
         Next
     End Sub
 
-    ''' <summary>读图上五类三维线：轮廓（本命令层优先，没有就用射线轮廓层）、纵线、马道线、边坡线、坡口线。
-    ''' strict = True 时只认「属性程序名 HW地形剖切 + 对象类型为五类线之一」的线，不再按图层或旧程序名兜底
-    ''' （三维剖切 hwsec 用这个口径）。</summary>
+    ''' <summary>读图上六类三维线：纵线、马道线、边坡线、坡口线、场平棱线、场平坡口线（当前放坡不产轮廓线；老图轮廓线仍可读入给预览用，不参与基于设计线的剖切）。
+    ''' strict = True 时只认「属性程序名 HW_terrain + 对象类型为上述类型之一」的线，不再按图层或旧程序名兜底
+    ''' （三维剖切 hwsec / 指定桩号 wftrimraysec 用这个口径）。</summary>
     Friend Function ReadTrimRay3dLines(d As Preview3DData, Optional strict As Boolean = False,
                                       Optional includeContours As Boolean = True) As TrimRay3dInput
         Dim res As New TrimRay3dInput()
@@ -503,8 +510,18 @@ Partial Public Class Command_SweepSlope
                         res.Feats.Add(New TrimRay3dLine() With {.Pts = pts, .IsFill = isFill, .Kind = kind})
                     Case KIND_TOE
                         AddTrimSegs(d, pts, If(isFill, Preview3DLine.KIND_FILL, Preview3DLine.KIND_CUT))
-                        res.Feats.Add(New TrimRay3dLine() With {.Pts = pts, .IsFill = isFill, .Kind = kind})
+                        res.Feats.Add(New TrimRay3dLine() With {.Pts = pts, .IsFill = isFill, .Kind = kind,
+                                                               .GroupNo = ToeGroupNoOf(ent)})
                         res.ToeLines.Add(pts)
+                    Case KIND_FIELD_TOE
+                        ' 场平交地线：同样作剖切约束线（BSSEC/BSXS 要剖到），但单独收集，不与坡口线混算
+                        AddTrimSegs(d, pts, If(isFill, Preview3DLine.KIND_FILL, Preview3DLine.KIND_CUT))
+                        res.Feats.Add(New TrimRay3dLine() With {.Pts = pts, .IsFill = isFill, .Kind = kind,
+                                                               .GroupNo = ToeGroupNoOf(ent)})
+                        res.FieldToeLines.Add(pts)
+                    Case KIND_FIELD_RIDGE
+                        ' 场平棱线只进约束线（BSSEC / BSXS 基于线的剖切靠它得到场平折点），不当坡口线、不进三维预览结构线
+                        res.Feats.Add(New TrimRay3dLine() With {.Pts = pts, .IsFill = isFill, .Kind = kind})
                     Case KIND_AXIS
                         ' 纵线只用来定坡面段和排序（平面几何），读不到节点高程就不画进预览，免得在 Z=0 处拖走视野
                         axes.Add(pts)
@@ -539,6 +556,8 @@ Partial Public Class Command_SweepSlope
                 Return KIND_SLOPE
             Case Command_HwSlope.LAYER_DESIGN
                 Return KIND_AXIS
+            Case FIELD_RIDGE_LAYER
+                Return KIND_FIELD_RIDGE
         End Select
         Return ""
     End Function
@@ -551,6 +570,18 @@ Partial Public Class Command_SweepSlope
         Return KindOfTypeName(CStr(vals(0).Value))
     End Function
 
+    ''' <summary>坡口线 / 场平坡口线 XData 里的「边坡编号」：字段依次 对象类型/坡口线id/边坡编号/边坡类型/分段编号，
+    ''' 第 3 个字段即边坡编号；两者字段口径相同，靠对象类型区分；不是这两类线或没写属性（老图）返回 0。</summary>
+    Friend Shared Function ToeGroupNoOf(ent As Entity) As Integer
+        Dim vals As List(Of TypedValue) = XDataHelper.Values(ent, CUT_XDATA_APP)
+        If vals Is Nothing OrElse vals.Count < 3 Then Return 0
+        If vals(0).TypeCode <> DxfCode.ExtendedDataAsciiString Then Return 0
+        Dim tn As String = CStr(vals(0).Value)
+        If tn <> OT_TOE AndAlso tn <> OT_FIELD_TOE Then Return 0
+        If vals(2).TypeCode <> DxfCode.ExtendedDataInteger16 AndAlso vals(2).TypeCode <> DxfCode.ExtendedDataInteger32 Then Return 0
+        Return CInt(vals(2).Value)
+    End Function
+
     ''' <summary>对象类型文本（轮廓线 / 坡口线 / 马道线 / 边坡线 / 设计纵线）→ 线类型常量。</summary>
     Friend Shared Function KindOfTypeName(typeName As String) As String
         Select Case typeName
@@ -558,12 +589,16 @@ Partial Public Class Command_SweepSlope
                 Return KIND_CONTOUR
             Case OT_TOE
                 Return KIND_TOE
+            Case OT_FIELD_TOE
+                Return KIND_FIELD_TOE
             Case OT_BERM
                 Return KIND_BERM
             Case OT_SLOPE
                 Return KIND_SLOPE
             Case OT_AXIS
                 Return KIND_AXIS
+            Case OT_FIELD_RIDGE
+                Return KIND_FIELD_RIDGE
         End Select
         Return ""
     End Function
@@ -575,12 +610,16 @@ Partial Public Class Command_SweepSlope
                 Return OT_CONTOUR
             Case KIND_TOE
                 Return OT_TOE
+            Case KIND_FIELD_TOE
+                Return OT_FIELD_TOE
             Case KIND_BERM
                 Return OT_BERM
             Case KIND_SLOPE
                 Return OT_SLOPE
             Case KIND_AXIS
                 Return OT_AXIS
+            Case KIND_FIELD_RIDGE
+                Return OT_FIELD_RIDGE
         End Select
         Return ""
     End Function

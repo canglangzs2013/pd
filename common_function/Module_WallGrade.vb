@@ -13,8 +13,6 @@ Public Module WallGradeHelper
 
     Public Const Eps As Decimal = 0.000001D
     Public Const DivStep As Decimal = 0.5D          ' 分割线步长（m）
-    Public Const MergeThreshold As Decimal = 1.0D   ' 同段内相邻挡墙底标高合并阈值（m）
-    Public Const MinSegmentLength As Decimal = 2.0D ' 最小分段长度（m）
     Public Const ConfigFileName As String = "WallTiers.json"
 
     Private _tiers As New List(Of WallTier)()

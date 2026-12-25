@@ -42,6 +42,12 @@ Public Class Class_Anchor
             ed.WriteMessage(vbLf & "坡面两点距离为 0，命令退出。") : Return
         End If
 
+        Dim spacing As Double = PromptHelper.GetDouble(ed, "锚杆沿坡面间距", SlopeAnchorHelper.DefaultSpacing)
+        If Double.IsNaN(spacing) Then Return
+        If spacing <= SlopeAnchorHelper.Eps Then
+            ed.WriteMessage(vbLf & "锚杆间距必须大于 0，命令退出。") : Return
+        End If
+
         Dim data As New AnchorData()
         data.Angle = PromptHelper.GetDouble(ed, "锚杆倾角（度）", 20.0)
         If Double.IsNaN(data.Angle) Then Return
@@ -55,11 +61,11 @@ Public Class Class_Anchor
         End If
         Dim tangent As New Vector3d((ptHigh.X - ptLow.X) / slopeLen, (ptHigh.Y - ptLow.Y) / slopeLen, 0)
 
-        Dim count As Integer = CountAnchors(slopeLen, SlopeAnchorHelper.DefaultSpacing)
+        Dim count As Integer = CountAnchors(slopeLen, spacing)
         If count < 1 Then
             ed.WriteMessage(vbLf & "坡面长度不足以布置锚杆，命令退出。") : Return
         End If
-        Dim gap0 As Double = (slopeLen - (count - 1) * SlopeAnchorHelper.DefaultSpacing) / 2.0
+        Dim gap0 As Double = (slopeLen - (count - 1) * spacing) / 2.0
         If count = 1 Then gap0 = slopeLen / 2.0
 
         Dim side As Double = 1.0
@@ -73,7 +79,7 @@ Public Class Class_Anchor
             XDataHelper.EnsureRegApp(db, tr, SlopeAnchorHelper.XdataApp)
 
             For i As Integer = 0 To count - 1
-                Dim along As Double = gap0 + i * SlopeAnchorHelper.DefaultSpacing
+                Dim along As Double = gap0 + i * spacing
                 Dim head As New Point3d(ptLow.X + tangent.X * along, ptLow.Y + tangent.Y * along, 0)
                 Dim endPt As New Point3d(head.X + dir.X * data.Length, head.Y + dir.Y * data.Length, 0)
                 AppendAnchor(btr, tr, layerId, styleId, head, endPt, data)

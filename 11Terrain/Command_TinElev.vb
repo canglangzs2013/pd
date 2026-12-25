@@ -87,9 +87,8 @@ Public Class Command_TinElev
         For Each id As ObjectId In ms
             Dim pl As Polyline = TryCast(tr.GetObject(id, OpenMode.ForRead), Polyline)
             If pl Is Nothing Then Continue For
-            Dim kind As String = Nothing
-            Dim elevs As List(Of Double) = ReadNodeElevs(pl, kind)
-            If elevs Is Nothing OrElse elevs.Count <> pl.NumberOfVertices Then Continue For
+            Dim elevs As List(Of Double) = SectionPlotter.ReadSectionElevs(pl)
+            If elevs Is Nothing Then Continue For
             Dim hit As Point2d
             Dim z As Double
             If Not TryInterpElev(pl, elevs, pick2, hit, z) Then Continue For
@@ -110,26 +109,6 @@ Public Class Command_TinElev
                                            bestZ.ToString("0.00", CultureInfo.InvariantCulture),
                                            s_textHeight, ELEV_TEXT_GAP)
         Return True
-    End Function
-
-    ''' <summary>读剖面线扩展数据里的逐节点高程：对象类型必须是剖面地形线/设计纵线且至少有 2 个高程；
-    ''' 不符合返回 Nothing，符合返回高程列表（顺序与多段线节点一致），kind 回传对象类型。</summary>
-    Private Shared Function ReadNodeElevs(pl As Polyline, ByRef kind As String) As List(Of Double)
-        Dim vals As List(Of TypedValue) = XDataHelper.Values(pl, Command_SweepSlope.CUT_XDATA_APP)
-        If vals Is Nothing OrElse vals.Count = 0 Then Return Nothing
-        If vals(0).TypeCode <> DxfCode.ExtendedDataAsciiString Then Return Nothing
-
-        Dim name As String = CStr(vals(0).Value)
-        If name <> SectionPlotter.SectionGroundKind AndAlso name <> SectionPlotter.SectionDesignKind Then Return Nothing
-
-        Dim elevs As New List(Of Double)()
-        For i As Integer = 1 To vals.Count - 1
-            If vals(i).TypeCode <> DxfCode.ExtendedDataReal Then Return Nothing
-            elevs.Add(CDbl(vals(i).Value))
-        Next
-        If elevs.Count < 2 Then Return Nothing
-        kind = name
-        Return elevs
     End Function
 
     ''' <summary>按点击点找最近的一段，用该段上的投影参数在两端节点高程间线性插值；

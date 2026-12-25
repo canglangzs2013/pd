@@ -807,7 +807,7 @@ Partial Public Class Command_SweepSlope
     End Sub
 
     ''' <summary>
-    ''' 对象属性文本（命令与自测共用）：先按线类型（对象类型字段）分派到轮廓 / 坡口线 / 马道线 / 边坡线，
+    ''' 对象属性文本（命令与自测共用）：先按线类型（对象类型字段）分派到轮廓 / 坡口线 / 场平坡口线 / 马道线 / 边坡线 / 场平棱线，
     ''' 3D 面单独处理；线属性都读统一程序名 HW_terrain，第一个字段是对象类型。
     ''' 都不是时说明该对象没有本插件属性。
     ''' </summary>
@@ -821,9 +821,9 @@ Partial Public Class Command_SweepSlope
             Select Case kind
                 Case KIND_CONTOUR
                     Return BuildProfileInfo(tr, ent, vals)
-                Case KIND_TOE
-                    Return BuildToeLineInfo(tr, ent, vals)
-                Case KIND_BERM, KIND_SLOPE
+                Case KIND_TOE, KIND_FIELD_TOE
+                    Return BuildToeLineInfo(tr, ent, vals, kind)
+                Case KIND_BERM, KIND_SLOPE, KIND_FIELD_RIDGE
                     Return BuildLevelLineInfo(tr, ent, vals, kind)
             End Select
         End If
@@ -847,10 +847,10 @@ Partial Public Class Command_SweepSlope
         Return sb.ToString()
     End Function
 
-    ''' <summary>坡口线属性：对象类型 / 坡口线id / 边坡编号 / 边坡类型 / 坡口线分段编号，另附顶点数与三维长度。</summary>
-    Private Shared Function BuildToeLineInfo(tr As Transaction, ent As Entity, vals As List(Of TypedValue)) As String
+    ''' <summary>坡口线 / 场平坡口线属性：对象类型 / 坡口线id / 边坡编号 / 边坡类型 / 坡口线分段编号，另附顶点数与三维长度。</summary>
+    Private Shared Function BuildToeLineInfo(tr As Transaction, ent As Entity, vals As List(Of TypedValue), kind As String) As String
         Dim sb As New Text.StringBuilder()
-        sb.Append("坡口线（属性程序名 " & CUT_XDATA_APP & "）")
+        sb.Append(kind & "（属性程序名 " & CUT_XDATA_APP & "）")
         sb.Append(vbLf & "  坡口线id " & CDbl(vals(1).Value).ToString("0") &
                   "、边坡编号 " & CInt(vals(2).Value) & "（" & CStr(vals(3).Value) & "）")
         sb.Append(vbLf & "  坡口线分段编号 " & CInt(vals(4).Value))

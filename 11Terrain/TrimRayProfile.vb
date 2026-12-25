@@ -31,6 +31,8 @@ Partial Public Class Command_SweepSlope
     ''' <summary>放坡平面（挖填截断法）的马道线、边坡线图层。</summary>
     Private Const BERM_LINE_LAYER As String = "HW_地形剖切_马道线"
     Private Const SLOPE_LINE_LAYER As String = "HW_地形剖切_边坡线"
+    ''' <summary>场平面（起点水平延伸）互相裁切求交形成的棱线图层。</summary>
+    Private Const FIELD_RIDGE_LAYER As String = "HW_地形剖切_场平棱线"
 
     ' ===== 线上属性（四类线共用一个程序名，靠「对象类型」字段区分）=====
     ''' <summary>地形剖切组唯一的 XData 程序名：轮廓线 / 坡口线 / 马道线 / 边坡线 / 设计纵线 /
@@ -39,10 +41,14 @@ Partial Public Class Command_SweepSlope
     ''' <summary>统一 XData 的第一个字段：对象类型（取值见 OT_*）。</summary>
     Friend Const OT_CONTOUR As String = "轮廓线"
     Friend Const OT_TOE As String = "坡口线"
+    ''' <summary>场平坡口线：起点场平面与地面的交地线，属性字段与坡口线同构，只是对象类型不同。</summary>
+    Friend Const OT_FIELD_TOE As String = "场平坡口线"
     Friend Const OT_BERM As String = "马道线"
     Friend Const OT_SLOPE As String = "边坡线"
     ''' <summary>设计纵线（轻量多段线，节点高程也记在同一程序名的 XData 里）。</summary>
     Friend Const OT_AXIS As String = "设计纵线"
+    ''' <summary>场平棱线（两张场平面裁切求交的棱线，三维多段线）。</summary>
+    Friend Const OT_FIELD_RIDGE As String = "场平棱线"
     Friend Const OT_FACE As String = "3dface"
     ''' <summary>平面构造物（名字写在第二个字段）。</summary>
     Friend Const OT_PLANOBJ As String = "平面构造物"
@@ -1068,11 +1074,12 @@ Partial Public Class Command_SweepSlope
             New TypedValue(DxfCode.ExtendedDataAsciiString, ladder)})
     End Sub
 
-    ''' <summary>坡口线属性：对象类型 / 坡口线id（全图递增）/ 边坡编号 / 边坡类型 / 坡口线分段编号（本边坡内自 1 起）。</summary>
-    Private Shared Sub TagToeLine(pl3 As Polyline3d, g As SlopeGroup, segNo As Integer)
+    ''' <summary>坡口线 / 场平坡口线属性：对象类型 / 坡口线id（全图递增）/ 边坡编号 / 边坡类型 / 坡口线分段编号（本边坡内自 1 起）。
+    ''' fieldToe=True 时对象类型写「场平坡口线」（场平的交地线），其余字段口径相同。</summary>
+    Private Shared Sub TagToeLine(pl3 As Polyline3d, g As SlopeGroup, segNo As Integer, Optional fieldToe As Boolean = False)
         _toeLineId += 1
         XDataHelper.Write(pl3, CUT_XDATA_APP, New TypedValue() {
-            New TypedValue(DxfCode.ExtendedDataAsciiString, OT_TOE),
+            New TypedValue(DxfCode.ExtendedDataAsciiString, If(fieldToe, OT_FIELD_TOE, OT_TOE)),
             New TypedValue(DxfCode.ExtendedDataReal, CDbl(_toeLineId)),
             New TypedValue(DxfCode.ExtendedDataInteger16, CShort(If(g Is Nothing, 0, g.No))),
             New TypedValue(DxfCode.ExtendedDataAsciiString, If(g Is Nothing, "", g.Type)),
@@ -1086,6 +1093,15 @@ Partial Public Class Command_SweepSlope
             New TypedValue(DxfCode.ExtendedDataInteger16, CShort(If(g Is Nothing, 0, g.No))),
             New TypedValue(DxfCode.ExtendedDataAsciiString, If(g Is Nothing, "", g.Type)),
             New TypedValue(DxfCode.ExtendedDataInteger16, CShort(level))})
+    End Sub
+
+    ''' <summary>场平棱线属性：对象类型 / 边坡编号 / 边坡类型 / 边坡等级（场平棱线无分级，写 0）。</summary>
+    Private Shared Sub TagFieldRidge(pl3 As Polyline3d, gno As Integer, gtype As String)
+        XDataHelper.Write(pl3, CUT_XDATA_APP, New TypedValue() {
+            New TypedValue(DxfCode.ExtendedDataAsciiString, OT_FIELD_RIDGE),
+            New TypedValue(DxfCode.ExtendedDataInteger16, CShort(gno)),
+            New TypedValue(DxfCode.ExtendedDataAsciiString, If(gtype Is Nothing, "", gtype)),
+            New TypedValue(DxfCode.ExtendedDataInteger16, CShort(0))})
     End Sub
 
     ''' <summary>轮廓落图：颜色按射线性质分（RayKindAci），与射线图例同一套色号。
@@ -1148,7 +1164,12 @@ Partial Public Class Command_SweepSlope
         Next
         ' 末端控制：方式 2 竖直延伸交地；方式 1 按末级坡率延伸交地，竖向高度一律 TAIL_RISE
         If _par.TailModeOf(isCut) = 2 Then
-            z += sign * TAIL_RISE
+            ' 挖方=按末级坡顶高程水平延伸交地；填方=坡脚竖直向下交地
+            If isCut Then
+                o += TAIL_RISE * scale
+            Else
+                z += sign * TAIL_RISE
+            End If
         Else
             o += _par.MAt(isCut, nLv) * TAIL_RISE * scale : z += sign * TAIL_RISE
         End If

@@ -76,6 +76,8 @@ Partial Public Class Command_SweepSlope
         Public BermArea As New Dictionary(Of Integer, Double)()
         ''' <summary>起点水平延伸（场平）投影面积，不分等级，口径同马道。</summary>
         Public FieldArea As Double = 0.0
+        ''' <summary>场平部分的挖方量、填方量（含在 CutVolume / FillVolume 内，表1 出表时从边坡两列中扣出单列）。</summary>
+        Public FieldCutVolume As Double = 0.0, FieldFillVolume As Double = 0.0
         ''' <summary>各级马道长度（条带内缘/外缘沿纵线水平长度的均值累计；扇形补丁三角只计面积）。</summary>
         Public BermLen As New Dictionary(Of Integer, Double)()
         ''' <summary>各级马道二维（平面）长度。</summary>

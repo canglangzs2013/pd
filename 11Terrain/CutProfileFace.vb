@@ -37,14 +37,15 @@ Partial Public Class Command_SweepSlope
     Private Class FaceTri
         Public V0 As Point3d, V1 As Point3d, V2 As Point3d
         Public MinX As Double, MaxX As Double, MinY As Double, MaxY As Double
-        Public IsBerm As Boolean, IsFill As Boolean
+        Public IsBerm As Boolean, IsFill As Boolean, IsField As Boolean
         Public Level As Integer, GNo As Integer
 
-        Public Sub New(a As Point3d, b As Point3d, c As Point3d, berm As Boolean, fill As Boolean, lvl As Integer, gno As Integer)
+        Public Sub New(a As Point3d, b As Point3d, c As Point3d, berm As Boolean, fill As Boolean,
+                       field As Boolean, lvl As Integer, gno As Integer)
             V0 = a : V1 = b : V2 = c
             MinX = Math.Min(a.X, Math.Min(b.X, c.X)) : MaxX = Math.Max(a.X, Math.Max(b.X, c.X))
             MinY = Math.Min(a.Y, Math.Min(b.Y, c.Y)) : MaxY = Math.Max(a.Y, Math.Max(b.Y, c.Y))
-            IsBerm = berm : IsFill = fill : Level = lvl : GNo = gno
+            IsBerm = berm : IsFill = fill : IsField = field : Level = lvl : GNo = gno
         End Sub
     End Class
 
@@ -112,14 +113,14 @@ Partial Public Class Command_SweepSlope
         For Each id As ObjectId In btr
             Dim f As Face = TryCast(tr.GetObject(id, OpenMode.ForRead), Face)
             If f Is Nothing OrElse Not f.LayerId.Equals(layerId) Then Continue For
-            Dim berm As Boolean, fill As Boolean
+            Dim berm As Boolean, fill As Boolean, field As Boolean
             Dim lvl As Integer, gno As Integer
-            FacePropsOf(f, berm, fill, lvl, gno)
+            FacePropsOf(f, berm, fill, field, lvl, gno)
             Dim a As Point3d = f.GetVertexAt(0), b As Point3d = f.GetVertexAt(1)
             Dim c As Point3d = f.GetVertexAt(2), d As Point3d = f.GetVertexAt(3)
-            res.Add(New FaceTri(a, b, c, berm, fill, lvl, gno))
+            res.Add(New FaceTri(a, b, c, berm, fill, field, lvl, gno))
             ' 第 4 点与第 3 点不重合才是四边形（3DFACE 的三角形把第 4 点写成与第 3 点相同）
-            If d.DistanceTo(c) > CP_TOL Then res.Add(New FaceTri(a, c, d, berm, fill, lvl, gno))
+            If d.DistanceTo(c) > CP_TOL Then res.Add(New FaceTri(a, c, d, berm, fill, field, lvl, gno))
         Next
         Return res
     End Function
@@ -127,16 +128,18 @@ Partial Public Class Command_SweepSlope
     ''' <summary>
     ''' 面的属性：统一程序名下第一个字段是对象类型 3dface，其后 = 编号 / 边坡编号 / 级别 / 部位 / 挖填 /
     ''' 边坡类型 / 空间面积 / 投影面积 / 边坡名称；老图退回旧程序名，字段少一个对象类型。
+    ''' 部位 = 场平 的是起点水平延伸交地的场平面（在放坡另一侧），与边坡/马道区分开；
     ''' 都没有时按三点几乎同高程回退判马道（与 wf3dfaceinfo 一致）。
     ''' </summary>
-    Private Shared Sub FacePropsOf(f As Face, ByRef berm As Boolean, ByRef fill As Boolean,
+    Private Shared Sub FacePropsOf(f As Face, ByRef berm As Boolean, ByRef fill As Boolean, ByRef field As Boolean,
                                    ByRef lvl As Integer, ByRef gno As Integer)
-        berm = False : fill = False : lvl = 0 : gno = 0
+        berm = False : fill = False : field = False : lvl = 0 : gno = 0
         Dim offset As Integer = 0
         Dim vals As List(Of TypedValue) = FaceValsOf(f, offset)
         If vals IsNot Nothing AndAlso vals.Count >= 8 + offset Then
             gno = CInt(vals(offset + 1).Value) : lvl = CInt(vals(offset + 2).Value)
             berm = (CStr(vals(offset + 3).Value) = "马道")
+            field = (CStr(vals(offset + 3).Value) = "场平")
             fill = (CStr(vals(offset + 4).Value) = "填方")
             Return
         End If
@@ -363,6 +366,8 @@ Partial Public Class Command_SweepSlope
     End Function
 
     ' ===== 出图 =====
+
+    ' ===== 设计面覆盖空档（供 BSSEC/BSSFC 断线判据共用） =====
 
     ''' <summary>
     ''' 一条剖切线出剖面图（剖设计面）：切 3D 面得设计线、查数模得地面线、算挖填面积、点取图位后出图。

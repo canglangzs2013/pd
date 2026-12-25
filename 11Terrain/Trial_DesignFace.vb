@@ -76,7 +76,7 @@ Partial Public Class Command_SweepSlope
         Public ExtEnd As Double = 0.0
         Public A0 As Double, A1 As Double                    ' 锥面起止方位角（弧度）
         Public Station0 As Double, Station1 As Double        ' 本面在纵线上的桩号范围（写 XData 边坡编号/名称用）
-        Public RuledReady As Boolean = False                 ' 两端截面已锁定，可按截面直纹面插值高程
+        Public RuledReady As Boolean = False                 ' 两端截面线参数（t = t0 + al·v）已就绪，供端边封口/延伸裁剪用
         Public RuledTS0 As Double, RuledTE0 As Double, RuledAlS As Double, RuledAlE As Double
         Public RuledCSZ As Double, RuledCEZ As Double
         Public GroupNo As Integer = 0                        ' 边坡编号（dt_slope_group 的 No）
@@ -107,7 +107,6 @@ Partial Public Class Command_SweepSlope
         ed.WriteMessage(vbLf & app_name & "放坡 BSRAY")
         ' 原放坡明确不使用高级放坡的侧向延伸状态，防止异常中断后残留状态串入。
         _advSideMode = False
-        _advUsePreselection = False
 
         Dim ctx As TrimContext = Nothing, faces As List(Of DesignFace) = Nothing
         Dim toe As List(Of List(Of Point3d)) = Nothing
@@ -128,7 +127,7 @@ Partial Public Class Command_SweepSlope
         Finally
             _dsnSilent = False
         End Try
-        ed.WriteMessage(vbLf & prefix_name & "放坡完成：坡口线 " & toe.Count & " 条，设计面 " & patches.Count & " 片。")
+        ed.WriteMessage(vbLf & prefix_name & "放坡完成：坡口线 " & toe.Count & " 条，设计面 " & patches.Count & " 片，场平棱线 " & _dsnRidgeCount & " 条。")
     End Sub
 
     ''' <summary>
@@ -147,12 +146,8 @@ Partial Public Class Command_SweepSlope
         Dim toe As List(Of List(Of Point3d)) = Nothing
         Dim mesh As List(Of Tri3) = Nothing
         Dim patches As List(Of Patch3) = Nothing
-        _advUsePreselection = True
-        Try
-            patches = PickTrimPatchesAdvanced(doc, ed, ctx, faces, toe, mesh)
-        Finally
-            _advUsePreselection = False
-        End Try
+        ' 与 BSRAY 一样必须由用户选择设计纵线，不使用图形预选对象。
+        patches = PickTrimPatchesAdvanced(doc, ed, ctx, faces, toe, mesh)
         If patches Is Nothing Then
             ed.WriteMessage(vbLf & prefix_name & "高级放坡设计面裁剪失败，未生成坡口线和 3DFACE。")
             Return
@@ -167,7 +162,7 @@ Partial Public Class Command_SweepSlope
         Finally
             _dsnSilent = False
         End Try
-        ed.WriteMessage(vbLf & prefix_name & "高级放坡完成：坡口线 " & toe.Count & " 条，设计面 " & patches.Count & " 片。")
+        ed.WriteMessage(vbLf & prefix_name & "高级放坡完成：坡口线 " & toe.Count & " 条，设计面 " & patches.Count & " 片，场平棱线 " & _dsnRidgeCount & " 条。")
     End Sub
 
     ' ===== TOEDSN 计算结果的内存缓存（供 TOEDVW 直接预览，不再重新选线/计算） =====
@@ -184,10 +179,13 @@ Partial Public Class Command_SweepSlope
     Private Shared _dsnPlanNodesObj As System.Data.DataTable = Nothing
     Private Shared _dsnPlanDbPtr As IntPtr = IntPtr.Zero
     Private Shared _dsnSilent As Boolean = False
+    ''' <summary>本次放坡落图的场平棱线条数（命令结束提示用）。</summary>
+    Private Shared _dsnRidgeCount As Integer = 0
+    ''' <summary>本次落图坡口线里哪些是场平坡口线（与 DrawDsnPolylines 的 lines 一一对应）。
+    ''' BSADV 按生成顺序直接记（主坡坡口线在前、场平坡口线在后）；BSRAY 全局串线后按线是否整条落在场平面片上判。</summary>
+    Private Shared _dsnToeIsField As List(Of Boolean) = Nothing
     ''' <summary>高级放坡模式：每个计算单元都按纵线切向向两端延展；原 BSRAY 始终为 False。</summary>
     Private Shared _advSideMode As Boolean = False
-    ''' <summary>高级放坡允许直接使用图形预选的设计纵线，避免在提示选择时再点一次。</summary>
-    Private Shared _advUsePreselection As Boolean = False
     Private Shared _advModelTiming As String = ""
     Private Shared _advPieceTiming As String = ""
     Private Shared _advIntersectTiming As String = ""
@@ -290,15 +288,20 @@ Partial Public Class Command_SweepSlope
         If _dsnCacheModel IsNot Nothing AndAlso _dsnCacheFaces IsNot Nothing Then
             ' 只建设计线桩号骨架；真正横剖面等到鼠标悬停命中桩号时再按需计算
             AddDsnPreviewProfileStations(data, _dsnCacheVerts, _dsnCacheFaces)
-            Dim trisRef As New List(Of Point3d())()
+            ' 每片三角记住所属边坡编号：剖面只切当前边坡段自己的设计面（含它的场平面），
+            ' 相邻边坡段沿纵线延伸过来的面不再被剖到。
+            Dim trisRef As New List(Of Point3d())(), gnoRef As New List(Of Integer)()
+            Dim facesRef As List(Of DesignFace) = _dsnCacheFaces
             For Each q As Patch3 In _dsnCachePatches
+                gnoRef.Add(If(q.Strip >= 0 AndAlso q.Strip < facesRef.Count, facesRef(q.Strip).GroupNo, 0))
                 trisRef.Add(New Point3d() {q.P0, q.P1, q.P2})
-                If q.Quad Then trisRef.Add(New Point3d() {q.P0, q.P2, q.P3})
+                If q.Quad Then
+                    trisRef.Add(New Point3d() {q.P0, q.P2, q.P3}) : gnoRef.Add(gnoRef(gnoRef.Count - 1))
+                End If
             Next
             Dim vertsRef As List(Of Point3d) = _dsnCacheVerts
             Dim modelRef As TerrainModel = _dsnCacheModel
-            Dim facesRef As List(Of DesignFace) = _dsnCacheFaces
-            data.ProfileFactory = Function(st As Double) BuildDsnPreviewProfile(st, trisRef, vertsRef, modelRef, facesRef)
+            data.ProfileFactory = Function(st As Double) BuildDsnPreviewProfile(st, trisRef, gnoRef, vertsRef, modelRef, facesRef)
         End If
         ed.WriteMessage(vbLf & prefix_name & "预览数据：曲面三角 " & data.Tris.Count & "，地形三角 " &
                         data.TerrainTris.Count & "，结构线 " & data.Lines.Count & " 条（设计纵线＋坡口线＋边坡线/马道线），剖面 " &
@@ -1008,10 +1011,20 @@ Partial Public Class Command_SweepSlope
         Return If(f.Kind = 0, FacePt(f, a, v), ConePt(f, a, v))
     End Function
 
-    ''' <summary>末级外延的水平量：按末级坡率的横向增量；末级为垂直级或「垂直延伸交地」时按 1:0.02 近似（面必须是 z=f(x,y)）。</summary>
+    ''' <summary>垂直交地的近似坡度（1:0.001）：真竖直面写不成 z=f(x,y)，单值面只能极陡，横向偏移压到坡高的千分之一。</summary>
+    Private Const VERT_TAIL_SLOPE As Double = 0.001
+
+    ''' <summary>末级是否竖直方向交地：填方方式2=垂直向下；末级坡度为 1:0 的垂直级也按竖直处理。</summary>
+    Private Function IsVertTail(isCut As Boolean) As Boolean
+        If Not isCut AndAlso _par.TailModeOf(False) = 2 Then Return True
+        Return _par.MAt(isCut, _par.CountOf(isCut)) <= 0.01
+    End Function
+
+    ''' <summary>末级外延的水平量：挖方方式2=水平延伸（直接取水平距离）；填方方式2/垂直级按 VERT_TAIL_SLOPE 的横向增量；其余按末级坡率。</summary>
     Private Function TailVEnd(isCut As Boolean, tailRise As Double) As Double
         Dim n As Integer = _par.CountOf(isCut)
         Dim vB As Double = _par.BermO(isCut, n, 1.0)
+        If isCut AndAlso _par.TailModeOf(True) = 2 Then Return vB + tailRise
         Return vB + TailSlope(isCut) * tailRise
     End Function
 
@@ -1036,14 +1049,32 @@ Partial Public Class Command_SweepSlope
                 v += DSN_TAIL_STEP
             Loop
         Next
+        ' 挖方方式2=水平延伸交地：外延量就是水平距离，不除坡率
+        If f.IsCut AndAlso _par.TailModeOf(True) = 2 Then
+            If far <= vB Then Return DSN_TAIL_STEP
+            Return far - vB + DSN_TAIL_STEP
+        End If
+        ' 竖直交地（填方方式2/垂直级）：高差只取到地面所需的最大值，带宽按 VERT_TAIL_SLOPE 收紧，不再拉到数模边界
+        If IsVertTail(f.IsCut) Then
+            Dim maxDrop As Double = 0.0
+            For i As Integer = 0 To nS
+                Dim a As Double = s0 + (s1 - s0) * i / nS
+                Dim p As Point3d = If(f.Kind = 0, FacePt(f, a, vB), ConePt(f, a, vB))
+                Dim g As Double? = If(_model Is Nothing, Nothing, _model.ElevateAtD(p.X, p.Y, False))
+                If g.HasValue AndAlso Not Double.IsNaN(g.Value) Then
+                    Dim d As Double = If(f.IsCut, g.Value - p.Z, p.Z - g.Value)
+                    If d > maxDrop Then maxDrop = d
+                End If
+            Next
+            Return maxDrop + DSN_TAIL_STEP
+        End If
         If far <= vB Then Return DSN_TAIL_RISE
         Return (far - vB + DSN_TAIL_STEP) / TailSlope(f.IsCut)
     End Function
 
     Private Function TailSlope(isCut As Boolean) As Double
-        Dim m As Double = _par.MAt(isCut, _par.CountOf(isCut))
-        If _par.TailModeOf(isCut) = 2 OrElse m <= 0.01 Then Return 0.02
-        Return m
+        If IsVertTail(isCut) Then Return VERT_TAIL_SLOPE
+        Return _par.MAt(isCut, _par.CountOf(isCut))
     End Function
 
     ''' <summary>
@@ -1056,7 +1087,8 @@ Partial Public Class Command_SweepSlope
         ' 起点延伸按相反挖填类型、反向 1:9999 坡型处理：挖方起点按填方向下，填方起点按挖方向上。
         If v < 0.0 Then Return v / 9999.0
         If v <= vB + 1.0E-9 Then Return _par.ProfileZ(isCut, 0.0, 1, v)
-        If _par.TailModeOf(isCut) = 3 Then Return _par.ProfileZ(isCut, 0.0, 1, vB)
+        ' 挖方方式2=水平延伸交地：按末级坡顶高程水平延出，与地形交点即坡口线（等高线）
+        If isCut AndAlso _par.TailModeOf(True) = 2 Then Return _par.ProfileZ(isCut, 0.0, 1, vB)
         Dim m As Double = TailSlope(isCut)
         Return _par.ProfileZ(isCut, 0.0, 1, vB) + (v - vB) / m
     End Function
@@ -1095,23 +1127,15 @@ Partial Public Class Command_SweepSlope
     End Function
 
     ''' <summary>
-    ''' 棱柱面高程：两端截面按角平分截面锁定，截面之间对 (t,v) 做直纹插值；
-    ''' 截面高程 = 转角点高程 + 坡型落差。避免相邻段纵坡不同时，同一角平分截面上
-    ''' 两张真平面各算各的高程而在坡口线/马道线处出现错台。
+    ''' 棱柱面高程取本坡型带真平面 z = Pz + Grade·t + sgn·ez(v)：
+    ''' 马道带 ez 为常数，对 v 偏导恒为 0，垂直纵线的法向剖面上马道严格水平；
+    ''' 同一带内任意 (t,v) 多边形顶点严格共面，AddPatch 不会把马道四边形拆成不同坡度的三角形。
+    ''' 不再按两端角平分斜截面直纹插值——斜截面 t0+al·v 随 v 变化，会把纵坡转成整张马道带的横坡。
     ''' </summary>
     Private Function FaceZAt(f As DesignFace, t As Double, v As Double) As Double
         Dim sgn As Double = If(f.IsCut, 1.0, -1.0)
         Dim ez As Double = If(f.FlatProfile, If(f.IsField, -v / 9999.0, 0.0), EdgeZ(f.IsCut, v))
-        If f.Kind <> 0 OrElse Not f.RuledReady Then
-            Return f.Pz + f.Grade * t + sgn * ez
-        End If
-        Dim tS As Double = f.RuledTS0 + f.RuledAlS * v
-        Dim tE As Double = f.RuledTE0 + f.RuledAlE * v
-        Dim den As Double = tE - tS
-        Dim u As Double = If(Math.Abs(den) < 1.0E-12, 0.0, (t - tS) / den)
-        Dim zS As Double = f.RuledCSZ + sgn * ez
-        Dim zE As Double = f.RuledCEZ + sgn * ez
-        Return zS + u * (zE - zS)
+        Return f.Pz + f.Grade * t + sgn * ez
     End Function
 
     Private Function ConePt(f As DesignFace, th As Double, v As Double) As Point3d
@@ -1761,10 +1785,13 @@ Partial Public Class Command_SweepSlope
         meshOut = mesh
         Dim segs As New List(Of Point3d()), dummy As New HashSet(Of Integer)(), segFaces As New List(Of Integer)()
         IntersectTin(mesh, _model, segs, dummy, segFaces)
+        Dim baseSegs As New List(Of Point3d())(segs), baseSegFaces As New List(Of Integer)(segFaces)
+        AppendSeamCurtainSegs(pieces, segs, segFaces)
         ' BSRAY 保持原版行为：坡口线按整条设计线全局串线。
         Dim toe As List(Of List(Of Point3d)) = ChainGraph(segs, DSN_CHAIN_TOL)
         toeLines = toe
-        Dim patches As List(Of Patch3) = BuildTrimPatchesTrue(faces, pieces, segs, segFaces, toe)
+        _dsnToeIsField = ClassifyFieldToeLines(toe, faces, segs, segFaces)
+        Dim patches As List(Of Patch3) = BuildTrimPatchesTrue(faces, pieces, baseSegs, baseSegFaces, toe)
         Dim nTri As Integer = 0
         For Each q As Patch3 In patches
             If Not q.Quad Then nTri += 1
@@ -2168,10 +2195,12 @@ Partial Public Class Command_SweepSlope
         ' 凹角、坡口线、横剖面都不受端部延伸影响。
         Dim segs As New List(Of Point3d())(), segFaces As New List(Of Integer)()
         IntersectTin(mesh, _model, segs, New HashSet(Of Integer)(), segFaces)
+        Dim baseSegs As New List(Of Point3d())(segs), baseSegFaces As New List(Of Integer)(segFaces)
+        AppendSeamCurtainSegs(pieces, segs, segFaces)
         AdvTrace("hit1 done")
         Dim tHit1 As Long = sw.ElapsedMilliseconds
         Dim qPatches As List(Of Patch3) =
-            BuildTrimPatchesTrue(faces, pieces, segs, segFaces, ChainGraph(segs, DSN_CHAIN_TOL))
+            BuildTrimPatchesTrue(faces, pieces, baseSegs, baseSegFaces, ChainGraph(baseSegs, DSN_CHAIN_TOL))
         Dim tTrim1 As Long = sw.ElapsedMilliseconds
         AdvTrace("trim1 done")
         ' 端部延伸只改副本，绝不改写基线面。
@@ -2292,13 +2321,13 @@ Partial Public Class Command_SweepSlope
                     If fs.Count = 0 Then Continue For
                     Dim ef As DesignFace = If(atStart, fs(0), fs(fs.Count - 1))
                     Dim room As Double = SideFreeRoom(ctx, faces, gno, atStart, fieldPass)
-                    Dim d As Double = 0.0
+                    Dim hit As Double = 0.0
                     For j As Integer = 0 To ef.Vb.Length - 2
-                        d = Math.Max(d, BandSideExtentDistance(ef, j, atStart))
+                        hit = Math.Max(hit, BandSideExtentDistance(ef, j, atStart))
                     Next
                     ' 延伸量与放坡起点水平延伸同口径：交地距离再加一个步长（TailHorizontalEndOf 的 far + DSN_TAIL_STEP）。
                     ' 延伸片外边界正好压在交地上时，交线退化到边界上，求交会漏掉这一带的坡口线，端部断成两截。
-                    If d > 1.0E-6 Then d += DSN_TAIL_STEP
+                    Dim d As Double = If(hit > 1.0E-6, hit + DSN_TAIL_STEP, 0.0)
                     d = Math.Max(0.0, Math.Min(d, room))
                     Dim arr As Double() = If(atStart, ef.AdvExtStart, ef.AdvExtEnd)
                     If arr Is Nothing OrElse arr.Length <> ef.Vb.Length - 1 Then
@@ -2311,8 +2340,18 @@ Partial Public Class Command_SweepSlope
                                     " side=" & ef.Side & " room=" & RoomText(room) &
                                     " d=" & If(d > 1.0E-6, d.ToString("F3"), "none"))
                     ' 延伸端一览：命令栏给出实际执行的延伸距离，便于和图面核对。
-                    ed.WriteMessage(vbLf & prefix_name & If(fieldPass, "场平", "") & "侧向延伸交地：边坡组 " & gno & If(atStart, " 起点", " 终点") &
-                                    If(d > 1.0E-6, " 外延 " & d.ToString("F2") & " m", " 未交地，保持原端面"))
+                    ' 不延伸的原因分开说：没交到地、还是交到了但同侧没有延伸余量，不能都报“未交地”。
+                    Dim result As String
+                    If hit <= 1.0E-6 Then
+                        result = " 未交地，保持原端面"
+                    ElseIf d <= 1.0E-6 Then
+                        result = " 同侧没有延伸余量（交地距离 " & hit.ToString("F2") & " m），保持原端面"
+                    ElseIf d < hit + DSN_TAIL_STEP Then
+                        result = " 外延 " & d.ToString("F2") & " m（交地距离 " & hit.ToString("F2") & " m，受同侧余量限制）"
+                    Else
+                        result = " 外延 " & d.ToString("F2") & " m"
+                    End If
+                    ed.WriteMessage(vbLf & prefix_name & If(fieldPass, "场平", "") & "侧向延伸交地：边坡组 " & gno & If(atStart, " 起点", " 终点") & result)
                 Next
             Next
         Next
@@ -2325,6 +2364,8 @@ Partial Public Class Command_SweepSlope
             DumpMeshBackSide(faces, mesh, diag)
             segs = New List(Of Point3d())() : segFaces = New List(Of Integer)()
             IntersectTin(mesh, _model, segs, New HashSet(Of Integer)(), segFaces)
+            baseSegs = New List(Of Point3d())(segs) : baseSegFaces = New List(Of Integer)(segFaces)
+            AppendSeamCurtainSegs(pieces, segs, segFaces)
             AdvTrace("ext hit done")
             toeByGroup = BuildToeChainsByGroup(faces, segs, segFaces)
             tExt = sw.ElapsedMilliseconds
@@ -2347,6 +2388,7 @@ Partial Public Class Command_SweepSlope
             line = CloseToeOnSection(line, gfs(gfs.Count - 1), False)
             toe.Add(line)
         Next
+        Dim mainToeCount As Integer = toe.Count
         ' 场平面自身也走同一套求交/串线/封口：每组再出一条从设计纵线起点到终点的连续场平坡口线。
         Dim fieldToeByGroup As Dictionary(Of Integer, List(Of List(Of Point3d))) =
             BuildToeChainsByGroup(faces, segs, segFaces, True)
@@ -2364,6 +2406,10 @@ Partial Public Class Command_SweepSlope
             toe.Add(fline)
         Next
         toeLines = toe
+        _dsnToeIsField = New List(Of Boolean)(toe.Count)
+        For ti As Integer = 0 To toe.Count - 1
+            _dsnToeIsField.Add(ti >= mainToeCount)
+        Next
         diag.AppendLine("toeLines(按组一条)=" & toeLines.Count)
         For ti As Integer = 0 To toeLines.Count - 1
             Dim tmn As Double = 0.0, tmx As Double = 0.0
@@ -2379,7 +2425,7 @@ Partial Public Class Command_SweepSlope
         Dim patches As New List(Of Patch3)(qPatches)
         If extBands > 0 Then
             Dim extAll As List(Of Patch3) =
-                BuildTrimPatchesTrue(faces, pieces, segs, segFaces, ChainGraph(segs, DSN_CHAIN_TOL))
+                BuildTrimPatchesTrue(faces, pieces, baseSegs, baseSegFaces, ChainGraph(baseSegs, DSN_CHAIN_TOL))
             For Each q As Patch3 In extAll
                 If q.Strip < 0 OrElse q.Strip >= faces.Count Then Continue For
                 Dim ef As DesignFace = faces(q.Strip)
@@ -3051,6 +3097,45 @@ Partial Public Class Command_SweepSlope
     End Function
 
     ''' <summary>清本图层后逐条落坡口线，并汇报线数、点数与总长。</summary>
+    ''' <summary>BSRAY 全局串线后辨认场平坡口线：整条线的每一小段都压在场平面片（IsField）的交线段上才算场平坡口线；
+    ''' 与主坡坡口线串在一起的混合线仍按坡口线处理（不改 BSRAY 原全局串线行为）。返回与 lines 一一对应的标记。</summary>
+    Private Shared Function ClassifyFieldToeLines(lines As List(Of List(Of Point3d)), faces As List(Of DesignFace),
+                                                  segs As List(Of Point3d()), segFaces As List(Of Integer)) As List(Of Boolean)
+        Dim flags As New List(Of Boolean)(lines.Count)
+        Dim fsegs As New List(Of Point3d())()
+        For i As Integer = 0 To segs.Count - 1
+            If i >= segFaces.Count Then Continue For
+            Dim fid As Integer = segFaces(i)
+            If fid >= 0 AndAlso fid < faces.Count AndAlso faces(fid).IsField Then fsegs.Add(segs(i))
+        Next
+        For Each ln As List(Of Point3d) In lines
+            Dim allField As Boolean = (ln.Count >= 2 AndAlso fsegs.Count > 0)
+            For i As Integer = 0 To ln.Count - 2
+                If Not allField Then Exit For
+                If Not OnAnySeg2d(ln(i), ln(i + 1), fsegs) Then allField = False
+            Next
+            flags.Add(allField)
+        Next
+        Return flags
+    End Function
+
+    ''' <summary>小段中点是否落在给定小段集合（平面）上，容差 5cm。</summary>
+    Private Shared Function OnAnySeg2d(p0 As Point3d, p1 As Point3d, segs As List(Of Point3d())) As Boolean
+        Dim mx As Double = (p0.X + p1.X) * 0.5, my As Double = (p0.Y + p1.Y) * 0.5
+        For Each sg As Point3d() In segs
+            If mx < Math.Min(sg(0).X, sg(1).X) - 0.05 OrElse mx > Math.Max(sg(0).X, sg(1).X) + 0.05 Then Continue For
+            If my < Math.Min(sg(0).Y, sg(1).Y) - 0.05 OrElse my > Math.Max(sg(0).Y, sg(1).Y) + 0.05 Then Continue For
+            Dim ex As Double = sg(1).X - sg(0).X, ey As Double = sg(1).Y - sg(0).Y
+            Dim l2 As Double = ex * ex + ey * ey
+            Dim t As Double = If(l2 < 1.0E-12, 0.0, ((mx - sg(0).X) * ex + (my - sg(0).Y) * ey) / l2)
+            If t < 0.0 Then t = 0.0
+            If t > 1.0 Then t = 1.0
+            Dim dx As Double = mx - (sg(0).X + ex * t), dy As Double = my - (sg(0).Y + ey * t)
+            If dx * dx + dy * dy <= 0.0025 Then Return True
+        Next
+        Return False
+    End Function
+
     Private Sub DrawDsnPolylines(ed As Editor, db As Database, lines As List(Of List(Of Point3d)),
                                  Optional groups As List(Of SlopeGroup) = Nothing)
         Dim ptCnt As Integer = 0, len As Double = 0.0
@@ -3067,12 +3152,13 @@ Partial Public Class Command_SweepSlope
                 Dim g As SlopeGroup = Nothing
                 If groups IsNot Nothing AndAlso lineIdx < groups.Count Then g = groups(lineIdx)
                 If g Is Nothing Then g = DsnGroupAtPoint(mid.X, mid.Y)
+                Dim isFieldToe As Boolean = (_dsnToeIsField IsNot Nothing AndAlso lineIdx < _dsnToeIsField.Count AndAlso _dsnToeIsField(lineIdx))
                 lineIdx += 1
                 Dim isFill As Boolean = (g IsNot Nothing AndAlso g.Type = "填方")
                 Dim aci As Short = If(isFill, FILL_ACI, CUT_ACI)
                 Dim ent As Entity = AddPlanPolyline(tr, btr, lid, ToeFlat(ln), aci, ToeZs(ln), 0.0)
-                ' 与 ⑥ 放坡同一条属性口径：BSSEC 只认带「对象类型=坡口线」的线
-                If TypeOf ent Is Polyline3d Then TagToeLine(CType(ent, Polyline3d), g, segNo)
+                ' 与 ⑥ 放坡同一条属性口径：BSSEC 只认带 HW_terrain 属性的线；场平交地线的对象类型写「场平坡口线」
+                If TypeOf ent Is Polyline3d Then TagToeLine(CType(ent, Polyline3d), g, segNo, isFieldToe)
                 ptCnt += ln.Count
                 For i As Integer = 0 To ln.Count - 2
                     len += ln(i).DistanceTo(ln(i + 1))
@@ -3083,7 +3169,7 @@ Partial Public Class Command_SweepSlope
         If Not _dsnSilent Then
             ed.WriteMessage(vbLf & prefix_name & "设计面求交坡口线完成（凸角" & If(_toeMiter, "斜角", "圆角") & "）：" &
                             lines.Count & " 条线、" & ptCnt & " 个点，总长 " & len.ToString("F2") &
-                            " m（图层 " & DsnToeLayer() & "，已写 XData " & CUT_XDATA_APP & "/坡口线，BSSEC 可直接剖）")
+                            " m（图层 " & DsnToeLayer() & "，已写 XData " & CUT_XDATA_APP & "/坡口线、场平坡口线，BSSEC 可直接剖）")
         End If
     End Sub
 
@@ -3130,6 +3216,177 @@ Partial Public Class Command_SweepSlope
         Public Band As Integer
         Public Pts As List(Of Double())
     End Class
+
+    Private Class SeamEdge
+        Public A As Point3d, B As Point3d
+        Public Face As DesignFace
+        Public CX As Double, CY As Double
+    End Class
+
+    ''' <summary>竖向封缝条：接缝线 XY 上参数 s∈[S0,S1]，两侧设计面真实 3D 边高程分别为 Za、Zb 线性值。</summary>
+    Private Class SeamSpan
+        Public X0 As Double, Y0 As Double, Ux As Double, Uy As Double
+        Public S0 As Double, S1 As Double
+        Public Za0 As Double, Za1 As Double, Zb0 As Double, Zb1 As Double
+        Public FaceId As Integer
+    End Class
+
+    ''' <summary>
+    ''' 真平面相邻面共用接缝线（凸角角平分截面、法向截面等）在 XY 上共线贴合，但两侧 Z 存在错台，
+    ''' 坡面网格在接缝处张开竖向裂缝，地形从裂缝穿过导致坡口求交断口。这里在 pieces 边界上找出
+    ''' 不同面号共线重叠的边段，生成只用于地形求交的竖向封缝条（不进 pieces、不写 3DFACE）。
+    ''' </summary>
+    Private Function BuildPieceSeamSpans(pieces As List(Of BandPiece)) As List(Of SeamSpan)
+        Dim res As New List(Of SeamSpan)()
+        Dim edges As New List(Of SeamEdge)()
+        For Each p As BandPiece In pieces
+            If p.Pts Is Nothing OrElse p.Pts.Count < 3 Then Continue For
+            Dim pts As New List(Of Point3d)(), cx As Double = 0.0, cy As Double = 0.0
+            For Each q As Double() In p.Pts
+                Dim pt As Point3d = FacePt(p.Face, q(0), q(1))
+                pts.Add(pt) : cx += pt.X : cy += pt.Y
+            Next
+            cx /= pts.Count : cy /= pts.Count
+            For k As Integer = 0 To pts.Count - 1
+                Dim pa As Point3d = pts(k), pb As Point3d = pts((k + 1) Mod pts.Count)
+                If (pb.X - pa.X) * (pb.X - pa.X) + (pb.Y - pa.Y) * (pb.Y - pa.Y) < 1.0E-8 Then Continue For
+                edges.Add(New SeamEdge() With {.A = pa, .B = pb, .Face = p.Face, .CX = cx, .CY = cy})
+            Next
+        Next
+        For Each ef As SeamEdge In edges
+            Dim dx As Double = ef.B.X - ef.A.X, dy As Double = ef.B.Y - ef.A.Y
+            Dim len As Double = Math.Sqrt(dx * dx + dy * dy)
+            If len < 0.0001 Then Continue For
+            Dim ux As Double = dx / len, uy As Double = dy / len
+            Dim minX As Double = Math.Min(ef.A.X, ef.B.X), maxX As Double = Math.Max(ef.A.X, ef.B.X)
+            Dim minY As Double = Math.Min(ef.A.Y, ef.B.Y), maxY As Double = Math.Max(ef.A.Y, ef.B.Y)
+            Dim knots As New List(Of Double)() From {0.0, len}
+            Dim cand As New List(Of SeamEdge)()
+            For Each eg As SeamEdge In edges
+                If eg.Face.Id = ef.Face.Id Then Continue For
+                ' 只给同一类边坡相邻面之间的真实对贴接缝封缝：自由端边线上虽有对侧/场平/外组面片共线，也不桥接。
+                If ef.Face.GroupNo <> eg.Face.GroupNo OrElse ef.Face.IsField <> eg.Face.IsField OrElse
+                   ef.Face.IsCut <> eg.Face.IsCut OrElse ef.Face.Side <> eg.Face.Side Then Continue For
+                If Math.Max(eg.A.X, eg.B.X) < minX - 0.05 OrElse Math.Min(eg.A.X, eg.B.X) > maxX + 0.05 OrElse
+                   Math.Max(eg.A.Y, eg.B.Y) < minY - 0.05 OrElse Math.Min(eg.A.Y, eg.B.Y) > maxY + 0.05 Then Continue For
+                Dim d1 As Double = (eg.A.X - ef.A.X) * uy - (eg.A.Y - ef.A.Y) * ux
+                Dim d2 As Double = (eg.B.X - ef.A.X) * uy - (eg.B.Y - ef.A.Y) * ux
+                If Math.Abs(d1) > 0.002 OrElse Math.Abs(d2) > 0.002 Then Continue For
+                Dim sP As Double = (ef.CX - ef.A.X) * uy - (ef.CY - ef.A.Y) * ux
+                Dim sQ As Double = (eg.CX - ef.A.X) * uy - (eg.CY - ef.A.Y) * ux
+                If sP * sQ >= 0.0 OrElse Math.Abs(sP) < 0.01 OrElse Math.Abs(sQ) < 0.01 Then Continue For
+                Dim ga As Double = (eg.A.X - ef.A.X) * ux + (eg.A.Y - ef.A.Y) * uy
+                Dim gb As Double = (eg.B.X - ef.A.X) * ux + (eg.B.Y - ef.A.Y) * uy
+                Dim gLo As Double = Math.Max(0.0, Math.Min(ga, gb)), gHi As Double = Math.Min(len, Math.Max(ga, gb))
+                If gHi - gLo <= 0.0001 Then Continue For
+                knots.Add(gLo) : knots.Add(gHi)
+                cand.Add(eg)
+            Next
+            If cand.Count = 0 Then Continue For
+            knots.Sort()
+            Dim ev As New List(Of Double)()
+            For Each x As Double In knots
+                If ev.Count = 0 OrElse x - ev(ev.Count - 1) > 0.0001 Then ev.Add(x)
+            Next
+            For i As Integer = 0 To ev.Count - 2
+                Dim sa As Double = ev(i), sb As Double = ev(i + 1), sm As Double = (ev(i) + ev(i + 1)) * 0.5
+                If sb - sa <= 0.001 Then Continue For
+                Dim hit As SeamEdge = Nothing
+                For Each eg As SeamEdge In cand
+                    Dim ga As Double = (eg.A.X - ef.A.X) * ux + (eg.A.Y - ef.A.Y) * uy
+                    Dim gb As Double = (eg.B.X - ef.A.X) * ux + (eg.B.Y - ef.A.Y) * uy
+                    If sm >= Math.Min(ga, gb) - 0.00001 AndAlso sm <= Math.Max(ga, gb) + 0.00001 Then
+                        hit = eg
+                        Exit For
+                    End If
+                Next
+                If hit Is Nothing Then Continue For
+                Dim hga As Double = (hit.A.X - ef.A.X) * ux + (hit.A.Y - ef.A.Y) * uy
+                Dim hgb As Double = (hit.B.X - ef.A.X) * ux + (hit.B.Y - ef.A.Y) * uy
+                If Math.Abs(hgb - hga) < 1.0E-9 Then Continue For
+                Dim ta As Double = Math.Max(0.0, Math.Min(1.0, (sa - hga) / (hgb - hga)))
+                Dim tb As Double = Math.Max(0.0, Math.Min(1.0, (sb - hga) / (hgb - hga)))
+                Dim za0 As Double = ef.A.Z + (ef.B.Z - ef.A.Z) * (sa / len)
+                Dim za1 As Double = ef.A.Z + (ef.B.Z - ef.A.Z) * (sb / len)
+                Dim zb0 As Double = hit.A.Z + (hit.B.Z - hit.A.Z) * ta
+                Dim zb1 As Double = hit.A.Z + (hit.B.Z - hit.A.Z) * tb
+                ' 两侧高差小于 1mm 不影响 1mm 容差串链，略去以控制线段规模。
+                If Math.Max(Math.Abs(za0 - zb0), Math.Abs(za1 - zb1)) < 0.001 Then Continue For
+                res.Add(New SeamSpan() With {.X0 = ef.A.X, .Y0 = ef.A.Y, .Ux = ux, .Uy = uy,
+                                             .S0 = sa, .S1 = sb, .Za0 = za0, .Za1 = za1,
+                                             .Zb0 = zb0, .Zb1 = zb1, .FaceId = ef.Face.Id})
+            Next
+        Next
+        Return res
+    End Function
+
+    ''' <summary>封缝条与地形数模精确求交（解析平面裁剪），把补缝交线段连同归属面号追加进 segs/segFaces。</summary>
+    Private Sub AppendSeamCurtainSegs(pieces As List(Of BandPiece),
+                                      segs As List(Of Point3d()), segFaces As List(Of Integer))
+        Dim spans As List(Of SeamSpan) = BuildPieceSeamSpans(pieces)
+        If spans.Count = 0 OrElse _model Is Nothing Then Return
+        _model.EnsureTinPlanes()
+        For Each sp As SeamSpan In spans
+            Dim xa0 As Double = sp.X0 + sp.Ux * sp.S0, ya0 As Double = sp.Y0 + sp.Uy * sp.S0
+            Dim xa1 As Double = sp.X0 + sp.Ux * sp.S1, ya1 As Double = sp.Y0 + sp.Uy * sp.S1
+            Dim minX As Double = Math.Min(xa0, xa1), maxX As Double = Math.Max(xa0, xa1)
+            Dim minY As Double = Math.Min(ya0, ya1), maxY As Double = Math.Max(ya0, ya1)
+            For ti As Integer = 0 To _model.Triangles.Count - 1
+                Dim tr As TerrainTriangle = _model.Triangles(ti)
+                If tr.I < 0 OrElse tr.J < 0 OrElse tr.K < 0 Then Continue For
+                If tr.I >= _model.Points.Count OrElse tr.J >= _model.Points.Count OrElse tr.K >= _model.Points.Count Then Continue For
+                If Not _model.planeValid(ti) Then Continue For
+                Dim a As TerrainPoint = _model.Points(tr.I), b As TerrainPoint = _model.Points(tr.J), c As TerrainPoint = _model.Points(tr.K)
+                If Math.Max(a.X, Math.Max(b.X, c.X)) < minX OrElse Math.Min(a.X, Math.Min(b.X, c.X)) > maxX OrElse
+                   Math.Max(a.Y, Math.Max(b.Y, c.Y)) < minY OrElse Math.Min(a.Y, Math.Min(b.Y, c.Y)) > maxY Then Continue For
+                Dim tLo As Double, tHi As Double
+                If Not ClipToTriCoords(a.X, a.Y, b.X, b.Y, c.X, c.Y, sp.X0, sp.Y0, sp.Ux, sp.Uy, tLo, tHi) Then Continue For
+                Dim lo As Double = Math.Max(sp.S0, tLo), hi As Double = Math.Min(sp.S1, tHi)
+                If hi - lo <= 0.00001 Then Continue For
+                Dim slopeD As Double = ((sp.Za1 - sp.Za0) - (sp.Zb1 - sp.Zb0)) / (sp.S1 - sp.S0)
+                Dim cuts As New List(Of Double)() From {lo, hi}
+                If Math.Abs(slopeD) > 1.0E-12 Then
+                    Dim sc As Double = lo - ((sp.Za0 - sp.Zb0) + slopeD * (lo - sp.S0)) / slopeD
+                    If sc > lo + 0.000001 AndAlso sc < hi - 0.000001 Then cuts.Add(sc)
+                End If
+                cuts.Sort()
+                For k As Integer = 0 To cuts.Count - 2
+                    Dim r0 As Double = cuts(k), r1 As Double = cuts(k + 1)
+                    If r1 - r0 <= 0.00001 Then Continue For
+                    Dim w0 As Double = (r0 - sp.S0) / (sp.S1 - sp.S0), w1 As Double = (r1 - sp.S0) / (sp.S1 - sp.S0)
+                    Dim zaA As Double = sp.Za0 + (sp.Za1 - sp.Za0) * w0, zaB As Double = sp.Za0 + (sp.Za1 - sp.Za0) * w1
+                    Dim zbA As Double = sp.Zb0 + (sp.Zb1 - sp.Zb0) * w0, zbB As Double = sp.Zb0 + (sp.Zb1 - sp.Zb0) * w1
+                    Dim lowA As Double = Math.Min(zaA, zbA), lowB As Double = Math.Min(zaB, zbB)
+                    Dim highA As Double = Math.Max(zaA, zbA), highB As Double = Math.Max(zaB, zbB)
+                    Dim px0 As Double = sp.X0 + sp.Ux * r0, py0 As Double = sp.Y0 + sp.Uy * r0
+                    Dim px1 As Double = sp.X0 + sp.Ux * r1, py1 As Double = sp.Y0 + sp.Uy * r1
+                    Dim tzA As Double = _model.planeP(ti) * px0 + _model.planeQ(ti) * py0 + _model.planeR(ti)
+                    Dim tzB As Double = _model.planeP(ti) * px1 + _model.planeQ(ti) * py1 + _model.planeR(ti)
+                    Dim u0 As Double = 0.0, u1 As Double = 1.0
+                    For m As Integer = 0 To 1
+                        Dim g0 As Double = If(m = 0, tzA - lowA, highA - tzA) + 1.0E-9
+                        Dim g1 As Double = If(m = 0, tzB - lowB, highB - tzB)
+                        Dim gd As Double = g1 - (g0 - 1.0E-9)
+                        If Math.Abs(gd) < 1.0E-14 Then
+                            If g0 < 0.0 Then u1 = -1.0
+                        Else
+                            Dim uc As Double = -g0 / gd
+                            If gd > 0.0 Then u0 = Math.Max(u0, uc) Else u1 = Math.Min(u1, uc)
+                        End If
+                    Next
+                    If u1 - u0 <= 1.0E-6 Then Continue For
+                    Dim sA As Double = r0 + (r1 - r0) * u0, sB As Double = r0 + (r1 - r0) * u1
+                    Dim ax As Double = sp.X0 + sp.Ux * sA, ay As Double = sp.Y0 + sp.Uy * sA
+                    Dim bx As Double = sp.X0 + sp.Ux * sB, by As Double = sp.Y0 + sp.Uy * sB
+                    Dim pA As New Point3d(ax, ay, _model.planeP(ti) * ax + _model.planeQ(ti) * ay + _model.planeR(ti))
+                    Dim pB As New Point3d(bx, by, _model.planeP(ti) * bx + _model.planeQ(ti) * by + _model.planeR(ti))
+                    If pA.DistanceTo(pB) <= 0.00001 Then Continue For
+                    segs.Add(New Point3d() {pA, pB})
+                    segFaces.Add(sp.FaceId)
+                Next
+            Next
+        Next
+    End Sub
 
 
 
@@ -3261,6 +3518,8 @@ Partial Public Class Command_SweepSlope
                     For Each pg As BandPiece In gPieces
                         Dim a As Double = 0.0, b As Double = 0.0, c As Double = 0.0
                         If Not AdvancedDiffCoeffs(f, g, pf, pg, a, b, c) Then Continue For
+                        ' 两平面平行或共面时差值不随 (t,v) 变化：共面时互裁会把重叠区两侧同时挖空，直接跳过。
+                        If Math.Abs(a) + Math.Abs(b) < 1.0E-9 Then Continue For
                         Dim poly As List(Of Double()) = PiecePolyInFace(pg, f)
                         If poly.Count < 3 Then Continue For
                         ' 挖方取低、填方取高：对方更优的一侧从本带域里让出去。
@@ -3320,8 +3579,8 @@ Partial Public Class Command_SweepSlope
             ' 重叠部分交给 ClipConcaveSeams 按两张真平面互裁；角平分截断在宽坡面时会把带域翻转。
             If ConcavePeer(f, faces, True) IsNot Nothing Then alS = 0.0
             If ConcavePeer(f, faces, False) IsNot Nothing Then alE = 0.0
-            ' 两端截面的平面坐标仍按角平分截面域，高程按两截面之间直纹插值：
-            ' 这样相邻面在同一截面上高程严格相等，纵坡不同也不会在转角处断坡口线或跳马道。
+            ' 面片平面域仍按原角平分/法向截面线（凹凸角平面范围与旧版完全一致，不产生重叠或缺口）；
+            ' 高程统一走 FaceZAt 真平面，Ruled* 仅保留截面线方程供端边封口与延伸片裁剪使用。
             f.RuledReady = True
             f.RuledTS0 = ts0 : f.RuledTE0 = te0 : f.RuledAlS = alS : f.RuledAlE = alE
             f.RuledCSZ = cS.Z : f.RuledCEZ = cE.Z
@@ -3799,6 +4058,10 @@ Partial Public Class Command_SweepSlope
                 coveredPlanArea += covered
                 gq.CutVolume += v(0)
                 gq.FillVolume += v(1)
+                If part = "场平" Then
+                    gq.FieldCutVolume += v(0)
+                    gq.FieldFillVolume += v(1)
+                End If
                 nTri += 1
             Next
         Next
@@ -3857,7 +4120,7 @@ Partial Public Class Command_SweepSlope
             Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
             Dim btr As BlockTableRecord = CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForWrite), BlockTableRecord)
             Dim tableNotes As New List(Of String) From {
-                "净方量：" & Num(fillV - cutV) & " m³（填方−挖方，正为填方，负为挖方）", "", "", ""}
+                "净方量：" & Num(fillV - cutV) & " m³（填方−挖方，正为填方，负为挖方）；场平挖填方量单独统计，不含在边坡挖方量、边坡填方量内", "", "", ""}
             DrawTableColumn(tr, db, btr, dts, titles, pos.Value.X, pos.Value.Y, 3.0, tableNotes)
             tr.Commit()
         End Using
@@ -3907,17 +4170,22 @@ Partial Public Class Command_SweepSlope
     Private Shared Function BuildDsnVolumeTable(qty As Dictionary(Of Integer, GroupQuantity),
                                                 groups As List(Of SlopeGroup)) As System.Data.DataTable
         Dim dt As New System.Data.DataTable("边坡工程量")
-        For Each h As String In New String() {"边坡编号", "边坡名称", "边坡类型", "挖方量(m³)", "填方量(m³)"}
+        For Each h As String In New String() {"边坡编号", "边坡名称", "边坡类型", "边坡挖方量(m³)", "边坡填方量(m³)",
+                                              "场平挖方量(m³)", "场平填方量(m³)"}
             dt.Columns.Add(h, If(h.EndsWith("(m³)", StringComparison.Ordinal), GetType(Decimal), GetType(String)))
         Next
-        Dim sumCut As Double = 0.0, sumFill As Double = 0.0
+        ' 场平挖填方量从边坡挖方量、边坡填方量中扣出单列：四列互不重复，边坡两列 + 场平两列 = 该段总方量。
+        Dim sumCut As Double = 0.0, sumFill As Double = 0.0, sumFCut As Double = 0.0, sumFFill As Double = 0.0
         For Each g As SlopeGroup In groups
             Dim q As GroupQuantity = Nothing
             If Not qty.TryGetValue(g.No, q) OrElse q Is Nothing Then q = New GroupQuantity()
-            dt.Rows.Add(g.No.ToString(), g.Name, g.Type, Num(-q.CutVolume), Num(q.FillVolume))
+            dt.Rows.Add(g.No.ToString(), g.Name, g.Type,
+                        Num(-(q.CutVolume - q.FieldCutVolume)), Num(q.FillVolume - q.FieldFillVolume),
+                        Num(-q.FieldCutVolume), Num(q.FieldFillVolume))
             sumCut += q.CutVolume : sumFill += q.FillVolume
+            sumFCut += q.FieldCutVolume : sumFFill += q.FieldFillVolume
         Next
-        dt.Rows.Add("合计", "", "", Num(-sumCut), Num(sumFill))
+        dt.Rows.Add("合计", "", "", Num(-sumCut), Num(sumFill), Num(-sumFCut), Num(sumFFill))
         Return dt
     End Function
 
@@ -4291,12 +4559,15 @@ Partial Public Class Command_SweepSlope
         _planNodesDt = NewPlanNodeTable()
         Dim nSlope As Integer = 0, nBerm As Integer = 0, lineNo As Integer = 0
         Dim nMiss As Integer = 0
+        Dim nRidge As Integer = 0
         Using tr As Transaction = db.TransactionManager.StartTransaction()
             Dim btr As BlockTableRecord = CType(tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite), BlockTableRecord)
             Dim lidSlope As ObjectId = TextHelper.EnsureLayer(db, tr, SLOPE_LINE_LAYER, CUT_ACI)
             Dim lidBerm As ObjectId = TextHelper.EnsureLayer(db, tr, BERM_LINE_LAYER, CUT_ACI)
+            Dim lidRidge As ObjectId = TextHelper.EnsureLayer(db, tr, FIELD_RIDGE_LAYER, CUT_ACI)
             ClearToeLayer(tr, btr, lidSlope)
             ClearToeLayer(tr, btr, lidBerm)
+            ClearToeLayer(tr, btr, lidRidge)
             XDataHelper.EnsureRegApp(db, tr, CUT_XDATA_APP)
             For Each b As DsnFeatureBucket In buckets.Values
                 Dim f As DesignFace = b.Face
@@ -4349,6 +4620,23 @@ Partial Public Class Command_SweepSlope
                                      " dToe=" & d1.ToString("F3") & ")")
                 Next
             Next
+            ' 场平棱线：两张场平面（起点水平延伸）互相裁切求交的棱线，BSSEC/BSXS 基于线的剖切靠它得到场平折点
+            For Each rb As FieldRidgeBucket In BuildFieldRidgeBuckets(_dsnCachePatches, _dsnCacheFaces).Values
+                Dim aciR As Short = If(rb.IsCut, CUT_ACI, FILL_ACI)
+                For Each chain As List(Of Point3d) In ChainDsnFeatureSegments(rb.Segs, 0.05)
+                    If chain.Count < 2 Then Continue For
+                    Dim colR As New Point3dCollection()
+                    For Each p As Point3d In chain : colR.Add(p) : Next
+                    Dim plR As New Polyline3d(Poly3dType.SimplePoly, colR, False)
+                    plR.LayerId = lidRidge
+                    plR.ColorIndex = aciR
+                    btr.AppendEntity(plR)
+                    tr.AddNewlyCreatedDBObject(plR, True)
+                    TagFieldRidge(plR, rb.GroupNo, rb.GroupType)
+                    nRidge += 1
+                Next
+            Next
+            _dsnRidgeCount = nRidge
             tr.Commit()
         End Using
         fdiag.Insert(0, "=== 特征线诊断（从设计曲面提取）=== 边坡线 " & nSlope & " 条、马道线 " & nBerm &
@@ -4357,6 +4645,7 @@ Partial Public Class Command_SweepSlope
         If Not _dsnSilent Then
             ed.WriteMessage(vbLf & prefix_name & "特征线已落图（三维多段线 + XData）：边坡线 " & nSlope & " 条（" &
                             SLOPE_LINE_LAYER & "）、马道线 " & nBerm & " 条（" & BERM_LINE_LAYER &
+                            "）、场平棱线 " & nRidge & " 条（" & FIELD_RIDGE_LAYER &
                             "）；dt_plan_line/dt_plan_node 已回填，BSELV/BSPLN 可直接使用。")
         End If
         _dsnPlanReady = True
@@ -4368,6 +4657,116 @@ Partial Public Class Command_SweepSlope
             _dsnPlanDbPtr = IntPtr.Zero
         End Try
     End Sub
+
+    ' ===== 场平棱线（场平面互相裁切求交的棱线）=====
+
+    ''' <summary>两侧面片沿场平棱线离散的横向容差(m)：略有错位也按同一条棱线处理。</summary>
+    Private Const RIDGE_OFF_TOL As Double = 0.02
+    ''' <summary>共线方向容差（单位方向叉积上限）：超过就认为不共线。</summary>
+    Private Const RIDGE_PAR_TOL As Double = 0.01
+    ''' <summary>场平棱线最短长度(m)：再短的当作折角处的点接缝丢掉。</summary>
+    Private Const RIDGE_MIN_LEN As Double = 0.05
+    ''' <summary>两张场平面法向叉积下限（夹角正弦）：低于它按同一平面处理（平接缝不出棱线）。</summary>
+    Private Const RIDGE_FOLD_TOL As Double = 0.002
+
+    ''' <summary>场平面片的一条边：两端点、所属面号（faces 下标）、面片法向。</summary>
+    Private Class FieldRidgeEdge
+        Public A As Point3d, B As Point3d
+        Public Strip As Integer
+        Public Nx As Double, Ny As Double, Nz As Double
+    End Class
+
+    ''' <summary>一个边坡（边坡编号 + 挖填）的场平棱线段。</summary>
+    Private Class FieldRidgeBucket
+        Public GroupNo As Integer
+        Public GroupType As String
+        Public IsCut As Boolean
+        Public Segs As New List(Of DsnFeatureSeg)()
+    End Class
+
+    ''' <summary>
+    ''' 场平棱线提取：场平面（IsField）互相裁切求交后，两张不同面的面片沿交线拼接，
+    ''' 交线就是两侧面片边界上共线重叠的那一段。逐对比较不同面号的场平面片边取重叠段，
+    ''' 两片法向相同（平接）的不算。按边坡编号 + 挖填分组返回，交给 ChainDsnFeatureSegments 串线落图。
+    ''' </summary>
+    Private Shared Function BuildFieldRidgeBuckets(patches As List(Of Patch3), faces As List(Of DesignFace)) As Dictionary(Of String, FieldRidgeBucket)
+        Dim res As New Dictionary(Of String, FieldRidgeBucket)()
+        If patches Is Nothing OrElse faces Is Nothing Then Return res
+        Dim edges As New List(Of FieldRidgeEdge)()
+        For Each q As Patch3 In patches
+            If q Is Nothing OrElse q.Strip < 0 OrElse q.Strip >= faces.Count Then Continue For
+            If Not faces(q.Strip).IsField Then Continue For
+            ' 面片法向：按前三点定平面（面片本身是平的）
+            Dim e1x As Double = q.P1.X - q.P0.X, e1y As Double = q.P1.Y - q.P0.Y, e1z As Double = q.P1.Z - q.P0.Z
+            Dim e2x As Double = q.P2.X - q.P0.X, e2y As Double = q.P2.Y - q.P0.Y, e2z As Double = q.P2.Z - q.P0.Z
+            Dim nx As Double = e1y * e2z - e1z * e2y
+            Dim ny As Double = e1z * e2x - e1x * e2z
+            Dim nz As Double = e1x * e2y - e1y * e2x
+            Dim nl As Double = Math.Sqrt(nx * nx + ny * ny + nz * nz)
+            If nl < 1.0E-12 Then Continue For
+            nx /= nl : ny /= nl : nz /= nl
+            Dim pts As New List(Of Point3d) From {q.P0, q.P1, q.P2}
+            If q.Quad Then pts.Add(q.P3)
+            For k As Integer = 0 To pts.Count - 1
+                Dim a As Point3d = pts(k), b As Point3d = pts((k + 1) Mod pts.Count)
+                If PlanDist(a, b) < RIDGE_MIN_LEN Then Continue For
+                edges.Add(New FieldRidgeEdge() With {.A = a, .B = b, .Strip = q.Strip, .Nx = nx, .Ny = ny, .Nz = nz})
+            Next
+        Next
+        For i As Integer = 0 To edges.Count - 1
+            Dim ed1 As FieldRidgeEdge = edges(i)
+            Dim dx1 As Double = ed1.B.X - ed1.A.X, dy1 As Double = ed1.B.Y - ed1.A.Y
+            Dim len1 As Double = Math.Sqrt(dx1 * dx1 + dy1 * dy1)
+            Dim ux As Double = dx1 / len1, uy As Double = dy1 / len1
+            Dim x0 As Double = Math.Min(ed1.A.X, ed1.B.X), x1 As Double = Math.Max(ed1.A.X, ed1.B.X)
+            Dim y0 As Double = Math.Min(ed1.A.Y, ed1.B.Y), y1 As Double = Math.Max(ed1.A.Y, ed1.B.Y)
+            For j As Integer = i + 1 To edges.Count - 1
+                Dim ed2 As FieldRidgeEdge = edges(j)
+                If ed2.Strip = ed1.Strip Then Continue For
+                ' 同一平面（法向平行）是平接缝，不是棱线
+                Dim cx As Double = ed1.Ny * ed2.Nz - ed1.Nz * ed2.Ny
+                Dim cy As Double = ed1.Nz * ed2.Nx - ed1.Nx * ed2.Nz
+                Dim cz As Double = ed1.Nx * ed2.Ny - ed1.Ny * ed2.Nx
+                If cx * cx + cy * cy + cz * cz < RIDGE_FOLD_TOL * RIDGE_FOLD_TOL Then Continue For
+                If Math.Max(ed2.A.X, ed2.B.X) < x0 - RIDGE_OFF_TOL OrElse Math.Min(ed2.A.X, ed2.B.X) > x1 + RIDGE_OFF_TOL OrElse
+                   Math.Max(ed2.A.Y, ed2.B.Y) < y0 - RIDGE_OFF_TOL OrElse Math.Min(ed2.A.Y, ed2.B.Y) > y1 + RIDGE_OFF_TOL Then Continue For
+                Dim dx2 As Double = ed2.B.X - ed2.A.X, dy2 As Double = ed2.B.Y - ed2.A.Y
+                Dim len2 As Double = Math.Sqrt(dx2 * dx2 + dy2 * dy2)
+                If Math.Abs(ux * dy2 - uy * dx2) > RIDGE_PAR_TOL * len2 Then Continue For
+                If Math.Abs(ux * (ed2.A.Y - ed1.A.Y) - uy * (ed2.A.X - ed1.A.X)) > RIDGE_OFF_TOL OrElse
+                   Math.Abs(ux * (ed2.B.Y - ed1.A.Y) - uy * (ed2.B.X - ed1.A.X)) > RIDGE_OFF_TOL Then Continue For
+                Dim r0 As Double = (ed2.A.X - ed1.A.X) * ux + (ed2.A.Y - ed1.A.Y) * uy
+                Dim r1 As Double = (ed2.B.X - ed1.A.X) * ux + (ed2.B.Y - ed1.A.Y) * uy
+                Dim lo As Double = Math.Max(0.0, Math.Min(r0, r1)), hi As Double = Math.Min(len1, Math.Max(r0, r1))
+                If hi - lo < RIDGE_MIN_LEN Then Continue For
+                Dim pa As Point3d = RidgePoint(ed1, ed2, lo / len1)
+                Dim pb As Point3d = RidgePoint(ed1, ed2, hi / len1)
+                Dim f As DesignFace = faces(ed1.Strip)
+                Dim key As String = f.GroupNo & "|" & If(f.IsCut, 1, 0)
+                Dim bk As FieldRidgeBucket = Nothing
+                If Not res.TryGetValue(key, bk) Then
+                    bk = New FieldRidgeBucket() With {.GroupNo = f.GroupNo, .GroupType = f.GroupType, .IsCut = f.IsCut}
+                    res(key) = bk
+                End If
+                bk.Segs.Add(New DsnFeatureSeg() With {.A = pa, .B = pb, .FaceId = ed1.Strip})
+            Next
+        Next
+        Return res
+    End Function
+
+    ''' <summary>棱线上一点：平面位置取 ed1 上 t 处，高程取两侧边在该位置内插值的均值。</summary>
+    Private Shared Function RidgePoint(ed1 As FieldRidgeEdge, ed2 As FieldRidgeEdge, t As Double) As Point3d
+        Dim x As Double = ed1.A.X + (ed1.B.X - ed1.A.X) * t
+        Dim y As Double = ed1.A.Y + (ed1.B.Y - ed1.A.Y) * t
+        Dim z1 As Double = ed1.A.Z + (ed1.B.Z - ed1.A.Z) * t
+        Dim dx As Double = ed2.B.X - ed2.A.X, dy As Double = ed2.B.Y - ed2.A.Y
+        Dim l2 As Double = dx * dx + dy * dy
+        Dim u As Double = If(l2 < 1.0E-18, 0.0, ((x - ed2.A.X) * dx + (y - ed2.A.Y) * dy) / l2)
+        If u < 0.0 Then u = 0.0
+        If u > 1.0 Then u = 1.0
+        Dim z2 As Double = ed2.A.Z + (ed2.B.Z - ed2.A.Z) * u
+        Return New Point3d(x, y, 0.5 * (z1 + z2))
+    End Function
 
     ''' <summary>
     ''' 按 TOEDSN 缓存的设计曲面重新生成并回填 dt_plan_line / dt_plan_node（不落图）。
@@ -4810,10 +5209,11 @@ Partial Public Class Command_SweepSlope
     End Function
 
     ''' <summary>
-    ''' 悬停时按需计算单个桩号的横剖面：与裁剪设计面片求交得到坡面链（空档插 NaN 断线），
+    ''' 悬停时按需计算单个桩号的横剖面：只与当前边坡段的设计面片求交得到坡面链（空档插 NaN 断线），
     ''' 再沿同一偏距方向采样地形。成本只发生在鼠标真正悬停命中的桩号，不再打开预览就批量算 600 条。
+    ''' triGroups 与 tris 一一对应，记录每片三角的边坡编号；没有段归属（0）时不筛选。
     ''' </summary>
-    Private Shared Function BuildDsnPreviewProfile(sta As Double, tris As List(Of Point3d()),
+    Private Shared Function BuildDsnPreviewProfile(sta As Double, tris As List(Of Point3d()), triGroups As List(Of Integer),
                                                    verts As List(Of Point3d), model As TerrainModel,
                                                    faces As List(Of DesignFace)) As PreviewProfile
         If tris Is Nothing OrElse tris.Count = 0 OrElse verts Is Nothing OrElse
@@ -4821,12 +5221,12 @@ Partial Public Class Command_SweepSlope
         ' 桩号跟随按当前桩号的挖/填类型选对应放坡侧：
         ' 原实现固定取第一张面的 side，挖方侧和填方侧方向相反时，挖方边坡桩号跟随就会失效。
         Dim isFill As Boolean = DsnFillAtStation(faces, sta)
-        Dim side As Integer = -1
+        Dim side As Integer = -1, gno As Integer = 0
         For Each f As DesignFace In faces
             If f.Kind <> 0 Then Continue For
             If f.IsCut = isFill Then Continue For
             If sta < f.Station0 - 0.05 OrElse sta > f.Station1 + 0.05 Then Continue For
-            side = f.Side
+            side = f.Side : gno = f.GroupNo
             Exit For
         Next
         If side = -1 Then
@@ -4837,14 +5237,16 @@ Partial Public Class Command_SweepSlope
         Dim ax As Double = 0.0, ay As Double = 0.0, az As Double = 0.0, tx As Double = 0.0, ty As Double = 0.0
         If Not DsnStationFrame(verts, sta, side, ax, ay, az, tx, ty) Then Return Nothing
         Dim dirx As Double = If(side > 0, -ty, ty), diry As Double = If(side > 0, tx, -tx)
+        ' 剖线两侧都切：放坡侧是坡面，纵线另一侧是起点水平延伸的场平面（偏距为负）。
+        ' 只保留放坡侧会让场平面在剖面图里永远不出现。
         Dim segs As New List(Of Double())()
-        For Each tri As Point3d() In tris
+        For i As Integer = 0 To tris.Count - 1
+            If gno > 0 AndAlso triGroups(i) <> gno Then Continue For
+            Dim tri As Point3d() = tris(i)
             Dim ta As Double = 0.0, tb As Double = 0.0
             If Not ClipToTri(New Double() {tri(0).X, tri(1).X, tri(2).X},
                              New Double() {tri(0).Y, tri(1).Y, tri(2).Y},
                              ax, ay, dirx, diry, ta, tb) Then Continue For
-            If tb <= 1.0E-9 Then Continue For
-            If ta < 0.0 Then ta = 0.0
             If tb <= ta + 1.0E-9 Then Continue For
             Dim xa As Double = ax + dirx * ta, ya As Double = ay + diry * ta
             Dim xb As Double = ax + dirx * tb, yb As Double = ay + diry * tb
@@ -4871,6 +5273,7 @@ Partial Public Class Command_SweepSlope
         Next
         If chain.Count < 2 Then Return Nothing
         If chain(0)(0) > 0.01 Then chain.Insert(0, New Double() {0.0, az})
+        ' 坡高只看放坡侧的坡口点（偏距最大的节点）；场平面的外边缘在负偏距侧，不参与。
         Dim oMax As Double = 0.0
         Dim toeZ As Double = Double.NaN
         For Each nd As Double() In chain
@@ -4882,9 +5285,15 @@ Partial Public Class Command_SweepSlope
             .Station = sta, .IsFill = isFill, .GroupNo = 0,
             .X = ax, .Y = ay, .DesignZ = az, .DirX = dirx, .DirY = diry, .ToeZ = toeZ}
         For Each nd As Double() In chain : prof.Chain.Add(nd) : Next
-        Dim endO As Double = oMax * 1.05 + 2.0
-        Dim stepO As Double = Math.Max(0.5, endO / 120.0)
-        Dim o As Double = 0.0
+        ' 地形线范围：放坡侧到坡口线外 8 m；纵线另一侧有场平时到交地点外 8 m，没有场平时从中桩往放坡反向外扩 8 m。
+        Dim oMin As Double = 0.0
+        For Each nd As Double() In chain
+            If Not Double.IsNaN(nd(1)) AndAlso nd(0) < oMin - 0.01 Then oMin = nd(0)
+        Next
+        Dim startO As Double = If(oMin < -0.01, oMin, 0.0) - 8.0
+        Dim endO As Double = oMax + 8.0
+        Dim stepO As Double = Math.Max(0.5, (endO - startO) / 120.0)
+        Dim o As Double = startO
         While o <= endO + 1.0E-9
             Dim gz As Double? = model.ElevateAtD(ax + dirx * o, ay + diry * o, False)
             prof.Terrain.Add(New Double() {o, If(gz.HasValue, gz.Value, Double.NaN)})

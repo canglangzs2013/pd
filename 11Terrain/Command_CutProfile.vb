@@ -30,14 +30,6 @@ Partial Public Class Command_SweepSlope
     Private Const CP_MERGE_TOL As Double = 1.0E-3
     ''' <summary>求交前包围盒粗筛外扩（m）：几何上不需要余量，只防浮点擦边。</summary>
     Private Const CP_BOX_TOL As Double = 1.0E-6
-    ''' <summary>设计线断开阈值（m）：两交点相距过远说明中间没有线可依，断开而不拉假连线。</summary>
-    Private Const CP_DESIGN_GAP As Double = 60.0
-    ''' <summary>设计线收口搜索步长（m）。</summary>
-    Private Const CP_TIE_STEP As Double = 0.25
-    ''' <summary>设计线收口最远延长距离（m）：超过还没交地就不猜了。</summary>
-    Private Const CP_TIE_MAX As Double = 30.0
-    ''' <summary>设计线端点已在地面上（m）的判定容差，小于它不再收口。</summary>
-    Private Const CP_TIE_TOL As Double = 0.05
 
     <CommandMethod("BSSEC")>
     Public Sub CutProfile3D()
@@ -51,13 +43,14 @@ Partial Public Class Command_SweepSlope
             ed.WriteMessage(vbLf & prefix_name & "未绑定数模，请先加载 TIN（tinbld / tinset）。")
             Return
         End If
-        ' 数据源：图上带「HW地形剖切」属性、对象类型为本工具线之一的三维线（严格口径，不看图层兜底）
+        ' 数据源：图上带「HW_terrain」属性、对象类型为本工具六类线（坡口线/场平坡口线/马道线/边坡线/设计纵线/场平棱线）
+        ' 的三维线全部参与剖切；当前放坡不产轮廓线，不再读轮廓（严格口径，不看图层兜底）
         Dim inp As TrimRay3dInput = ReadTrimRay3dLines(New Preview3DData(), strict:=True, includeContours:=False)
         Dim lineCnt As Integer = CutLinesOf(inp).Count
         If lineCnt = 0 Then
             ed.WriteMessage(vbLf & prefix_name & "图上没有可剖切的三维线。" & vbLf &
-                            "只剖带属性「程序名 " & CUT_XDATA_APP & "、对象类型 坡口线/马道线/边坡线/设计纵线」的线，" &
-                            "请先运行 BSRAY 生成本工具箱的三维线。")
+                            "只剖带属性「程序名 " & CUT_XDATA_APP & "、对象类型 坡口线/场平坡口线/马道线/边坡线/设计纵线/场平棱线」的线，" &
+                            "请先运行 BSRAY/BSADV 生成本工具箱的三维线。")
             Return
         End If
 
@@ -88,7 +81,8 @@ Partial Public Class Command_SweepSlope
                                    terrain As TerrainModel, inp As TrimRay3dInput,
                                    Optional scale As Double = 1000.0,
                                    Optional topNote As String = "") As Boolean
-        Dim design As List(Of SectionPlotter.ProfilePoint) = CutDesignProfile(verts, inp, terrain)
+        Dim design As List(Of SectionPlotter.ProfilePoint) = CutDesignProfile(verts, inp)
+        ' 设计线只按图上三维线求交串点，不再按 3D 面覆盖范围断开；空档只按相邻不同边坡的坡口线判。
         Dim curves As New List(Of SectionPlotter.ProfileCurve)()
         Dim areaCut As Double = 0.0, areaFill As Double = 0.0, totalLen As Double = 0.0
         Dim minElev As Double = Double.MaxValue
@@ -110,14 +104,15 @@ Partial Public Class Command_SweepSlope
         ed.WriteMessage(vbLf & prefix_name & "剖切长度 " & FmtNum(totalLen) & " m；挖方面积 " & FmtNum(areaCut) &
                         " m²，填方面积 " & FmtNum(areaFill) & " m²（地面线沿数模边求交，设计线沿图上三维线求交，均无采样步长误差）")
         If design Is Nothing OrElse design.Count < 2 Then
-            ed.WriteMessage(vbLf & prefix_name & "剖切线上没有压到设计坡面（轮廓/边坡/马道/坡口线或设计纵线），仅剖出地面线。")
+            ed.WriteMessage(vbLf & prefix_name & "剖切线上没有压到设计坡面（边坡/马道/坡口/场平坡口/场平棱线或设计纵线），仅剖出地面线。")
         Else
             Dim toeCnt As Integer = 0
             For Each q As SectionPlotter.ProfilePoint In design
-                If q.Kind = KIND_TOE Then toeCnt += 1
+                If IsToeKind(q.Kind) Then toeCnt += 1
             Next
             ed.WriteMessage(vbLf & prefix_name & "设计线由图上三维线求交得到，交点 " & design.Count &
-                            " 个（落在坡口线上的 " & toeCnt & " 个，其中相邻成空档 " & ToeGapsOf(design).Count & " 段不连线）。")
+                            " 个（落在坡口线/场平坡口线上的 " & toeCnt & " 个；不连线段：相邻不同边坡的坡口线 " & ToeGapsOf(design).Count &
+                            " 段）。")
         End If
         ed.WriteMessage(vbLf & "✅ " & prefix_name & "剖面图已绘制（地面线 " & CP_LINE_GROUND &
                         "，设计面线 " & CP_LINE_DESIGN & "；比例 1:" & scale.ToString("0") & "）")
@@ -133,8 +128,8 @@ Partial Public Class Command_SweepSlope
     End Function
 
     ''' <summary>
-    ''' 参与剖切的三维线：边坡线 / 马道线 / 坡口线 / 设计纵线（节点高程已赋 Z），每条带自身类型。
-    ''' 轮廓线不再参与基于设计线的剖切（BSSEC / BSXS 共用）。
+    ''' 参与剖切的三维线（BSSEC / BSXS 共用）：边坡线 / 马道线 / 坡口线 / 场平坡口线 / 场平棱线 / 设计纵线，全部要剖到。
+    ''' 当前放坡（BSRAY/BSADV）不产轮廓线，轮廓不参与基于设计线的剖切。
     ''' </summary>
     Friend Shared Function CutLinesOf(inp As TrimRay3dInput) As List(Of TrimRay3dLine)
         Dim all As New List(Of TrimRay3dLine)()
@@ -150,13 +145,12 @@ Partial Public Class Command_SweepSlope
     ''' <summary>
     ''' 一条剖面折线与图上三维线求交，返回按桩号升序的设计点（桩号, 高程, 来源类型）。
     ''' 交点平面位置落在线上、高程沿该线内插，所以交点是坡面上的真点：
-    ''' 坡面折点由边坡线/马道线/坡口线给出，断面级采样由轮廓线给出，坡面起点由设计纵线给出。
-    ''' 每条点的类型取自线的 XData 程序名（见 LineKindOf），供「两条坡口线之间不连线」判定。
-    ''' 桩号 = 沿剖面折线的平面累计长度。给了数模时再把外端沿末级坡面收到地面（CloseToGround），
-    ''' 斜切处设计线不会悬空。
+    ''' 坡面折点由边坡线/马道线/坡口线/场平坡口线/场平棱线给出（当前放坡不产轮廓线，不参与），坡面起点由设计纵线给出。
+    ''' 每条点的类型取自线的属性对象类型（见 CutKindOf），坡口类点还带线的边坡编号，
+    ''' 供「相邻坡口线不同边坡才不连线」判定。
+    ''' 桩号 = 沿剖面折线的平面累计长度。设计线只按图上三维线交点成折线，末端不再自动延长收口到地面。
     ''' </summary>
-    Friend Shared Function CutDesignProfile(verts As List(Of Point3d), inp As TrimRay3dInput,
-                                            Optional terrain As TerrainModel = Nothing) As List(Of SectionPlotter.ProfilePoint)
+    Friend Shared Function CutDesignProfile(verts As List(Of Point3d), inp As TrimRay3dInput) As List(Of SectionPlotter.ProfilePoint)
         Dim res As New List(Of SectionPlotter.ProfilePoint)()
         Dim lines As List(Of TrimRay3dLine) = CutLinesOf(inp)
         Dim cum As Double = 0.0
@@ -171,57 +165,7 @@ Partial Public Class Command_SweepSlope
             End If
             cum += len
         Next
-        Return CloseToGround(MergeCutPoints(res), verts, terrain)
-    End Function
-
-    ''' <summary>
-    ''' 设计线收口：剖线与轮廓不共线时（折点扇射、马道/边坡补插射线、凹点截断射线，方向都偏离法向），
-    ''' 剖线是斜着切过轮廓的，最后那个设计交点落在坡面上、并不是轮廓末端的交地点，
-    ''' 设计线因此停在半空、与地面线之间差一截（斜得越狠、级数越少越明显）。
-    ''' 处理：沿最后一坡面（末两点的坡率）向前延长，与地面线第一次相交处补一个交地点，
-    ''' 高程取数模，桩号与地面线共用同一个 → 设计线正好落在地面线上。
-    ''' 端点本来就在地面上（±CP_TIE_TOL）、无数模、或延长 CP_TIE_MAX 还不交地，都不动。
-    ''' </summary>
-    Private Shared Function CloseToGround(design As List(Of SectionPlotter.ProfilePoint),
-                                          verts As List(Of Point3d), terrain As TerrainModel) As List(Of SectionPlotter.ProfilePoint)
-        If design Is Nothing OrElse design.Count < 2 OrElse terrain Is Nothing Then Return design
-        Dim cum As New List(Of Double)()
-        cum.Add(0.0)
-        For k As Integer = 0 To verts.Count - 2
-            cum.Add(cum(k) + PlanDist(verts(k), verts(k + 1)))
-        Next
-        Dim sEnd As Double = cum(cum.Count - 1)
-        Dim n As Integer = design.Count
-        Dim s0 As Double = CDbl(design(n - 2).Station), z0 As Double = CDbl(design(n - 2).Elev)
-        Dim s1 As Double = CDbl(design(n - 1).Station), z1 As Double = CDbl(design(n - 1).Elev)
-        If s1 - s0 <= CP_TOL Then Return design
-        Dim g1 As Double? = GroundAt(verts, cum, terrain, s1)
-        If Not g1.HasValue OrElse Math.Abs(z1 - g1.Value) <= CP_TIE_TOL Then Return design
-        Dim slope As Double = (z1 - z0) / (s1 - s0)          ' 最后一坡面的坡率（沿剖线）
-        Dim sPrev As Double = s1, dPrev As Double = z1 - g1.Value
-        Dim cur As Double = s1
-        Do
-            cur = Math.Min(cur + CP_TIE_STEP, sEnd)
-            Dim g As Double? = GroundAt(verts, cum, terrain, cur)
-            If g.HasValue Then
-                Dim d As Double = z1 + slope * (cur - s1) - g.Value
-                If d * dPrev <= 0.0 Then
-                    Dim tie As Double = If(Math.Abs(dPrev - d) <= CP_TOL, sPrev, sPrev + (cur - sPrev) * dPrev / (dPrev - d))
-                    Dim gt As Double? = GroundAt(verts, cum, terrain, tie)
-                    design.Add(New SectionPlotter.ProfilePoint(CDec(tie), CDec(If(gt.HasValue, gt.Value, g.Value))))
-                    Return design
-                End If
-                sPrev = cur : dPrev = d
-            End If
-            If cur >= sEnd - CP_TOL OrElse cur - s1 > CP_TIE_MAX Then Return design
-        Loop
-    End Function
-
-    ''' <summary>剖线上某桩号处的数模地面高程；出网返回 Nothing。</summary>
-    Private Shared Function GroundAt(verts As List(Of Point3d), cum As List(Of Double),
-                                     terrain As TerrainModel, sta As Double) As Double?
-        Dim p As Point3d = PointAtStation(verts, cum, sta)
-        Return terrain.ElevateAtD(p.X, p.Y, False)
+        Return MergeCutPoints(res)
     End Function
 
     ''' <summary>
@@ -251,24 +195,34 @@ Partial Public Class Command_SweepSlope
                 Dim u As Double = (ox * dy - oy * dx) / den       ' 三维线段参数
                 If t >= -CP_TOL AndAlso t <= 1.0 + CP_TOL AndAlso u >= -CP_TOL AndAlso u <= 1.0 + CP_TOL Then
                     res.Add(New SectionPlotter.ProfilePoint(CDec(cum + t * len),
-                                                            CDec(p0.Z + (p1.Z - p0.Z) * u), ln.Kind))
+                                                            CDec(p0.Z + (p1.Z - p0.Z) * u), ln.Kind, ToeGroupOf(ln)))
                 End If
             ElseIf Math.Abs(ox * dy - oy * dx) / len <= CP_MERGE_TOL Then
                 ' 平行且贴线：把线段两端收进剖面（剖线沿轮廓/坡顶线走的情形）
                 For Each p As Point3d In New Point3d() {p0, p1}
                     Dim t As Double = ((p.X - a.X) * dx + (p.Y - a.Y) * dy) / (len * len)
                     If t >= -CP_TOL AndAlso t <= 1.0 + CP_TOL Then
-                        res.Add(New SectionPlotter.ProfilePoint(CDec(cum + t * len), CDec(p.Z), ln.Kind))
+                        res.Add(New SectionPlotter.ProfilePoint(CDec(cum + t * len), CDec(p.Z), ln.Kind, ToeGroupOf(ln)))
                     End If
                 Next
             End If
         Next
     End Sub
 
+    ''' <summary>交点带走的边坡编号：只有坡口线 / 场平坡口线才有（取自线的 XData 边坡编号），其它线给 0。</summary>
+    Private Shared Function ToeGroupOf(ln As TrimRay3dLine) As Integer
+        Return If(IsToeKind(ln.Kind), ln.GroupNo, 0)
+    End Function
+
+    ''' <summary>是不是坡口类线（主坡坡口线或场平坡口线）；两者性质不同，但都是「坡口点」。</summary>
+    Private Shared Function IsToeKind(kind As String) As Boolean
+        Return kind = KIND_TOE OrElse kind = KIND_FIELD_TOE
+    End Function
+
     ''' <summary>交点按桩号排序；同一位置被两条线各切一次（差 2cm 内）只留一个。
-    ''' 轮廓末点就在坡口线上，坡口位置必然被「坡口线」与「轮廓线」各切一次：
-    ''' 坐标/高程取其它线那个点（它才是坡面上的真点），但「这里是坡口」必须留下——
-    ''' 「相邻两点都在坡口线上就不连线」全靠这个标记，早先整点换成轮廓点，标记一丢判据永远不成立。
+    ''' 轮廓末点就在坡口线上，坡口位置必然被「坡口线/场平坡口线」与「轮廓线」各切一次：
+    ''' 坐标/高程取其它线那个点（它才是坡面上的真点），但「这里是什么坡口（坡口线还是场平坡口线）」
+    ''' 和「归属哪条边坡」必须留下——「相邻不同边坡的坡口线之间不连线」全靠这两个标记。
     ''' 正常穿过设计面时两坡口点之间隔着整条坡面（大量轮廓交点），不会因此误判成空档。</summary>
     Private Shared Function MergeCutPoints(pts As List(Of SectionPlotter.ProfilePoint)) As List(Of SectionPlotter.ProfilePoint)
         pts.Sort(Function(p, q) p.Station.CompareTo(q.Station))
@@ -279,9 +233,13 @@ Partial Public Class Command_SweepSlope
             ' （末端垂直交地：坡顶线与坡口线平面重合、高程差一整级），合并就把这段竖线抹掉了
             If k >= 0 AndAlso CDbl(q.Station) - CDbl(out(k).Station) <= CP_MERGE_TOL AndAlso
                Math.Abs(CDbl(q.Elev) - CDbl(out(k).Elev)) <= CP_MERGE_TOL Then
-                Dim toe As Boolean = (out(k).Kind = KIND_TOE) OrElse (q.Kind = KIND_TOE)
-                Dim pick As SectionPlotter.ProfilePoint = If(q.Kind <> KIND_TOE, q, out(k))
-                If toe Then pick.Kind = KIND_TOE
+                Dim prevToe As Boolean = IsToeKind(out(k).Kind)
+                Dim curToe As Boolean = IsToeKind(q.Kind)
+                Dim pick As SectionPlotter.ProfilePoint = If(Not curToe, q, out(k))
+                If prevToe OrElse curToe Then
+                    pick.Kind = If(prevToe, out(k).Kind, q.Kind)
+                    pick.ToeGroup = If(prevToe AndAlso out(k).ToeGroup <> 0, out(k).ToeGroup, q.ToeGroup)
+                End If
                 out(k) = pick
                 Continue For
             End If
@@ -313,19 +271,16 @@ Partial Public Class Command_SweepSlope
 
     ''' <summary>
     ''' 设计剖面在桩号 s 处的高程：设计点之间线性内插（交点本身就是坡面折点，折点之间是直坡面）；
-    ''' 超出两端、或落进大于 CP_DESIGN_GAP 的空档（该处坡面没有线可依）返回 NaN，剖面在此断开。
+    ''' 超出两端、或落进 blocked 空档（没有 3D 面覆盖的区间 / 相邻不同边坡的坡口线之间）返回 NaN，剖面在此断开。
     ''' </summary>
-    Friend Shared Function DesignElevAt(design As List(Of SectionPlotter.ProfilePoint), s As Double) As Double
+    Friend Shared Function DesignElevAt(design As List(Of SectionPlotter.ProfilePoint),
+                                        blocked As List(Of Double()), s As Double) As Double
         If design Is Nothing OrElse design.Count = 0 Then Return Double.NaN
         If s < CDbl(design(0).Station) - CP_TOL OrElse s > CDbl(design(design.Count - 1).Station) + CP_TOL Then Return Double.NaN
+        If InGap(blocked, s) Then Return Double.NaN
         For i As Integer = 0 To design.Count - 2
             Dim s0 As Double = CDbl(design(i).Station), s1 As Double = CDbl(design(i + 1).Station)
             If s > s1 + CP_TOL Then Continue For
-            If s1 - s0 > CP_DESIGN_GAP Then
-                If s - s0 <= CP_MERGE_TOL Then Return CDbl(design(i).Elev)
-                If s1 - s <= CP_MERGE_TOL Then Return CDbl(design(i + 1).Elev)
-                Return Double.NaN
-            End If
             If s1 - s0 <= CP_TOL Then Return CDbl(design(i).Elev)
             Dim t As Double = Math.Max(0.0, Math.Min(1.0, (s - s0) / (s1 - s0)))
             Return CDbl(design(i).Elev) + (CDbl(design(i + 1).Elev) - CDbl(design(i).Elev)) * t
@@ -337,8 +292,8 @@ Partial Public Class Command_SweepSlope
     ''' 沿线求剖面：桩号表 = 数模三角网边交点 ∪ 设计交点桩号，两条线共用同一把尺子；
     ''' 地面线在数模范围内一律画，设计线只在坡面范围内画，挖填面积只在两曲面都有值处累加
     ''' （断点之间两曲面均为平面 → 梯形即精确）。
-    ''' gaps 是额外的「设计线不连」区间（剖设计面时两片 3D 面之间本来就是空的），
-    ''' 与坡口空档一起判：区间内设计高程取 NaN，剖面在此断开、也不计挖填面积。
+    ''' gaps 是额外的「设计线不连」区间（剖设计面时是两片 3D 面之间的空档，剖设计线不传）；
+    ''' 区间内设计高程取 NaN，剖面在此断开、也不计挖填面积。
     ''' 返回 False 表示整条线上没有任何地点。
     ''' </summary>
     Private Function BuildProfile(verts As List(Of Point3d), terrain As TerrainModel,
@@ -371,9 +326,9 @@ Partial Public Class Command_SweepSlope
                 breaks.Add(CDbl(q.Station))
             Next
         End If
-        ' 两条坡口线之间：坡口线是沿坡脚的横向线，剖线连着切过两条坡口线时，它们之间的连线不是设计坡面，
-        ' 这一段设计线断开、也不计挖填面积（否则就是在两个坡脚点之间拉一条假连线）；
-        ' 剖设计面时再加上面片之间的空档，两者同一套判据
+        ' 相邻两坡口点分属不同边坡：坡口线是沿坡脚的横向线，剖线连着切过两条不同边坡的坡口线时，
+        ' 它们之间的连线不是设计坡面，这一段设计线断开、也不计挖填面积（否则就是在两个坡脚点之间拉一条假连线）；
+        ' 同一边坡的坡口线被切两次仍照常连线。剖设计面时再加上面片之间的空档，两者同一套判据
         Dim blocked As List(Of Double()) = ToeGapsOf(design)
         If gaps IsNot Nothing Then blocked.AddRange(gaps)
         ' 空档里补一个桩号：两点之间若正好没有别的采样点，只靠端点判定命中不了空档，假连线照样画出来
@@ -392,8 +347,7 @@ Partial Public Class Command_SweepSlope
         For Each sta As Double In stations
             Dim p As Point3d = PointAtStation(verts, cum, sta)
             Dim zt As Double? = terrain.ElevateAtD(p.X, p.Y, False)
-            Dim zd As Double = DesignElevAt(design, sta)
-            If Not Double.IsNaN(zd) AndAlso InToeGap(blocked, sta) Then zd = Double.NaN
+            Dim zd As Double = DesignElevAt(design, blocked, sta)
 
             ' 地面线：数模范围内一律记录，出网才断开
             If zt.HasValue Then
@@ -434,8 +388,8 @@ Partial Public Class Command_SweepSlope
     ''' <summary>
     ''' 设计线按交点自身成折线（不再按桩号表逐站插值）：桩号表是单值映射，同一桩号只能给一个高程，
     ''' 末端垂直交地处「坡顶线 + 坡口线」在同一桩号上下两点，逐站取值必然只剩一点、竖线丢失。
-    ''' 断开判据与原逐站口径一致：交点间距超过 CP_DESIGN_GAP（中间没有线可依）、两坡口线之间、
-    ''' 剖设计面时两片面之间的空档。
+    ''' 断开只按 blocked 判：相邻不同边坡的坡口线之间、或没有 3D 面覆盖的区段；交点相距多远本身不构成断口
+    ''' （场平面内部没有边坡线/马道线，两个交点本来就隔得远，但它是一整片平面）。
     ''' </summary>
     Private Shared Sub DrawDesignRun(curves As List(Of SectionPlotter.ProfileCurve),
                                      design As List(Of SectionPlotter.ProfilePoint),
@@ -445,16 +399,7 @@ Partial Public Class Command_SweepSlope
         For Each q As SectionPlotter.ProfilePoint In design
             If run.Count > 0 Then
                 Dim pv As SectionPlotter.ProfilePoint = run(run.Count - 1)
-                Dim jump As Boolean = CDbl(q.Station) - CDbl(pv.Station) > CP_DESIGN_GAP
-                If Not jump Then
-                    For Each g As Double() In blocked
-                        If CDbl(pv.Station) >= g(0) - CP_MERGE_TOL AndAlso CDbl(q.Station) <= g(1) + CP_MERGE_TOL Then
-                            jump = True
-                            Exit For
-                        End If
-                    Next
-                End If
-                If jump Then
+                If SpanCrossesGap(CDbl(pv.Station), CDbl(q.Station), blocked) Then
                     FlushDesignRun(curves, run)
                     run = New List(Of SectionPlotter.ProfilePoint)()
                 End If
@@ -465,26 +410,40 @@ Partial Public Class Command_SweepSlope
         FlushDesignRun(curves, run)
     End Sub
 
+    ''' <summary>一段设计线（桩号 a~b）是否穿过任一空档区间（只要区间内部与它有重叠就算）。</summary>
+    Private Shared Function SpanCrossesGap(a As Double, b As Double, gaps As List(Of Double())) As Boolean
+        If gaps Is Nothing Then Return False
+        For Each g As Double() In gaps
+            If b > g(0) + CP_MERGE_TOL AndAlso a < g(1) - CP_MERGE_TOL Then Return True
+        Next
+        Return False
+    End Function
+
     ''' <summary>一段设计线转曲线：全程用设计面图层与洋红，不再按坡面/马道分色。</summary>
     Private Shared Sub FlushDesignRun(curves As List(Of SectionPlotter.ProfileCurve),
                                       pts As List(Of SectionPlotter.ProfilePoint))
         FlushRun(curves, pts, CP_LINE_DESIGN, CShort(6), SectionPlotter.SectionDesignKind)
     End Sub
 
-    ''' <summary>相邻两个设计交点都在坡口线上时，这两点之间是一段空档（桩号区间表）。</summary>
+    ''' <summary>相邻两个设计交点都是「坡口线」（不含场平坡口线）切出来的，且不属同一有效边坡编号时，两点之间是一段空档。
+    ''' 连线的条件：边坡编号相同且编号有效（0=没写属性按不连线处理）；归属于不同边坡的坡口线不连线。
+    ''' 同一边坡的坡口线被剖线切两次照常连线；场平坡口线不参与这条判定，相邻照常连线。</summary>
     Private Shared Function ToeGapsOf(design As List(Of SectionPlotter.ProfilePoint)) As List(Of Double())
         Dim gaps As New List(Of Double())()
         If design Is Nothing OrElse design.Count < 2 Then Return gaps
         For i As Integer = 0 To design.Count - 2
             If design(i).Kind = KIND_TOE AndAlso design(i + 1).Kind = KIND_TOE Then
-                gaps.Add(New Double() {CDbl(design(i).Station), CDbl(design(i + 1).Station)})
+                Dim g0 As Integer = design(i).ToeGroup, g1 As Integer = design(i + 1).ToeGroup
+                If Not (g0 > 0 AndAlso g0 = g1) Then
+                    gaps.Add(New Double() {CDbl(design(i).Station), CDbl(design(i + 1).Station)})
+                End If
             End If
         Next
         Return gaps
     End Function
 
-    ''' <summary>桩号是否落在坡口线之间的空档内（端点本身仍是设计点，不判在空档里）。</summary>
-    Private Shared Function InToeGap(gaps As List(Of Double()), sta As Double) As Boolean
+    ''' <summary>桩号是否落在空档区间内（端点本身仍是设计点，不判在空档里）。</summary>
+    Private Shared Function InGap(gaps As List(Of Double()), sta As Double) As Boolean
         For Each g As Double() In gaps
             If sta > g(0) + CP_MERGE_TOL AndAlso sta < g(1) - CP_MERGE_TOL Then Return True
         Next
