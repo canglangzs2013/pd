@@ -57,10 +57,6 @@ Public Class Command_TextMask
             End If
 
             HideWipeoutFrame(ed)
-            Try
-                IO.File.WriteAllText(IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "txtmsk_debug.log"), "")
-            Catch
-            End Try
             Dim textCount As Integer = 0
             Dim mtextCount As Integer = 0
             Dim failedCount As Integer = 0
@@ -302,32 +298,10 @@ Public Class Command_TextMask
             wipe.Color = Color.FromColorIndex(ColorMethod.ByLayer, 256)
             owner.AppendEntity(wipe)
             tr.AddNewlyCreatedDBObject(wipe, True)
-            LogBadWipeout(wipe, r)
             ids.Add(wipe.ObjectId)
         Next
         Return ids
     End Function
-
-    ''' <summary>临时诊断：记录生成后范围与目标矩形不一致的擦除对象。</summary>
-    Private Shared Sub LogBadWipeout(wipe As Wipeout, r As Double())
-        Try
-            Dim g As Extents3d = wipe.GeometricExtents
-            Dim tw As Double = r(2) - r(0), th As Double = r(3) - r(1)
-            Dim gw As Double = g.MaxPoint.X - g.MinPoint.X, gh As Double = g.MaxPoint.Y - g.MinPoint.Y
-            If Math.Abs(gw - tw) <= Math.Max(tw * 0.5, 1.0E-6) AndAlso
-               Math.Abs(gh - th) <= Math.Max(th * 0.5, 1.0E-6) AndAlso
-               Math.Abs(g.MinPoint.X - r(0)) <= Math.Max(tw * 0.5, 1.0E-6) AndAlso
-               Math.Abs(g.MinPoint.Y - r(1)) <= Math.Max(th * 0.5, 1.0E-6) Then Return
-            Dim line As String = "BAD handle=" & wipe.Handle.ToString() &
-                                 " target=" & r(0).ToString("0.###") & "," & r(1).ToString("0.###") & "," &
-                                 r(2).ToString("0.###") & "," & r(3).ToString("0.###") &
-                                 " geom=" & g.MinPoint.X.ToString("0.###") & "," & g.MinPoint.Y.ToString("0.###") & "," &
-                                 g.MaxPoint.X.ToString("0.###") & "," & g.MaxPoint.Y.ToString("0.###") & vbCrLf
-            IO.File.AppendAllText(IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "txtmsk_debug.log"),
-                                  line, System.Text.Encoding.UTF8)
-        Catch
-        End Try
-    End Sub
 
     ''' <summary>按所有者空间分组收集对象 Id。</summary>
     Private Shared Function GetIdList(map As Dictionary(Of ObjectId, List(Of ObjectId)), ownerId As ObjectId) As List(Of ObjectId)

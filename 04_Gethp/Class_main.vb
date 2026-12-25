@@ -1,40 +1,14 @@
-'Imports Autodesk.AutoCAD
-'Imports System.Runtime.InteropServices
-'Imports Autodesk
-
+﻿
 Imports System.IO
 Imports System.Runtime.CompilerServices
 Imports NPOI.SS.UserModel
 Imports NPOI.HSSF.UserModel
 Imports NPOI.XSSF.UserModel
-'Imports System.Windows.Forms
 
 
-'Imports Autodesk.AutoCAD
 
 Imports System
 Imports System.Collections.Generic
-'//*******************************************//
-'//               Type Library                //
-'//*******************************************//
-'//               acdbmgd.dll                 //
-'//*******************************************//
-'imports Autodesk.AutoCAD.Runtime
-'imports Autodesk.AutoCAD.LayerManager
-'imports Autodesk.AutoCAD.GraphicsSystem
-''Imports Autodesk.AutoCAD.GraphicsInterface‘注意该空间也有polyline，避免混淆’
-'imports Autodesk.AutoCAD.Geometry
-'imports Autodesk.AutoCAD.DatabaseServices.Filters
-'imports Autodesk.AutoCAD.DatabaseServices
-'imports Autodesk.AutoCAD.Colors
-''//********************************************//
-''//--------------------------------------------//
-''//                 acmgd.dll                  //
-''//--------------------------------------------//
-'imports Autodesk.AutoCAD.Windows.ToolPalette
-'imports Autodesk.AutoCAD.Windows
-'imports Autodesk.AutoCAD.EditorInput
-'imports Autodesk.AutoCAD.ApplicationServices
 
 ' 核心运行时和应用程序服务
 Imports ZwSoft.ZwCAD.Runtime
@@ -46,15 +20,6 @@ Imports ZwSoft.ZwCAD.Geometry
 ' 用户交互
 Imports ZwSoft.ZwCAD.EditorInput
 Public Class Class_main
-    ''Public doc As AcadDocument
-    '' 自动执行
-    '<CommandMethod("AutoRun")>
-    'Public Shared Sub AutoRun()
-    '    Dim doc As Document = Application.DocumentManager.MdiActiveDocument
-    '    Dim ed As Editor = doc.Editor
-    '    ed.WriteMessage(vbLf & "🎉『SITUO 传递系数法』 Getslidedata.dll 已成功加载！")
-    '    ed.WriteMessage(vbLf & "📋 可用命令: Getslidedata")
-    'End Sub
     <CommandMethod("MXEXP", CommandFlags.UsePickSet)> Public Sub Test()
         Try
 
@@ -65,7 +30,6 @@ Public Class Class_main
             Dim db As Database = doc.Database
 
             Dim pile_x As New List(Of Double)() '记录桩的X坐标
-            'Public doc As AcadDocument
 
             Dim version_name As String = "『SITUO 传递系数法』"
             ed.WriteMessage("####################################" & Environment.NewLine)
@@ -73,18 +37,7 @@ Public Class Class_main
             ed.WriteMessage(version_name & Environment.NewLine)
             ed.WriteMessage("####################################" & Environment.NewLine)
 
-            'Dim number As Integer = 99999999
-            'Dim ss_split_line As SelectionSet
-            ''Dim ss_water As SelectionSet
-            'Dim ss_landslide_point As SelectionSet
-            'Dim ss_pile As SelectionSet
-            'Dim ss_dim As AcadSelectionSet
-            'Dim ss_water As AcadSelectionSet
-            'Dim ss_point As AcadSelectionSet
-
             Dim flag_water As Boolean ' 默认值为False
-            'Dim number_AB_point As Integer = 0
-            'Dim output_list As ArrayList = New ArrayList
             Dim arr As ArrayList = New ArrayList
             Dim dataset_landslide_caldata As System.Data.DataSet = New DataSet
             Dim dataset_geometry_data As DataSet = New DataSet '存储点位坐标信息的各个datatable，如果没有没有地下水，则没有必要使用，因为只有一个datatable
@@ -200,28 +153,6 @@ Public Class Class_main
                         Dim id As ObjectId = objectIds_pile(j)
                         Dim ent_dim As Entity = Get_entity_by_objectid(db, id)
 
-                        ''检查剖面线是否为一条竖直线’
-                        'Dim X1_temp As Double
-                        'Dim X2_temp As Double
-                        'If TypeOf ent_dim Is Line Then
-                        '    Dim lint_temp As Line = ent_dim
-                        '    X1_temp = lint_temp.StartPoint.X
-                        '    X2_temp = lint_temp.EndPoint.X
-
-                        'ElseIf TypeOf ent_dim Is Polyline Then
-                        '    Dim lint_temp As Polyline = ent_dim
-                        '    X1_temp = lint_temp.StartPoint.X
-                        '    X2_temp = lint_temp.EndPoint.X
-                        'End If
-
-                        'If X1_temp <> X2_temp Then
-                        '    'Application.ShowAlertDialog("发现不合格剖面线（剖面线不竖直）!不影响程序运行。。。") '如果用框选的方法，则此处多余，因为可能是水位线和地面线和滑带
-                        '    Continue For '执行下一个循环，不要用exit for
-                        'ElseIf X1_temp = X2_temp Then
-                        '    If pile_x.Contains(X1_temp) = False Then
-                        '        pile_x.Add(X1_temp)
-                        '    End If
-                        'End If
                         If Is_straight_line(ent_dim) = True Then
                             Dim X1_temp As Double
                             If TypeOf ent_dim Is Line Then
@@ -239,38 +170,6 @@ Public Class Class_main
                             Continue For '执行下一个循环，不要用exit for
                             '发现不合格剖面线（剖面线不竖直）!不影响程序运行
                         End If
-                        'If Is_straight_line(ent_dim) = True Then
-                        '    Dim lint_temp As Line = ent_dim
-                        '    Dim X1_temp As Double = lint_temp.StartPoint.X
-                        '    If pile_x.Contains(X1_temp) = False Then
-                        '        pile_x.Add(X1_temp)
-                        '    End If
-                        'Else
-                        '    Continue For '执行下一个循环，不要用exit for
-                        'End If
-
-                        'Dim X, Y1, Y2, Yw As Double
-                        'If TypeOf ent_dim Is Line Then
-                        '    Dim lint_temp As Line = ent_dim
-                        '    X = lint_temp.StartPoint.X
-                        '    Y1 = Math.Min(lint_temp.StartPoint.Y, lint_temp.EndPoint.Y)
-                        '    Y2 = Math.Max(lint_temp.StartPoint.Y, lint_temp.EndPoint.Y)
-                        '    Yw = Y1
-                        'ElseIf TypeOf ent_dim Is Polyline Then
-                        '    Dim lint_temp As Polyline = ent_dim
-                        '    X = lint_temp.StartPoint.X
-                        '    Y1 = Math.Min(lint_temp.StartPoint.Y, lint_temp.EndPoint.Y)
-                        '    Y2 = Math.Max(lint_temp.StartPoint.Y, lint_temp.EndPoint.Y)
-                        '    Yw = Y1
-                        'End If
-                        'Dim dr As DataRow = dt_temp.NewRow
-                        'dr("x") = X
-                        'dr("y1") = Y1
-                        'dr("y2") = Y2
-                        'dr("yw") = Yw
-                        'dt_temp.Rows.Add(dr)
-
-
                     Next
 
                 Else
@@ -291,19 +190,6 @@ Public Class Class_main
             Dim acSelFtr_split_line As SelectionFilter = New SelectionFilter(acTypValAr_split_line) ' 将过滤条件赋给 SelectionFilter 对象
 
             Dim psr_split_line As PromptSelectionResult = ed.GetSelection(acSelFtr_split_line)
-
-            'If psr_split_line.Status = PromptStatus.Cancel Then '如果不选择剖面线，则无法继续运行
-            '    Application.ShowAlertDialog(version_name & "###未选择剖面线,程序无法运行，已退出（#1）！###" & Environment.NewLine)
-            '    Exit Sub
-            'End If
-
-            'If psr_split_line.Status = PromptStatus.OK Then
-            '    'ss_split_line = psr_split_line.Value
-            '    'If ss_split_line.Count = 0 Then
-            '    If psr_split_line.Value.Count = 0 Then
-            '        ed.WriteMessage(version_name & "###未选择剖面线,程序无法运行，已退出（#2）！###" & Environment.NewLine)
-            '        Exit Sub
-            '    End If
 
             If psr_split_line.Status = PromptStatus.Cancel Then
                 ed.WriteMessage(version_name & "###未选择剖面线,程序无法运行，已退出（#1）！###" & Environment.NewLine)
@@ -332,27 +218,6 @@ Public Class Class_main
                     Dim ent_dim As Entity = Get_entity_by_objectid(db, id)
 
 
-                    ''检查剖面线是否为一条竖直线’
-                    'Dim X1_temp As Double
-                    'Dim X2_temp As Double
-                    'If TypeOf ent_dim Is Line Then
-                    '    Dim lint_temp As Line = ent_dim
-                    '    X1_temp = lint_temp.StartPoint.X
-                    '    X2_temp = lint_temp.EndPoint.X
-
-                    'ElseIf TypeOf ent_dim Is Polyline Then
-                    '    Dim lint_temp As Polyline = ent_dim
-                    '    X1_temp = lint_temp.StartPoint.X
-                    '    X2_temp = lint_temp.EndPoint.X
-                    'End If
-
-                    'If X1_temp <> X2_temp Then
-                    '    'Application.ShowAlertDialog("发现不合格剖面线（剖面线不竖直）!不影响程序运行。。。") '如果用框选的方法，则此处多余，因为可能是水位线和地面线和滑带
-                    '    Continue For '执行下一个循环，不要用exit for
-                    'End If
-
-                    'Dim X1_temp As Double
-                    'Dim X2_temp As Double
                     If Is_straight_line(ent_dim) = True Then
                         'Dim lint_temp As Line = ent_dim
                         'X1_temp = lint_temp.StartPoint.X
@@ -401,59 +266,11 @@ Public Class Class_main
                 Dim objectIds_water As ObjectId() = psr_water.Value.GetObjectIds
                 Dim objectIds_split_line As ObjectId() = psr_split_line.Value.GetObjectIds
 
-                '####寻找前后缘点与水位线交点
-
-                '注意 如果无前后缘点，则dataset_point_temp为空，有，则其tables数量为工况数（水位数），故后面使用要判定
-
-                'If number_AB_point > 0 Then
-                '    For j = 0 To datatable_landslide_AB_point.Rows.Count - 1
-                '        Dim x1 As Double = datatable_landslide_AB_point.Rows(j)("x")
-                '        Dim y1 As Double = datatable_landslide_AB_point.Rows(j)("y1")
-                '        Dim x2 As Double = datatable_landslide_AB_point.Rows(j)("x")
-                '        Dim y2 As Double = datatable_landslide_AB_point.Rows(j)("y1") + 1
-                '        Dim ptStart As Point3d = New Point3d(x1, y1, 0)
-                '        Dim ptEnd As Point3d = New Point3d(x2, y2, 0)
-                '        Dim acLine As Line = New Line(ptStart, ptEnd)
-
-                '        For n = 0 To objectIds_water.Length - 1
-                '            Dim oid_water As ObjectId = objectIds_water(n)
-                '            Dim ent_water As Entity = Get_entity_by_objectid(db, oid_water)
-                '            Dim pt3dCol As Point3dCollection = New Point3dCollection()
-                '            'Dim oid_dim As ObjectId = oids_dim(j)
-                '            'Dim ent_dim As Entity = Get_entity_by_objectid(db, oid_dim)
-                '            acLine.IntersectWith(ent_water, Intersect.ExtendThis, pt3dCol, IntPtr.Zero, IntPtr.Zero)
-                '            'Dim dt_temp As System.Data.DataTable = datatable_landslide_AB_point.Copy
-
-                '            If pt3dCol.Count = 0 Then '没有交点
-                '                Application.ShowAlertDialog("寻找前后缘点与水位线交点报错1#！。。。")
-                '            ElseIf pt3dCol.Count = 1 Then
-                '                Dim poi As Point3d = pt3dCol(0)
-                '                Dim Y, Yw As Double
-                '                Y = datatable_landslide_AB_point.Rows(j)("y1")
-                '                Yw = poi.Y
-                '                If Yw < y1 Then
-                '                    'dt_temp.Rows(j)("yw") = y1
-                '                    datatable_landslide_AB_point.Rows(j)("yw") = y1
-                '                Else
-                '                    'dt_temp.Rows(j)("yw") = Yw
-                '                    datatable_landslide_AB_point.Rows(j)("yw") = Yw
-                '                End If
-                '            Else
-                '                Application.ShowAlertDialog("寻找前后缘点与水位线交点报错2#！。。。")
-                '            End If
-                '            'dataset_geometry_data.Tables.Add(dt_temp)
-                '        Next
-                '    Next
-
-                ''End If
-                'If number_AB_point > 0 Then
                 If datatable_landslide_AB_point.Rows.Count > 0 Then
                     For n = 0 To objectIds_water.Length - 1
                         Dim oid_water As ObjectId = objectIds_water(n)
                         Dim ent_water As Entity = Get_entity_by_objectid(db, oid_water)
 
-                        'Dim oid_dim As ObjectId = oids_dim(j)
-                        'Dim ent_dim As Entity = Get_entity_by_objectid(db, oid_dim)
 
                         For j = 0 To datatable_landslide_AB_point.Rows.Count - 1
                             Dim x1 As Double = datatable_landslide_AB_point.Rows(j)("x")
@@ -508,14 +325,6 @@ Public Class Class_main
                     End If
 
 
-                    'If dataset_geometry_data.Tables.Count > 0 Then '看不懂20251012  dataset_point_temp.Tables(i).Copy似乎无必要
-                    '    dt_temp = dataset_geometry_data.Tables(i).Copy
-                    'Else
-                    '    dt_temp = dt_landslide_AB_point.Copy
-                    'End If
-                    'dt_temp = datatable_landslide_AB_point.Copy
-
-                    'For Each ent In ss_dim
                     Dim oid_water As ObjectId = objectIds_water(i)
                     Dim ent_water As Entity = Get_entity_by_objectid(db, oid_water)
 
@@ -523,25 +332,6 @@ Public Class Class_main
                         Dim pt3dCol As Point3dCollection = New Point3dCollection()
                         Dim oid_dim As ObjectId = objectIds_split_line(j)
                         Dim ent_dim As Entity = Get_entity_by_objectid(db, oid_dim)
-
-                        ''检查剖面线是否为一条竖直线’
-                        'Dim X1_temp As Double
-                        'Dim X2_temp As Double
-                        'If TypeOf ent_dim Is Line Then
-                        '    Dim lint_temp As Line = ent_dim
-                        '    X1_temp = lint_temp.StartPoint.X
-                        '    X2_temp = lint_temp.EndPoint.X
-
-                        'ElseIf TypeOf ent_dim Is Polyline Then
-                        '    Dim lint_temp As Polyline = ent_dim
-                        '    X1_temp = lint_temp.StartPoint.X
-                        '    X2_temp = lint_temp.EndPoint.X
-                        'End If
-
-                        'If X1_temp <> X2_temp Then
-                        '    'Application.ShowAlertDialog("发现不合格剖面线（剖面线不竖直）!不影响程序运行。。。") '如果用框选的方法，则此处多余，因为可能是水位线和地面线和滑带
-                        '    Continue For '执行下一个循环，不要用exit for
-                        'End If
 
                         If Is_straight_line(ent_dim) = True Then
 
@@ -652,10 +442,6 @@ Public Class Class_main
         End Try
     End Sub
 
-    'Private Sub LogError(ex As System.Exception)
-    '    File.AppendAllText("C:\CAD_Errors.log",
-    '    $"[{DateTime.Now}] {ex.ToString()}{vbCrLf}{vbCrLf}")
-    'End Sub
 
 
     Public Function Get_entity_by_objectid(ByVal db As Database, ByVal id As ObjectId) As Entity
@@ -667,91 +453,6 @@ Public Class Class_main
         'Return Nothing
     End Function
 
-    'Public Sub Create_Layer(ByVal acdoc As Document, ByVal acCurDb As Database)
-    '    '' 获取当前文档和数据库
-    '    'Dim acDoc As Document = Application.DocumentManager.MdiActiveDocument
-    '    'Dim acCurDb As Database = acDoc.Database
-    '    '' 启动事务
-    '    Using acTrans As Transaction = acCurDb.TransactionManager.StartTransaction()
-    '        '' 以读模式打开图层表
-    '        Dim acLyrTbl As LayerTable
-    '        acLyrTbl = acTrans.GetObject(acCurDb.LayerTableId, OpenMode.ForRead)
-
-    '        Dim sLayerName As String = "ABC"
-    '        Dim acLyrTblRec As LayerTableRecord
-    '        If acLyrTbl.Has(sLayerName) = False Then
-    '            acLyrTblRec = New LayerTableRecord()
-    '            '' 给图层名赋值
-    '            acLyrTblRec.Name = sLayerName
-    '            '' 以写模式升级打开图层表
-    '            acLyrTbl.UpgradeOpen()
-    '            '' 添加新图层到图层表，记录事务
-    '            acLyrTbl.Add(acLyrTblRec)
-    '            acTrans.AddNewlyCreatedDBObject(acLyrTblRec, True)
-    '        Else
-    '            acLyrTblRec = acTrans.GetObject(acLyrTbl(sLayerName), _
-    '            OpenMode.ForWrite)
-    '        End If
-
-
-    '        If acLyrTbl.Has(sLayerName) = True Then
-    '            ''设置图层 Center 为当前图层
-    '            acCurDb.Clayer = acLyrTbl(sLayerName)
-    '            'acdoc. = doc.Layers.Item("滑坡条分编号_DUJINLONG")
-    '        End If
-
-
-    '        '' 锁定图层
-    '        acLyrTblRec.IsLocked = True
-    '        '' 保存修改，关闭事务
-    '        acTrans.Commit()
-    '    End Using
-    'End Sub
-
-    'Public Sub Create_TEXT(ByVal acdoc As Document, ByVal acCurDb As Database, ByVal datatable_temp As System.Data.DataTable)
-
-
-    '    '' 获取当前文档及数据库
-
-    '    'Dim acDoc As Document = Application.DocumentManager.MdiActiveDocument
-    '    'Dim acCurDb As Database = acDoc.Database
-    '    '' 启动事务
-    '    Using acTrans As Transaction = acCurDb.TransactionManager.StartTransaction()
-    '        '' 以读模式打开 Block 表
-    '        Dim acBlkTbl As BlockTable
-    '        acBlkTbl = acTrans.GetObject(acCurDb.BlockTableId,
-    '        OpenMode.ForRead)
-    '        ''以写模式打开 Block 表记录 Model 空间
-    '        Dim acBlkTblRec As BlockTableRecord
-    '        acBlkTblRec = acTrans.GetObject(acBlkTbl(BlockTableRecord.ModelSpace),
-    '        OpenMode.ForWrite)
-
-
-
-    '        For i = 0 To datatable_temp.Rows.Count - 1
-
-    '            Dim x As Double = (datatable_temp.Rows(i)("x") + datatable_temp.Rows(i + 1)("x")) / 2
-    '            Dim y As Double = (datatable_temp.Rows(i)("y1") + datatable_temp.Rows(i)("y2") + datatable_temp.Rows(i + 1)("y1") + datatable_temp.Rows(i + 1)("y2")) / 4
-
-    '            'Dim startpoint(2) As Double
-    '            '        startpoint(0) = (dataset_temp.Tables(0).Rows(ii)("xx") + dataset_temp.Tables(0).Rows(ii + 1)("xx")) / 2
-    '            '        startpoint(1) = (dataset_temp.Tables(0).Rows(ii)("y1") + dataset_temp.Tables(0).Rows(ii)("y2") + dataset_temp.Tables(0).Rows(ii + 1)("y1") + dataset_temp.Tables(0).Rows(ii + 1)("y2")) / 4
-
-    '            '' 创建一个单行文字对象
-    '            Dim acText As DBText = New DBText()
-    '            'acText.Position = New Point3d(2, 2, 0)
-    '            acText.Position = New Point3d(x, y, 0)
-    '            acText.Height = 2
-    '            'acText.TextString = "Hello,World."
-    '            acText.TextString = i + 1
-    '            acBlkTblRec.AppendEntity(acText)
-    '            acTrans.AddNewlyCreatedDBObject(acText, True)
-    '            '' 保存修改，关闭事务
-    '        Next
-    '        acTrans.Commit()
-    '    End Using
-
-    'End Sub
     Public Function Is_straight_line(ByVal ent As Entity) As Boolean
         Dim ent_dim As Entity = ent
         '检查剖面线是否为一条竖直线’

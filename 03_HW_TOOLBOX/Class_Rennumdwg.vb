@@ -1,4 +1,4 @@
-Option Strict On
+﻿Option Strict On
 Option Explicit On
 
 ' ============================================================
@@ -439,21 +439,6 @@ Namespace BatchRenumber
                                 fr.MinP.Y + seg.Maxy * fh + h * fh * 0.15})
                         Next
 
-                        ' 每个区域找重叠面积最大的文字
-                        'Dim segText As New List(Of TextRec)()
-                        'For Each rg As Double() In regions
-                        '    Dim best As TextRec = Nothing
-                        '    Dim bestOv As Double = 0.0
-                        '    For Each rec As TextRec In textList
-                        '        If rec.Used Then Continue For
-                        '        Dim ov As Double = Overlap(rec.MinP, rec.MaxP, rg(0), rg(1), rg(2), rg(3))
-                        '        If ov > 0 AndAlso ov > bestOv Then
-                        '            bestOv = ov
-                        '            best = rec
-                        '        End If
-                        '    Next
-                        '    segText.Add(best)
-                        'Next
                         ' 每个区域找包含率最高的文字（完全在框内的优先）
                         Dim segText As New List(Of TextRec)()
                         For Each rg As Double() In regions
@@ -798,24 +783,6 @@ Namespace BatchRenumber
         ' ======================================================
         ' 弹窗（WinForms，失败退回命令行输入）
         ' ======================================================
-        'Private Shared Function PickFolder(ByVal ed As Editor, ByVal title As String) As String
-        '    Try
-        '        Using fbd As New FolderBrowserDialog()
-        '            fbd.Description = title
-        '            fbd.ShowNewFolderButton = False
-        '            If fbd.ShowDialog() = DialogResult.OK Then
-        '                Return fbd.SelectedPath
-        '            End If
-        '            Return Nothing
-        '        End Using
-        '    Catch
-        '        Dim res As PromptResult = ed.GetString(vbLf & title & "（对话框无法显示，请输入完整路径并回车）: ")
-        '        If res.Status = PromptStatus.OK Then
-        '            Return res.StringResult.Trim().Trim(""""c)
-        '        End If
-        '        Return Nothing
-        '    End Try
-        'End Function
         Private Shared Function PickFolder(ByVal ed As Editor, ByVal title As String) As String
             Try
                 Using dlg As New OpenFileDialog()

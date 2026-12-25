@@ -99,13 +99,11 @@ Partial Public Class Command_SweepSlope
         For Each pp As TrialProfile In profs
             st.LevelSum += pp.Levels.Count
         Next
-        DumpTrialProfiles(profs)
         Dim ed As Editor = doc.Editor
         ed.WriteMessage(vbLf & prefix_name & "成面：轮廓 " & st.Profiles & " 条（跳过无坡口点半截链 " & st.SkipNoToe &
                         "、跨边坡段 " & st.SkipGroup & "、重合轮廓 " & st.SkipDup & "），四边 " & st.Quads & "、收口三角 " & st.Tris &
                         "、补面三角 " & st.FillTris & "、凸点封口 " & st.Miter &
-                        "；绘图级合计 " & st.LevelSum &
-                        " 个（逐条明细见 %TEMP%\wftrial_profiles.csv）。")
+                        "；绘图级合计 " & st.LevelSum & " 个。")
         Return res
     End Function
 
@@ -626,30 +624,6 @@ Partial Public Class Command_SweepSlope
         t.Level = lvNo
         t.IsBerm = lv.IsBerm
         res.Add(t)
-    End Sub
-
-    ''' <summary>
-    ''' 诊断：逐条轮廓的分级明细（桩号/射线性质/桩号性质/边坡编号/挖填/节点数/各绘图级编号与上下点高程），
-    ''' 写到 %TEMP%\wftrial_profiles.csv。只为查「级切不出来」用，随时可删。
-    ''' </summary>
-    Private Shared Sub DumpTrialProfiles(profs As List(Of TrialProfile))
-        Try
-            Dim sb As New System.Text.StringBuilder()
-            sb.AppendLine("桩号,射线性质,桩号性质,边坡编号,挖填,节点数,绘图级数,绘图级(编号:上点Z/下点Z),首段级号,梯子级数")
-            For Each pp As TrialProfile In profs
-                Dim ks As String = ""
-                For Each lv As TrialLevel In pp.Levels
-                    ks &= If(ks = "", "", " ") & lv.Key & ":" & lv.Up.Z.ToString("F2") & "/" & lv.Down.Z.ToString("F2")
-                Next
-                sb.AppendLine(String.Join(",", {pp.Sta.ToString("F3"), pp.RayKind, pp.StaKind, pp.GroupNo.ToString(),
-                                               If(pp.IsFill, "填方", "挖方"), pp.Pts.Count.ToString(),
-                                               pp.Levels.Count.ToString(), ks, pp.FirstKey.ToString(),
-                                               pp.LadN.ToString()}))
-            Next
-            IO.File.WriteAllText(IO.Path.Combine(IO.Path.GetTempPath(), "wftrial_profiles.csv"),
-                                 sb.ToString(), System.Text.Encoding.UTF8)
-        Catch
-        End Try
     End Sub
 
 End Class

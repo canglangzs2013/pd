@@ -1,88 +1,12 @@
 Imports System.Collections.Generic
-Imports ZwSoft.ZwCAD.ApplicationServices
 Imports ZwSoft.ZwCAD.DatabaseServices
-Imports ZwSoft.ZwCAD.EditorInput
 Imports ZwSoft.ZwCAD.Geometry
-Imports ZwSoft.ZwCAD.Runtime
 
-''' <summary>
-''' 试验命令 TOETIN：办法三——坡面 TIN × 地形 TIN 求交得坡口线（与 TOEOFF 并存的另一条路线）。
-'''   ① 每段设计纵线（按边坡段拆分，凸点/凹点在射线布设时已按锥角截断或扇形密射处理）自成一张坡面网格；
-'''   ② 相邻断面链按沿射线偏距归并铺三角形，末级沿末段方向再抬 TIN_TAIL_RISE，保证坡面确实穿过地面；
-'''   ③ 坡面三角形与地形三角形的交线是解析的：两片都是平面，高差 F 在平面内线性，
-'''      F=0 的直线分别裁到两个三角形再取重叠段，即精确交线，不受任何采样步长影响；
-'''   ④ 交线首尾按 1 mm 量化接成多段线。坡面与地面相交几处就出几条线（等价于「继续放坡」的全分支）。
-''' 不改动 wfpsw / BSVW / TOEOFF 任何一行：射线布设、断面计算全部调用既有函数。
-''' </summary>
+''' <summary>边坡放坡共用的三角网求交与挡脚线辅助函数。</summary>
 Partial Public Class Command_SweepSlope
 
-    ''' <summary>求交坡口线图层（圆角/斜角分开，便于与偏移法结果叠看）。</summary>
-    Private Const TIN_TOE_LAYER As String = "HW_试验_坡口线TIN"
-
-    ''' <summary>被求交的坡面网格落图图层（只在需要核对时画，3DFACE）。</summary>
-    Private Const TIN_MESH_LAYER As String = "HW_试验_TIN坡面"
-
-    ''' <summary>末级外延竖向高度(m)：让坡面穿过地面，求交线落在网格内部而不是边界上。</summary>
-    Private Const TIN_TAIL_RISE As Double = 0.5
-
-    ''' <summary>交线端点归并精度(m)：同一交点由相邻三角形各算一次，量化到 1 mm 视为同一点。</summary>
-    Private Const TIN_NODE_TOL As Double = 0.001
-
-    ''' <summary>本命令落图图层名。</summary>
-    Private Function TinToeLayer() As String
-        Return TIN_TOE_LAYER & If(_toeMiter, "_斜角", "_圆角")
-    End Function
-
-    ''' <summary>图上取设计纵线 → 断面 → 坡面网格 → 与地形 TIN 求交 → 落坡口线。</summary>
-    Public Sub DrawToeByTinIntersect()
-        Dim doc As Document = Application.DocumentManager.MdiActiveDocument
-        If doc Is Nothing Then Return
-        Dim ed As Editor = doc.Editor
-        ed.WriteMessage(vbLf & app_name & "坡口线 TIN 求交（试验）TOETIN")
-
-        Dim ctx As New TrimContext()
-        If Not PrepareTrim(doc, ed, ctx) Then Return
-
-        ' 凸角处理方式以放坡参数窗口为准：斜角=锥角截断（两段曲面求交的截断平面），圆角=扇形密射
-        _toeMiter = _par.ConvexMiter
-        Dim model As TerrainModel = Command_TinSection.LoadModel(doc.Database, ed)
-        If model Is Nothing Then
-            ed.WriteMessage(vbLf & prefix_name & "未载入地形数模，坡口线不绘。")
-            Return
-        End If
-        If model.Triangles.Count = 0 Then
-            ed.WriteMessage(vbLf & prefix_name & "地形数模没有三角形，坡口线不绘。")
-            Return
-        End If
-
-        Dim secs As List(Of SlopeSection) = PlanSectionsTrial(model, ctx.Verts, ctx.NodeZ, False)
-        If secs Is Nothing OrElse secs.Count = 0 Then
-            ed.WriteMessage(vbLf & prefix_name & "断面链为空，坡口线不绘。")
-            Return
-        End If
-
-        Dim mesh As New List(Of Tri3)(), stripSta As New List(Of Double)()
-        BuildSlopeMesh(secs, mesh, stripSta)
-        If mesh.Count = 0 Then
-            ed.WriteMessage(vbLf & prefix_name & "坡面网格为空（断面链不足两条），坡口线不绘。")
-            Return
-        End If
-
-        Dim segs As New List(Of Point3d())(), hitStrips As New HashSet(Of Integer)()
-        IntersectTin(mesh, model, segs, hitStrips)
-        If segs.Count = 0 Then
-            ed.WriteMessage(vbLf & prefix_name & "坡面与地形无交线（末级未交地或全在界外），坡口线未生成。")
-            Return
-        End If
-
-        DrawTinPolylines(ed, doc.Database, ChainSegments(segs), mesh.Count, segs.Count)
-        ReportMissStrips(ed, stripSta, hitStrips)
-
-        ' 核对用：把被求交的那张设计坡面按原样落成 3DFACE（含末级 0.5 m 外延），看得见才好判断
-        If GetYesNo(ed, "是否同时画出被求交的坡面网格（3DFACE）") Then DrawMeshFaces(ed, doc.Database, mesh)
-    End Sub
-
-    ' ===== 坡面网格 =====
+    ''' <summary>凸角处理方式：斜角=锥角截断（两段曲面求交的截断平面），圆角=扇形密射。</summary>
+    Private _toeMiter As Boolean
 
     ''' <summary>坡面三角形：三顶点 + 平面方程 z = Pa·x + Qb·y + Rc + 平面包围盒。</summary>
     Private Class Tri3
@@ -93,22 +17,6 @@ Partial Public Class Command_SweepSlope
         Public Strip As Integer = -1                  ' 所属断面条带（相邻两条断面的那一档），无交线时定位用
         Public MinX As Double, MaxX As Double, MinY As Double, MaxY As Double
     End Class
-
-    ''' <summary>
-    ''' 相邻断面链铺坡面网格：同挖填性质、都不是零点断面才配一对；凸点扇形射线桩号相同、按 RayNo 相邻，
-    ''' 角部两段曲面共用同一条断面（斜角为锥角截断平面，圆角为扇面），因此不需要再做曲面互裁。
-    ''' </summary>
-    Private Sub BuildSlopeMesh(secs As List(Of SlopeSection), mesh As List(Of Tri3), stripSta As List(Of Double))
-        For k As Integer = 0 To secs.Count - 2
-            Dim a As SlopeSection = secs(k), b As SlopeSection = secs(k + 1)
-            If a.RayRef Is Nothing OrElse b.RayRef Is Nothing Then Continue For
-            If a.RayRef.StationKind = SK_ZERO OrElse b.RayRef.StationKind = SK_ZERO Then Continue For
-            If a.IsCut <> b.IsCut Then Continue For
-            Dim strip As Integer = stripSta.Count
-            stripSta.Add(a.Station)
-            WalkRungs(a, b, Sub(p0, p1, p2, p3) AddMeshTri(mesh, p0, p1, p2, p3, a.IsCut, strip), TIN_TAIL_RISE)
-        Next
-    End Sub
 
     ''' <summary>吐一个面进网格：p2 与 p3 重合为三角面，否则拆成两个三角面；退化面丢弃。</summary>
     Private Shared Sub AddMeshTri(mesh As List(Of Tri3), p0 As Point3d, p1 As Point3d, p2 As Point3d, p3 As Point3d,
@@ -144,8 +52,6 @@ Partial Public Class Command_SweepSlope
         p = -nx / nz : q = -ny / nz : r = z1 - p * x1 - q * y1
         Return True
     End Function
-
-    ' ===== 坡面网格 × 地形 TIN =====
 
     '''
     ''' 求交：坡面三角形与地形三角形都是平面，高差 F(x,y) = 坡面z − 地形z 在平面内线性，
@@ -236,24 +142,6 @@ Partial Public Class Command_SweepSlope
         Return (CLng(cx) << 21) Xor CLng(cy)
     End Function
 
-    ''' <summary>汇报无交线的坡面条带及其桩号：坡口线断开处就是这些条带。</summary>
-    Private Sub ReportMissStrips(ed As Editor, stripSta As List(Of Double), hitStrips As HashSet(Of Integer))
-        Dim miss As New List(Of Double)()
-        For i As Integer = 0 To stripSta.Count - 1
-            If Not hitStrips.Contains(i) Then miss.Add(stripSta(i))
-        Next
-        If miss.Count = 0 Then Return
-        miss.Sort()
-        Dim txt As String = ""
-        For i As Integer = 0 To Math.Min(miss.Count, 8) - 1
-            txt &= " " & miss(i).ToString("F2")
-        Next
-        If miss.Count > 8 Then txt &= " …"
-        ed.WriteMessage(vbLf & prefix_name & "坡面条带 " & stripSta.Count & " 条，有交线 " & hitStrips.Count &
-                        " 条；" & miss.Count & " 条无交线（桩号" & txt &
-                        "）——这些位置就是坡口线断开处：该级坡面在这一档没有穿过地面")
-    End Sub
-
     ''' <summary>一个坡面三角形与一个地形三角形求交，得一条线段（共线区间重叠部分）。</summary>
     Private Shared Sub AddCrossSeg(tri As Tri3, ti As Integer, model As TerrainModel,
                                    pp As Double(), qq As Double(), rr As Double(), segs As List(Of Point3d()))
@@ -343,119 +231,34 @@ Partial Public Class Command_SweepSlope
         Return tb - ta > 1.0E-6
     End Function
 
-    ' ===== 交线接线与落图 =====
-
-    ''' <summary>线段串成多段线：端点量化 1 mm 归并成节点，再沿节点一路接到底。</summary>
-    Private Shared Function ChainSegments(segs As List(Of Point3d())) As List(Of List(Of Point3d))
-        Dim lines As New List(Of List(Of Point3d))()
-        If segs.Count = 0 Then Return lines
-        Dim nodes As New List(Of Point3d)()
-        Dim idOf As New Dictionary(Of Long, Integer)()
-        Dim ea(segs.Count - 1) As Integer, eb(segs.Count - 1) As Integer
-        For i As Integer = 0 To segs.Count - 1
-            ea(i) = NodeId(segs(i)(0), nodes, idOf)
-            eb(i) = NodeId(segs(i)(1), nodes, idOf)
+    ''' <summary>清掉指定图层上已有的图元（重绘前调用；先收集再删，避免边遍历边改）。</summary>
+    Private Shared Sub ClearToeLayer(tr As Transaction, btr As BlockTableRecord, lid As ObjectId)
+        Dim doomed As New List(Of ObjectId)()
+        For Each oid As ObjectId In btr
+            Dim e As Entity = TryCast(tr.GetObject(oid, OpenMode.ForRead), Entity)
+            If e IsNot Nothing AndAlso e.LayerId = lid Then doomed.Add(oid)
         Next
-        Dim adj As New List(Of List(Of Integer))()
-        For i As Integer = 0 To nodes.Count - 1 : adj.Add(New List(Of Integer)()) : Next
-        For i As Integer = 0 To segs.Count - 1
-            If ea(i) = eb(i) Then Continue For
-            adj(ea(i)).Add(i) : adj(eb(i)).Add(i)
+        For Each oid As ObjectId In doomed
+            CType(tr.GetObject(oid, OpenMode.ForWrite), Entity).Erase()
         Next
-
-        Dim used(segs.Count - 1) As Boolean
-        For s As Integer = 0 To segs.Count - 1
-            If used(s) OrElse ea(s) = eb(s) Then Continue For
-            used(s) = True
-            Dim pts As New List(Of Point3d) From {nodes(ea(s)), nodes(eb(s))}
-            WalkChain(pts, nodes, adj, used, ea, eb, eb(s), True)
-            WalkChain(pts, nodes, adj, used, ea, eb, ea(s), False)
-            If pts.Count >= 2 Then lines.Add(pts)
-        Next
-        Return lines
-    End Function
-
-    ''' <summary>从一个端点往外接线段，接到分叉或端点为止；forward=False 时往链首插。</summary>
-    Private Shared Sub WalkChain(pts As List(Of Point3d), nodes As List(Of Point3d),
-                                 adj As List(Of List(Of Integer)), used As Boolean(),
-                                 ea As Integer(), eb As Integer(), from As Integer, forward As Boolean)
-        Dim cur As Integer = from
-        Do
-            Dim nxt As Integer = -1
-            For Each k As Integer In adj(cur)
-                If Not used(k) Then nxt = k : Exit For
-            Next
-            If nxt < 0 Then Exit Do
-            used(nxt) = True
-            cur = If(ea(nxt) = cur, eb(nxt), ea(nxt))
-            If forward Then
-                pts.Add(nodes(cur))
-            Else
-                pts.Insert(0, nodes(cur))
-            End If
-        Loop
     End Sub
 
-    ''' <summary>端点归并成节点号（1 mm 量化）；同一交点由相邻三角形各算一次时会落到同一个节点。</summary>
-    Private Shared Function NodeId(p As Point3d, nodes As List(Of Point3d), idOf As Dictionary(Of Long, Integer)) As Integer
-        Dim key As Long = NodeKey(p)
-        Dim id As Integer
-        If idOf.TryGetValue(key, id) Then Return id
-        id = nodes.Count
-        nodes.Add(p)
-        idOf(key) = id
-        Return id
+    ''' <summary>三维点列压成平面点列（AddPlanPolyline 的入参）。</summary>
+    Private Shared Function ToeFlat(pts As List(Of Point3d)) As List(Of Point2d)
+        Dim res As New List(Of Point2d)(pts.Count)
+        For Each p As Point3d In pts
+            res.Add(New Point2d(p.X, p.Y))
+        Next
+        Return res
     End Function
 
-    ''' <summary>端点量化键（1 mm）：三轴取整后乘三个大质数异或。</summary>
-    Private Shared Function NodeKey(p As Point3d) As Long
-        Const SC As Double = 1.0 / TIN_NODE_TOL
-        Dim ix As Long = CLng(Math.Round(p.X * SC)), iy As Long = CLng(Math.Round(p.Y * SC))
-        Dim iz As Long = CLng(Math.Round(p.Z * SC))
-        Return (ix * 73856093L) Xor (iy * 19349663L) Xor (iz * 83492791L)
+    ''' <summary>三维点列的各点 Z（与 ToeFlat 一一对应）。</summary>
+    Private Shared Function ToeZs(pts As List(Of Point3d)) As Double()
+        Dim zs(pts.Count - 1) As Double
+        For i As Integer = 0 To pts.Count - 1
+            zs(i) = pts(i).Z
+        Next
+        Return zs
     End Function
-
-    ''' <summary>清本图层后逐条落坡口线，并汇报网格、交线、线点数与总长。</summary>
-    Private Sub DrawTinPolylines(ed As Editor, db As Database, lines As List(Of List(Of Point3d)),
-                                 triCnt As Integer, segCnt As Integer)
-        Dim ptCnt As Integer = 0, len As Double = 0.0
-        Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim btr As BlockTableRecord = CType(tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite), BlockTableRecord)
-            Dim lid As ObjectId = TextHelper.EnsureLayer(db, tr, TinToeLayer(), CUT_ACI)
-            ClearToeLayer(tr, btr, lid)
-            For Each ln As List(Of Point3d) In lines
-                AddPlanPolyline(tr, btr, lid, ToeFlat(ln), CUT_ACI, ToeZs(ln), 0.0)
-                ptCnt += ln.Count
-                For i As Integer = 0 To ln.Count - 2
-                    len += Math.Sqrt((ln(i + 1).X - ln(i).X) ^ 2 + (ln(i + 1).Y - ln(i).Y) ^ 2 +
-                                     (ln(i + 1).Z - ln(i).Z) ^ 2)
-                Next
-            Next
-            tr.Commit()
-        End Using
-        ed.WriteMessage(vbLf & prefix_name & "TIN 求交坡口线完成（凸角" & If(_toeMiter, "斜角", "圆角") & "）：坡面 " &
-                        triCnt & " 个三角形、交线段 " & segCnt & "、" & lines.Count & " 条线、" & ptCnt &
-                        " 个点，总长 " & len.ToString("F2") & " m（图层 " & TinToeLayer() & "）")
-    End Sub
-
-    ''' <summary>清本图层后把坡面网格逐片落成 3DFACE（挖红填青），供三维核对。</summary>
-    Private Sub DrawMeshFaces(ed As Editor, db As Database, mesh As List(Of Tri3))
-        Dim n As Integer = 0
-        Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim btr As BlockTableRecord = CType(tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite), BlockTableRecord)
-            Dim lid As ObjectId = TextHelper.EnsureLayer(db, tr, TIN_MESH_LAYER, CUT_ACI)
-            ClearToeLayer(tr, btr, lid)
-            For Each t As Tri3 In mesh
-                Dim f As New Face(t.A, t.B, t.C, t.C, True, True, True, True)
-                f.LayerId = lid : f.ColorIndex = If(t.Cut, CUT_ACI, FILL_ACI)
-                btr.AppendEntity(f)
-                tr.AddNewlyCreatedDBObject(f, True)
-                n += 1
-            Next
-            tr.Commit()
-        End Using
-        ed.WriteMessage(vbLf & prefix_name & "坡面网格已落图：" & n & " 个 3DFACE（图层 " & TIN_MESH_LAYER &
-                        "，三维查看用 3DORBIT；面会盖住坡口线，可关闭该图层查看）")
-    End Sub
 
 End Class

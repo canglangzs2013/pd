@@ -1,4 +1,4 @@
-Imports System.Collections.Generic
+﻿Imports System.Collections.Generic
 Imports ZwSoft.ZwCAD.ApplicationServices
 Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.EditorInput
@@ -262,33 +262,6 @@ Partial Public Class Command_SweepSlope
         Return AxisZAt(path, axisZ, x, y) + sgn * drop - g.Value
     End Function
 
-    ''' <summary>
-    ''' 截断端标注：只标真正的交地点（该点坡面 Z 与数模 Z 相差 ≤ 5 cm），
-    ''' 两行——坡面 Z（蓝，截断后按参数新赋）、数模 Z（绿）；两值不等时再补一行差值（红）。
-    ''' 自然端头（未穿地面）不标。
-    ''' </summary>
-    Private Sub AnnotateCutEnds(btr As BlockTableRecord, tr As Transaction, seg As PathD,
-                                run As CutRun, aci As Integer)
-        For Each k As Integer In New Integer() {0, run.Pts.Count - 1}
-            If k = 0 AndAlso run.Pts.Count = 1 Then Continue For
-            Dim p As Point2d = run.Pts(k)
-            Dim g As Double? = _model.ElevateAtD(p.X, p.Y)
-            If Not g.HasValue Then Continue For
-            If Math.Abs(g.Value - run.Zs(k)) > CUT_EDGE_TOL Then Continue For
-            Dim nb As Point2d = If(k = 0, run.Pts(1), run.Pts(k - 1))
-            Dim ox As Double = p.X - nb.X, oy As Double = p.Y - nb.Y
-            Dim ln As Double = Math.Sqrt(ox * ox + oy * oy)
-            If ln < 1E-9 Then Continue For
-            Dim gap As Double = PLAN_ZLABEL_GAP * PLAN_ZLABEL_H
-            Dim px As Double = p.X + ox / ln * gap, py As Double = p.Y + oy / ln * gap
-            AddZText(btr, tr, "坡面 Z=" & run.Zs(k).ToString("0.00"), px, py, run.Zs(k), PLAN_ZLABEL_ACI_NEW)
-            AddZText(btr, tr, "数模 Z=" & g.Value.ToString("0.00"), px, py - gap, run.Zs(k), PLAN_ZLABEL_ACI_TIN)
-            If Math.Abs(g.Value - run.Zs(k)) > 0.01 Then
-                AddZText(btr, tr, "差 " & (run.Zs(k) - g.Value).ToString("0.000"), px, py - 2 * gap,
-                         run.Zs(k), PLAN_ZLABEL_ACI_TOE)
-            End If
-        Next
-    End Sub
 
     ''' <summary>相邻轮廓桩号差超过这个值就不连面（射线正常间距 0.5 m）。</summary>
     Private Const TRIMRAY3D_GAP As Double = 2.0
@@ -365,10 +338,7 @@ Partial Public Class Command_SweepSlope
     Friend Function BuildTrimRay3dData() As Preview3DData
         Dim d As New Preview3DData()
         Dim inp As TrimRay3dInput = ReadTrimRay3dLines(d)
-        If inp.Contours.Count < 2 Then
-            d.BuildLog = "轮廓少于 2 条，无法成面"
-            Return d
-        End If
+        If inp.Contours.Count < 2 Then Return d
         Dim hasAxis As Boolean = inp.Axis.Count >= 2
         Dim axisPath As PathD = If(hasAxis, PathOfVerts(inp.Axis), Nothing)
         SortContoursByStation(inp)
@@ -393,180 +363,15 @@ Partial Public Class Command_SweepSlope
         BoundTrimRay3d(d, inp)
         AddTrimProfiles(d, inp)
         d.SectionCount = secs.Count
-        d.BuildLog = "轮廓 " & inp.Contours.Count & " 条，断面 " & secs.Count & " 个，分段 " & groups.Count &
-                     " 段（单坡/全部可切换），设计三角 " & tris.Count & " 个（与 wfqty 算量同源）"
-        ' 级数不一致 = 斜角/凹角处虚拟射线轮廓被截断平面切了头，两条链坡级对不上（成面按偏距对齐，不再错级）
-        If _chainMismatch > 0 Then
-            d.BuildLog &= "；链级数不一致 " & _chainMismatch & " 对（" & _chainMismatchLog.TrimEnd("；"c) & "）"
-        End If
         Return d
     End Function
 
-    ''' <summary>
-    ''' 按给定顺序把相邻轮廓拉链成面（现仅 wftrimray 坡口线设计面在用；⑦ 三维显示改走 wfqty 的断面链）：
-    ''' 虚拟射线前面补上棱线段、每对轮廓用同一个横向坐标基准、守卫不过就整对断开并记下原因。
-    ''' 轮廓须已按扫掠顺序排好（射线 dt 自带桩号 + 射线编号顺序）。
-    ''' </summary>
-    Private Shared Sub SweepContours(d As Preview3DData, contours As List(Of TrimRay3dLine),
-                                     axis As List(Of Point3d),
-                                     ByRef triCnt As Integer, ByRef gapCnt As Integer, ByRef badCnt As Integer,
-                                     reasons As List(Of String))
-        triCnt = 0 : gapCnt = 0 : badCnt = 0
-        Dim hasAxis As Boolean = axis IsNot Nothing AndAlso axis.Count >= 2
-        Dim sweepPts As List(Of List(Of Point3d)) = BuildSweepPts(contours, axis)
-        Dim side As Integer = If(hasAxis, SlopeSide(contours, axis), 1)
-        Dim fanCnt As Integer() = VertexFanCount(contours, If(hasAxis, axis.Count, 0))
 
-        For i As Integer = 0 To contours.Count - 2
-            Dim a As TrimRay3dLine = contours(i), b As TrimRay3dLine = contours(i + 1)
-            Dim why As String = ""
-            Dim r As SweepRef = If(hasAxis, RefOf(a, b, axis, side, fanCnt), Nothing)
-            If hasAxis AndAlso r Is Nothing Then why = "隔着折点却没有棱线轮廓"
-            If why = "" Then
-                Dim oa As List(Of Double) = OffsOf(sweepPts(i), r), ob As List(Of Double) = OffsOf(sweepPts(i + 1), r)
-                If PairOk(a, b, sweepPts(i), sweepPts(i + 1), oa, ob, why) Then
-                    triCnt += AddTrimSweep(d, sweepPts(i), sweepPts(i + 1), a.IsFill, a.GroupNo, oa, ob, badCnt)
-                    Continue For
-                End If
-            End If
-            gapCnt += 1
-            If reasons IsNot Nothing AndAlso reasons.Count < 8 Then
-                reasons.Add("桩 " & a.Sta.ToString("F1") & "→" & b.Sta.ToString("F1") & "：" & why)
-            End If
-        Next
-    End Sub
 
-    ''' <summary>
-    ''' 相邻两条轮廓能不能连成面：同挖填、方向夹角不过大、起点不远、起点偏距差不大；
-    ''' 同段（或共线两段）再要求桩号不断。跨折点的配对不查桩号——棱线两侧的轮廓桩号不在同一把尺子上。
-    ''' 任一条不满足就整对断开（宁可留空也不拉斜三角），原因写回 why 供命令栏回显。
-    ''' </summary>
-    Private Shared Function PairOk(a As TrimRay3dLine, b As TrimRay3dLine,
-                                   pa As List(Of Point3d), pb As List(Of Point3d),
-                                   oa As List(Of Double), ob As List(Of Double),
-                                   ByRef why As String) As Boolean
-        why = ""
-        If pa.Count < 2 OrElse pb.Count < 2 Then why = "点数不足" : Return False
-        If a.IsFill <> b.IsFill Then why = "挖填不同" : Return False
-        If a.Seg >= 0 AndAlso b.Seg >= 0 AndAlso Math.Abs(b.Sta - a.Sta) > TRIMRAY3D_GAP Then
-            why = "桩号断开" : Return False
-        End If
-        If a.DirX * b.DirX + a.DirY * b.DirY < Math.Cos(TRIMRAY3D_PAIR_ANGLE * Math.PI / 180.0) Then
-            why = "方向夹角过大" : Return False
-        End If
-        If PlanDist(pa(0), pb(0)) > TRIMRAY3D_PAIR_START Then why = "起点相距过远" : Return False
-        If Math.Abs(oa(0) - ob(0)) > TRIMRAY3D_PAIR_OFF Then why = "起点偏距差过大" : Return False
-        Return True
-    End Function
 
-    ''' <summary>
-    ''' 这一对轮廓的横向坐标基准：同段两条用该段直线（坡面层级 = 到该段直线的垂距，虚拟射线垂足落在延长线上也准）；
-    ''' 折点组内部（圆角扇形射线）用折点（锥面层级 = 到折点的平面距离）；
-    ''' 坡面段与折点棱线配对用该段直线（棱线节点按拉长系数正好落在该段坡面的层级上；圆角扇形仍用折点）；
-    ''' 跨段且两段不共线（中间隔着折点却没有棱线轮廓）不配对，返回 Nothing。
-    ''' </summary>
-    Private Shared Function RefOf(a As TrimRay3dLine, b As TrimRay3dLine, axis As List(Of Point3d),
-                                  side As Integer, fanCnt As Integer()) As SweepRef
-        If a.Seg >= 0 AndAlso b.Seg >= 0 Then
-            If a.Seg <> b.Seg Then
-                If Math.Abs(a.Seg - b.Seg) <> 1 Then Return Nothing
-                If Not SameDir(axis(a.Seg), axis(a.Seg + 1), axis(b.Seg), axis(b.Seg + 1)) Then Return Nothing
-            End If
-            Return LineRef(a.Seg, axis, side)
-        End If
-        If a.Seg < 0 AndAlso b.Seg < 0 Then
-            If a.Vertex <> b.Vertex Then Return Nothing
-            Return New SweepRef() With {.Ox = axis(a.Vertex).X, .Oy = axis(a.Vertex).Y, .Radial = True}
-        End If
-        Dim segC As TrimRay3dLine = If(a.Seg >= 0, a, b)
-        Dim vtx As Integer = If(a.Seg >= 0, b.Vertex, a.Vertex)
-        If vtx < 0 OrElse vtx >= fanCnt.Length Then Return Nothing
-        If fanCnt(vtx) >= 2 Then
-            Return New SweepRef() With {.Ox = axis(vtx).X, .Oy = axis(vtx).Y, .Radial = True}
-        End If
-        Return LineRef(segC.Seg, axis, side)
-    End Function
 
-    ''' <summary>某段纵线所在直线作横向坐标基准：垂距方向取该段的放坡侧外法向。</summary>
-    Private Shared Function LineRef(seg As Integer, axis As List(Of Point3d), side As Integer) As SweepRef
-        Dim ux As Double = axis(seg + 1).X - axis(seg).X, uy As Double = axis(seg + 1).Y - axis(seg).Y
-        Dim ul As Double = Math.Sqrt(ux * ux + uy * uy)
-        If ul <= Eps Then Return Nothing
-        Return New SweepRef() With {.Ox = axis(seg).X, .Oy = axis(seg).Y,
-                                   .Nx = side * (-uy / ul), .Ny = side * (ux / ul)}
-    End Function
 
-    ''' <summary>两段纵线是否共线同向（直线上的折点：两段共用一个顶点，方向相同即共线）。</summary>
-    Private Shared Function SameDir(a0 As Point3d, a1 As Point3d, b0 As Point3d, b1 As Point3d) As Boolean
-        Dim ax As Double = a1.X - a0.X, ay As Double = a1.Y - a0.Y
-        Dim bx As Double = b1.X - b0.X, by As Double = b1.Y - b0.Y
-        Dim al As Double = Math.Sqrt(ax * ax + ay * ay), bl As Double = Math.Sqrt(bx * bx + by * by)
-        If al <= Eps OrElse bl <= Eps Then Return False
-        If (ax * bx + ay * by) / (al * bl) <= 0.0 Then Return False
-        Return Math.Abs(ax * by - ay * bx) / (al * bl) <= Math.Sin(TRIMRAY3D_PAR_ANGLE * Math.PI / 180.0)
-    End Function
 
-    ''' <summary>各折点上的棱线/扇形轮廓条数（1 条 = 斜角棱线，多条 = 圆角扇形）。</summary>
-    Private Shared Function VertexFanCount(list As List(Of TrimRay3dLine), axisCount As Integer) As Integer()
-        Dim cnt(Math.Max(axisCount - 1, 0)) As Integer
-        For Each c As TrimRay3dLine In list
-            If c.Seg < 0 AndAlso c.Vertex >= 0 AndAlso c.Vertex < cnt.Length Then cnt(c.Vertex) += 1
-        Next
-        Return cnt
-    End Function
-
-    ''' <summary>
-    ''' 扫掠用点列：凸点斜角虚拟射线（垂足落在坡面段之外、头部被截断平面切掉的轮廓）前面补上
-    ''' 棱线轮廓上「折点 → 轮廓直线与棱线交点」之间的节点。补完之后每条虚拟射线都从折点起算，
-    ''' 相邻两条之间的内侧边界就是棱线本身：棱线上的坡面/马道折点不会漏，起点偏距也都归零，
-    ''' 配对守卫（起点间距、起点偏距差）不必放宽。其余轮廓原样返回。
-    ''' </summary>
-    Private Shared Function BuildSweepPts(contours As List(Of TrimRay3dLine),
-                                         axis As List(Of Point3d)) As List(Of List(Of Point3d))
-        Dim res As New List(Of List(Of Point3d))()
-        For Each c As TrimRay3dLine In contours
-            res.Add(c.Pts)
-        Next
-        If axis Is Nothing OrElse axis.Count < 3 Then Return res
-        Dim ridge As New Dictionary(Of Integer, TrimRay3dLine)()
-        Dim cnt As New Dictionary(Of Integer, Integer)()
-        For Each c As TrimRay3dLine In contours
-            If c.Seg >= 0 OrElse c.Vertex < 1 OrElse c.Vertex > axis.Count - 2 Then Continue For
-            cnt(c.Vertex) = If(cnt.ContainsKey(c.Vertex), cnt(c.Vertex), 0) + 1
-            ridge(c.Vertex) = c
-        Next
-        For i As Integer = 0 To contours.Count - 1
-            Dim c As TrimRay3dLine = contours(i)
-            If c.Seg < 0 OrElse c.Pts.Count < 2 Then Continue For
-            Dim len As Double = PlanDist(axis(c.Seg), axis(c.Seg + 1))
-            Dim vtx As Integer = If(c.Pos > len + TRIMRAY3D_ON_VERTEX, c.Seg + 1,
-                                    If(c.Pos < -TRIMRAY3D_ON_VERTEX, c.Seg, -1))
-            If vtx < 1 OrElse vtx > axis.Count - 2 Then Continue For
-            If Not cnt.ContainsKey(vtx) OrElse cnt(vtx) <> 1 Then Continue For
-            Dim rd As TrimRay3dLine = ridge(vtx)
-            Dim v As Point3d = axis(vtx)
-            Dim rx As Double = rd.DirX, ry As Double = rd.DirY
-            Dim wx As Double = c.Pts(0).X - v.X, wy As Double = c.Pts(0).Y - v.Y
-            ' 轮廓直线与棱线的交点（沿棱线从折点量 tau0）：起点就落在棱线上（被截断平面切掉头部），
-            ' 或已被地面 / 填挖分界切得更靠外；交点不在折点外侧的不补
-            Dim den As Double = c.DirX * ry - c.DirY * rx
-            If Math.Abs(den) < 1.0E-9 Then Continue For
-            Dim tau0 As Double = -(wx * c.DirY - wy * c.DirX) / den
-            If tau0 <= TRIMRAY3D_ON_VERTEX Then Continue For
-            Dim head As New List(Of Point3d)()
-            For Each q As Point3d In rd.Pts
-                Dim qx As Double = q.X - v.X, qy As Double = q.Y - v.Y
-                Dim tau As Double = qx * rx + qy * ry
-                If tau < -TRIMRAY3D_ON_VERTEX OrElse tau > tau0 - TRIMRAY3D_ON_VERTEX Then Continue For
-                If Math.Abs(qx * ry - qy * rx) > TRIMRAY3D_ON_VERTEX Then Continue For
-                head.Add(q)
-            Next
-            If head.Count = 0 Then Continue For
-            head.AddRange(c.Pts)
-            res(i) = head
-        Next
-        Return res
-    End Function
 
     ''' <summary>探针地形线的最少采样份数（老版口径 TERRAIN_N=72）。</summary>
     Private Const TRIM_PROBE_N As Integer = 72
@@ -1036,106 +841,9 @@ Partial Public Class Command_SweepSlope
         Return Math.Abs((q.X - a.X) * dy - (q.Y - a.Y) * dx) / l <= 0.02
     End Function
 
-    ''' <summary>轮廓总长（沿轮廓的累计长度，用来两条轮廓对齐）。</summary>
-    Private Shared Function ChainLen(pts As List(Of Point3d)) As Double
-        Dim s As Double = 0.0
-        For k As Integer = 0 To pts.Count - 2
-            s += PlanDist(pts(k), pts(k + 1))
-        Next
-        Return s
-    End Function
 
-    ''' <summary>
-    ''' 两条相邻轮廓按配对基准量出的横向坐标拉链成带 —— 设计面是轮廓沿桩号方向的扫掠面，
-    ''' 横向坐标就是这条扫掠面的层级：沿任意一条轮廓单调增，且两条轮廓的横向坐标是从同一个基准
-    ''' （坡面段用该段直线、折点扇形用折点）量起的，所以被截断平面 / 地面从任意位置切掉前几级之后，
-    ''' 层级仍然可比 —— 这正是凸点斜角模式那批虚拟射线的情况（轮廓起点不在设计点，级号从头数会整体错位一格）。
-    ''' 配对规则：横向坐标相同（且高程也对得上）→ 铺一个四边形（拆两三角，先查平面是否自交/翻折）；
-    ''' 否则推进坐标小的那一侧；坐标相同但高程对不上（缺级）→ 按高程推进，用三角收口。
-    ''' 末端坐标差过大时不做扇形收口（只铺两条轮廓共同覆盖的那一段），避免拉出大斜三角。
-    ''' </summary>
-    Private Shared Function AddTrimSweep(d As Preview3DData, a As List(Of Point3d), b As List(Of Point3d),
-                                         isFill As Boolean, groupNo As Integer, oa As List(Of Double), ob As List(Of Double),
-                                         ByRef badCnt As Integer) As Integer
-        If ChainLen(a) <= Eps OrElse ChainLen(b) <= Eps Then Return 0
-        Const OFF_TOL As Double = 0.02, Z_TOL As Double = 0.1
-        Dim allowTail As Boolean = Math.Abs(oa(oa.Count - 1) - ob(ob.Count - 1)) <= TRIMRAY3D_TAIL_MAX
-        Dim i As Integer = 0, j As Integer = 0, n As Integer = 0
-        While i < a.Count - 1 OrElse j < b.Count - 1
-            If i >= a.Count - 1 Then
-                If Not allowTail Then Exit While
-                If TryTrimTri(d, b(j), b(j + 1), a(i), isFill, groupNo, badCnt) Then n += 1
-                j += 1
-            ElseIf j >= b.Count - 1 Then
-                If Not allowTail Then Exit While
-                If TryTrimTri(d, a(i), a(i + 1), b(j), isFill, groupNo, badCnt) Then n += 1
-                i += 1
-            Else
-                Dim doff As Double = oa(i + 1) - ob(j + 1)
-                Dim dz As Double = a(i + 1).Z - b(j + 1).Z
-                If Math.Abs(doff) <= OFF_TOL AndAlso Math.Abs(dz) <= Z_TOL Then
-                    If IsPlanQuadSimple(a(i), a(i + 1), b(j + 1), b(j)) Then
-                        If TryTrimTri(d, a(i), a(i + 1), b(j + 1), isFill, groupNo, badCnt) Then n += 1
-                        If TryTrimTri(d, a(i), b(j + 1), b(j), isFill, groupNo, badCnt) Then n += 1
-                    Else
-                        badCnt += 1
-                    End If
-                    i += 1 : j += 1
-                    Continue While
-                End If
-                Dim leadA As Boolean
-                If Math.Abs(doff) > OFF_TOL Then
-                    leadA = doff < 0.0                ' 偏距小者在前（马道靠内、坡面靠内的先走）
-                Else
-                    leadA = dz < 0.0                  ' 偏距重合但高程不同：缺级，按高程推进
-                End If
-                If leadA Then
-                    If TryTrimTri(d, a(i), a(i + 1), b(j), isFill, groupNo, badCnt) Then n += 1
-                    i += 1
-                Else
-                    If TryTrimTri(d, b(j), b(j + 1), a(i), isFill, groupNo, badCnt) Then n += 1
-                    j += 1
-                End If
-            End If
-        End While
-        Return n
-    End Function
 
-    ''' <summary>
-    ''' 写一个三角面：平面退化（两倍面积过小）的直接丢弃，不进预览数据。两顶点重合属于共用棱线点的
-    ''' 正常收口（补了棱线段的虚拟射线与棱线轮廓配对时会出现），不计入丢弃数；其余退化三角才计数。
-    ''' </summary>
-    Private Shared Function TryTrimTri(d As Preview3DData, p0 As Point3d, p1 As Point3d, p2 As Point3d,
-                                       isFill As Boolean, groupNo As Integer, ByRef badCnt As Integer) As Boolean
-        Dim a2 As Double = (p1.X - p0.X) * (p2.Y - p0.Y) - (p1.Y - p0.Y) * (p2.X - p0.X)
-        If Math.Abs(a2) < TRIMRAY3D_MIN_AREA Then
-            If PlanDist(p0, p1) > TRIMRAY3D_ON_VERTEX AndAlso PlanDist(p1, p2) > TRIMRAY3D_ON_VERTEX AndAlso
-               PlanDist(p2, p0) > TRIMRAY3D_ON_VERTEX Then badCnt += 1
-            Return False
-        End If
-        AddTrimTri(d, p0, p1, p2, isFill, groupNo)
-        Return True
-    End Function
 
-    ''' <summary>
-    ''' 各节点的横向坐标（m）：直线基准取到该直线的有向垂距，折点基准取到折点的平面距离，
-    ''' 没有基准（无纵线）时退回沿轮廓累计长度。配对的两条轮廓必须用同一个基准才可比。
-    ''' </summary>
-    Private Shared Function OffsOf(pts As List(Of Point3d), r As SweepRef) As List(Of Double)
-        Dim res As New List(Of Double)()
-        Dim acc As Double = 0.0
-        For t As Integer = 0 To pts.Count - 1
-            If r Is Nothing Then
-                If t > 0 Then acc += PlanDist(pts(t - 1), pts(t))
-                res.Add(acc)
-            ElseIf r.Radial Then
-                res.Add(PlanDist(pts(t), New Point3d(r.Ox, r.Oy, 0.0)))
-            Else
-                res.Add((pts(t).X - r.Ox) * r.Nx + (pts(t).Y - r.Oy) * r.Ny)
-            End If
-        Next
-        Return res
-    End Function
 
     ''' <summary>追加一个预览三角面（挖/填决定颜色，段号决定单坡显示归属，级别/马道供 3D 面定色与面积统计）。</summary>
     Private Shared Sub AddTrimTri(d As Preview3DData, a As Point3d, b As Point3d, c As Point3d,

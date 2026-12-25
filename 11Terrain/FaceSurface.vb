@@ -1,4 +1,4 @@
-Imports System.Collections.Generic
+﻿Imports System.Collections.Generic
 Imports ZwSoft.ZwCAD.ApplicationServices
 Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.EditorInput
@@ -51,20 +51,15 @@ Partial Public Class Command_SweepSlope
     ''' <summary>马道面积口径开关：False（默认）=按 XY 投影多边形面积统计；True=同坡面一样取空间面片面积。</summary>
     Friend Shared BermArea3D As Boolean = False
 
-    ''' <summary>面片明细表（一行一片三角，四边占两行）：编号（= 图上形心号，四边两行同号）/ 类型 / 边坡编号 / 级别 /
-    ''' 部位 / 挖填 / 投影面积 / 空间面积 / 四点坐标 P0~P3，每次执行重建。</summary>
-    Friend Shared ReadOnly _faceDetailDt As DataTable = NewFaceDetailTable()
-
-    ''' <summary>面片诊断表（逐面全量：编号、类型、属性、四点坐标、边长、翘曲），执行时另存 CSV 供对号。</summary>
+    ''' <summary>逐面数据表（编号、类型、属性、四点坐标等）：每次执行重建，三维预览据此还原三角。</summary>
     Friend Shared ReadOnly _faceDiagDt As DataTable = NewFaceDiagTable()
 
     ''' <summary>本次成面的面积汇总（键 = 边坡编号 &lt;&lt; 17 | 级别 &lt;&lt; 1 | 马道，值 = {投影面积, 法向面积}），
     ''' 与 3D 面各级面积统计表同一份、未舍入：算量表（wfqty / 放坡出表）直接拿它对拍，不再走明细表二次累加。</summary>
     Friend Shared _faceAreaAcc As Dictionary(Of Long, Double()) = Nothing
 
-    ''' <summary>诊断表结构：按编号可回溯到面的四点坐标、属性与几何指标（边长、对角线、翘曲）。
-    ''' 数值列一律 Decimal、不预先格式化（三维预览要直接从这张表还原三角，字符串会白转一趟）；
-    ''' CSV 里补几位小数在导出时按列名决定。</summary>
+    ''' <summary>逐面数据表结构：按编号可回溯到面的四点坐标、属性与几何指标（边长、对角线、翘曲）。
+    ''' 数值列一律 Decimal、不预先格式化（三维预览要直接从这张表还原三角，字符串会白转一趟）。</summary>
     Private Shared Function NewFaceDiagTable() As DataTable
         Dim dt As New DataTable("3D面诊断")
         For Each h As String In New String() {"编号", "类型", "三角序号", "边坡编号", "级别", "部位", "挖填", "边坡性质", "翘曲(mm)",
@@ -78,7 +73,7 @@ Partial Public Class Command_SweepSlope
     End Function
 
     ''' <summary>
-    ''' 面片明细表（dt_3dface）的列类型：编号 / 序号类用 Integer，文本类用 String，其余数值一律 Decimal（不用 Double）。
+    ''' 逐面数据表的列类型：编号 / 序号类用 Integer，文本类用 String，其余数值一律 Decimal（不用 Double）。
     ''' 列名没列在上面的都按数值处理，坐标列（P0X…P3Z）因此自动是 Decimal。
     ''' </summary>
     Private Shared Function DtTypeOf(colName As String) As Type
@@ -128,73 +123,11 @@ Partial Public Class Command_SweepSlope
         tr.AddNewlyCreatedDBObject(tx, True)
     End Sub
 
-    ''' <summary>面片诊断表另存 CSV：与图纸同目录，未存盘时落到临时目录；返回文件路径。</summary>
-    Private Shared Function ExportFaceDiag(db As Database) As String
-        Return ExportDt(_faceDiagDt, db, "3D面诊断.csv", True)
-    End Function
-
-    ''' <summary>诊断表数值列：Double → Decimal；NaN / 无穷 / 超 Decimal 范围按 0（几何退化时不抛异常）。</summary>
+    ''' <summary>数值转 Decimal；NaN / 无穷 / 超 Decimal 范围按 0（几何退化时不抛异常）。</summary>
     Private Shared Function Dec(v As Double) As Decimal
         If Double.IsNaN(v) OrElse Double.IsInfinity(v) Then Return 0D
         If Math.Abs(v) > 7.9E28 Then Return 0D
         Return CDec(v)
-    End Function
-
-    ''' <summary>诊断表数值列导出时的小数位：翘曲/边长保留 4 位，坐标保留 3 位，面积保留 2 位（不补零）。</summary>
-    Private Shared Function CsvFormatOf(colName As String) As String
-        Select Case colName
-            Case "翘曲(mm)", "边01", "边12", "边23", "边30", "对角02", "对角13"
-                Return "0.0000"
-            Case "投影面积(m²)", "空间面积(m²)"
-                Return "0.##"
-        End Select
-        Return "0.000"
-    End Function
-
-    ''' <summary>
-    ''' 任意诊断表另存 CSV（逐面诊断与逐片明细共用）：与图纸同目录，未存盘时落到临时目录。
-    ''' fmtNumbers=True 时数值列按列名补小数位（表里存的是未格式化的 Decimal）。
-    ''' </summary>
-    Private Shared Function ExportDt(src As DataTable, db As Database, fileName As String,
-                                     Optional fmtNumbers As Boolean = False) As String
-        Dim dir As String = ""
-        Try
-            ' 图未存盘时 db.Filename 指向 ZWCAD 模板目录，会把诊断表写进程序目录；没有对应 dwg 文件就退回临时目录
-            If Not String.IsNullOrEmpty(db.Filename) AndAlso IO.File.Exists(db.Filename) Then
-                dir = IO.Path.GetDirectoryName(db.Filename)
-            End If
-        Catch
-        End Try
-        If String.IsNullOrEmpty(dir) OrElse Not IO.Directory.Exists(dir) Then dir = IO.Path.GetTempPath()
-        Dim path As String = IO.Path.Combine(dir, fileName)
-        Dim sb As New System.Text.StringBuilder()
-        ' 逐列拼表头：这里必须走下标，DataColumn 与 ZwSoft.ZwCAD.DatabaseServices.DataColumn 同名，写类型会撞
-        For c As Integer = 0 To src.Columns.Count - 1
-            sb.Append(src.Columns(c).ColumnName & ",")
-        Next
-        sb.AppendLine()
-        For Each row As System.Data.DataRow In src.Rows
-            For c As Integer = 0 To src.Columns.Count - 1
-                Dim v As Object = row(c)
-                Dim s As String
-                If v Is Nothing OrElse v Is DBNull.Value Then
-                    s = ""
-                ElseIf fmtNumbers AndAlso TypeOf v Is Decimal Then
-                    s = CDec(v).ToString(CsvFormatOf(src.Columns(c).ColumnName),
-                                         System.Globalization.CultureInfo.InvariantCulture)
-                Else
-                    s = v.ToString()
-                End If
-                sb.Append(s.Replace(",", " ") & ",")
-            Next
-            sb.AppendLine()
-        Next
-        Try
-            IO.File.WriteAllText(path, sb.ToString(), New System.Text.UTF8Encoding(True))
-            Return path
-        Catch ex As Exception
-            Return "写 CSV 失败（" & ex.Message & "），数据仍在 " & src.TableName
-        End Try
     End Function
 
     ''' <summary>三角面三维面积（m²）。</summary>
@@ -207,32 +140,6 @@ Partial Public Class Command_SweepSlope
         Return Math.Sqrt(cx * cx + cy * cy + cz * cz) / 2.0
     End Function
 
-    ''' <summary>
-    ''' 外轮廓上的窄缝：两条边从一点拐进去又立刻出来，进出口相距 ≤0.6 m、两条边都比它长 3 倍以上。
-    ''' 这种缝属于外轮廓的一部分（绕一圈能闭合），只查「内环」的空洞检查看不出它，
-    ''' 但它就是图上肉眼能见到的那道缺口。返回每处缺口的平面面积，maxGap 回传最大进出口宽度。
-    ''' </summary>
-    Private Shared Function OutlineNotches(rings As List(Of List(Of Double())), ByRef maxGap As Double) As List(Of Double())
-        Dim res As New List(Of Double())()
-        maxGap = 0.0
-        For Each rg As List(Of Double()) In rings
-            Dim n As Integer = rg.Count
-            If n < 4 Then Continue For
-            For i As Integer = 0 To n - 1
-                Dim p As Double() = rg((i - 1 + n) Mod n), c As Double() = rg(i), q As Double() = rg((i + 1) Mod n)
-                Dim gap As Double = Math.Sqrt((q(0) - p(0)) * (q(0) - p(0)) + (q(1) - p(1)) * (q(1) - p(1)))
-                If gap <= 0.001 OrElse gap > OUTLINE_GAP_MAX Then Continue For
-                Dim l1 As Double = Math.Sqrt((c(0) - p(0)) * (c(0) - p(0)) + (c(1) - p(1)) * (c(1) - p(1)))
-                Dim l2 As Double = Math.Sqrt((q(0) - c(0)) * (q(0) - c(0)) + (q(1) - c(1)) * (q(1) - c(1)))
-                If Math.Min(l1, l2) < 3.0 * gap Then Continue For
-                Dim a2 As Double = 0.5 * Math.Abs((c(0) - p(0)) * (q(1) - p(1)) - (q(0) - p(0)) * (c(1) - p(1)))
-                If a2 < HOLE_MIN_AREA Then Continue For
-                res.Add(New Double() {a2})
-                maxGap = Math.Max(maxGap, gap)
-            Next
-        Next
-        Return res
-    End Function
 
     ''' <summary>
     ''' 3D 面 XY 投影的空洞检查（命令栏用）：设计面是连续曲面，正常不该有洞，
@@ -490,315 +397,24 @@ Partial Public Class Command_SweepSlope
         Return res
     End Function
 
-    ''' <summary>
-    ''' 从覆盖图里取边界环：holeSide=False 取外轮廓（外侧格连到外部），
-    ''' holeSide=True 取内部空洞的边界（外侧格是洞）。返回若干条闭合折线（世界坐标）。
-    ''' </summary>
-    Private Shared Function GridRings(g As CoverGrid, holeSide As Boolean) As List(Of List(Of Double()))
-        Dim res As New List(Of List(Of Double()))()
-        If g Is Nothing Then Return res
-        Dim nexts As New Dictionary(Of Long, List(Of Long))()
-        For iy As Integer = 0 To g.Ny - 1
-            For ix As Integer = 0 To g.Nx - 1
-                If g.Cov(iy * g.Nx + ix) = 0 Then Continue For
-                If GridSide(g, ix, iy - 1, holeSide) Then AddSeg(nexts, ix, iy, ix + 1, iy)
-                If GridSide(g, ix + 1, iy, holeSide) Then AddSeg(nexts, ix + 1, iy, ix + 1, iy + 1)
-                If GridSide(g, ix, iy + 1, holeSide) Then AddSeg(nexts, ix + 1, iy + 1, ix, iy + 1)
-                If GridSide(g, ix - 1, iy, holeSide) Then AddSeg(nexts, ix, iy + 1, ix, iy)
-            Next
-        Next
-        ' 边表串成若干闭合环（多块时逐个串）
-        While nexts.Count > 0
-            Dim start As Long = nexts.Keys.First()
-            Dim cur As Long = start
-            Dim ring As New List(Of Double())()
-            Do
-                Dim outs As List(Of Long) = Nothing
-                If Not nexts.TryGetValue(cur, outs) Then Exit Do
-                Dim nxt As Long = outs(0)
-                outs.RemoveAt(0)
-                If outs.Count = 0 Then nexts.Remove(cur)
-                ring.Add(New Double() {g.X0 + (cur \ 10000000L) * g.Cell, g.Y0 + (cur Mod 10000000L) * g.Cell})
-                cur = nxt
-            Loop While cur <> start AndAlso nexts.Count > 0
-            AlignRingCorner(ring, g.Cell)
-            Dim out As List(Of Double()) = Simplify(ring, g.Cell * 1.5)
-            If out.Count > 3 AndAlso
-               Math.Abs(out(0)(0) - out(out.Count - 1)(0)) <= g.Cell * 1.5 AndAlso
-               Math.Abs(out(0)(1) - out(out.Count - 1)(1)) <= g.Cell * 1.5 Then
-                out.RemoveAt(out.Count - 1)
-            End If
-            If out.Count >= 3 Then res.Add(out)
-        End While
-        Return res
-    End Function
 
-    ''' <summary>
-    ''' 把闭合环的起点旋到第一个拐角上：串环的起点落在某条格边中间时，
-    ''' 抽稀会把这个角连同后面一小段一起削平（实测 8×8 的洞少 4 m²），旋到拐角就不会。
-    ''' </summary>
-    Private Shared Sub AlignRingCorner(ring As List(Of Double()), cell As Double)
-        Dim n As Integer = ring.Count
-        If n < 4 Then Return
-        For k As Integer = 0 To n - 1
-            Dim p As Double() = ring((k + n - 1) Mod n), c As Double() = ring(k), q As Double() = ring((k + 1) Mod n)
-            If Math.Abs((c(0) - p(0)) - (q(0) - c(0))) > cell * 0.5 OrElse
-               Math.Abs((c(1) - p(1)) - (q(1) - c(1))) > cell * 0.5 Then
-                If k = 0 Then Return
-                Dim rot As New List(Of Double())()
-                For m As Integer = 0 To n - 1
-                    rot.Add(ring((k + m) Mod n))
-                Next
-                ring.Clear()
-                ring.AddRange(rot)
-                Return
-            End If
-        Next
-    End Sub
 
-    ''' <summary>格点 (ix,iy) 是不是指定那一侧的边界：落在格网内、未被覆盖、且内外属性相符。</summary>
-    Private Shared Function GridSide(g As CoverGrid, ix As Integer, iy As Integer, holeSide As Boolean) As Boolean
-        If ix < 0 OrElse iy < 0 OrElse ix >= g.Nx OrElse iy >= g.Ny Then Return False
-        Dim k As Integer = iy * g.Nx + ix
-        If g.Cov(k) <> 0 Then Return False
-        Return g.Ext(k) = Not holeSide
-    End Function
 
-    ''' <summary>闭合折线围出的面积（鞋带公式，m²）。</summary>
-    Private Shared Function RingArea(pts As List(Of Double())) As Double
-        Dim s As Double = 0.0
-        For k As Integer = 0 To pts.Count - 1
-            Dim a As Double() = pts(k), b As Double() = pts((k + 1) Mod pts.Count)
-            s += a(0) * b(1) - b(0) * a(1)
-        Next
-        Return Math.Abs(s) / 2.0
-    End Function
 
-    ''' <summary>带符号面积：逆时针为正（外环），顺时针为负（空洞）。</summary>
-    Private Shared Function RingSignedArea(pts As List(Of Double())) As Double
-        Dim s As Double = 0.0
-        For k As Integer = 0 To pts.Count - 1
-            Dim a As Double() = pts(k), b As Double() = pts((k + 1) Mod pts.Count)
-            s += a(0) * b(1) - b(0) * a(1)
-        Next
-        Return s / 2.0
-    End Function
 
-    ''' <summary>
-    ''' 三角网的真实边界环（不经栅格）：同一条边被两片共用即内部边——正反各出现一次，
-    ''' 落单的有向边就是边界，按顶点串成闭合环。
-    ''' 顶点按 1 mm 量化配对，所以轮廓就是三角网本身的折线，没有 0.3 m 格距带来的锯齿与半格外扩。
-    ''' 接缝（顶点出度/入度不为 1 处）用首尾直接相连闭合，最大缺口经 ByRef 回报，供命令栏提示哪里没接上。
-    ''' </summary>
-    Private Shared Function ExactBoundaryRings(tris As List(Of Point3d()), ByRef gapMax As Double) As List(Of List(Of Double()))
-        gapMax = 0.0
-        Dim res As New List(Of List(Of Double()))()
-        Const Q As Double = 1.0E-3
-        Dim idxOf As New Dictionary(Of String, Integer)()
-        Dim vx As New List(Of Double)(), vy As New List(Of Double)()
-        Dim vertIdx As Func(Of Point3d, Integer) =
-            Function(p As Point3d) As Integer
-                Dim k As String = CLng(Math.Round(p.X / Q)).ToString() & "," & CLng(Math.Round(p.Y / Q)).ToString()
-                Dim i As Integer
-                If idxOf.TryGetValue(k, i) Then Return i
-                i = vx.Count : idxOf(k) = i : vx.Add(p.X) : vy.Add(p.Y)
-                Return i
-            End Function
-        Dim edgeCnt As New Dictionary(Of String, Integer)()
-        For Each t As Point3d() In tris
-            Dim ia As Integer = vertIdx(t(0)), ib As Integer = vertIdx(t(1)), ic As Integer = vertIdx(t(2))
-            Dim e As String() = {ia.ToString() & ">" & ib.ToString(), ib.ToString() & ">" & ic.ToString(),
-                                 ic.ToString() & ">" & ia.ToString()}
-            For Each s As String In e
-                Dim n As Integer = 0
-                edgeCnt(s) = If(edgeCnt.TryGetValue(s, n), n + 1, 1)
-            Next
-        Next
-        ' 落单的有向边 = 边界；同时记每点的出边（接缝处可能两条，按未用过的取一条）
-        Dim outAdj As New Dictionary(Of Integer, List(Of Integer))()
-        Dim used As New HashSet(Of String)()
-        For Each kv As KeyValuePair(Of String, Integer) In edgeCnt
-            Dim ab As String() = kv.Key.Split(">"c)
-            Dim a As Integer = CInt(ab(0)), b As Integer = CInt(ab(1))
-            If edgeCnt.ContainsKey(b.ToString() & ">" & a.ToString()) Then Continue For
-            Dim lst As List(Of Integer) = Nothing
-            If Not outAdj.TryGetValue(a, lst) Then
-                lst = New List(Of Integer)()
-                outAdj(a) = lst
-            End If
-            lst.Add(b)
-        Next
-        ' 逐环串起来：出边用完即止；回到起点就是闭合环，回不到说明该处接缝没接上，首尾直接相连
-        For Each st As Integer In outAdj.Keys.ToList()
-            Dim ring As New List(Of Integer)()
-            Dim cur As Integer = st
-            Do
-                Dim cand As List(Of Integer) = Nothing
-                If Not outAdj.TryGetValue(cur, cand) Then Exit Do
-                Dim nxt As Integer = -1
-                For Each c As Integer In cand
-                    If Not used.Contains(cur.ToString() & ">" & c.ToString()) Then nxt = c : Exit For
-                Next
-                If nxt < 0 Then Exit Do
-                used.Add(cur.ToString() & ">" & nxt.ToString())
-                ring.Add(cur)
-                cur = nxt
-                If cur = st Then Exit Do
-            Loop
-            If ring.Count < 3 Then Continue For
-            Dim gap As Double = Math.Sqrt((vx(cur) - vx(st)) ^ 2 + (vy(cur) - vy(st)) ^ 2)
-            If gap > 0.0 Then gapMax = Math.Max(gapMax, gap)
-            Dim pts As New List(Of Double())()
-            For Each i As Integer In ring
-                pts.Add(New Double() {vx(i), vy(i)})
-            Next
-            res.Add(pts)
-        Next
-        ' 环按面积从大到小，外环在前
-        res.Sort(Function(u As List(Of Double()), v As List(Of Double()))
-                     Return Math.Abs(RingSignedArea(v)).CompareTo(Math.Abs(RingSignedArea(u)))
-                 End Function)
-        Return res
-    End Function
 
-    ''' <summary>点是否在闭合折线内（奇偶射线法）。</summary>
-    Private Shared Function PointInRing(p As Double(), ring As List(Of Double())) As Boolean
-        Dim inside As Boolean = False
-        Dim n As Integer = ring.Count
-        For i As Integer = 0 To n - 1
-            Dim a As Double() = ring(i), b As Double() = ring((i + 1) Mod n)
-            If (a(1) > p(1)) <> (b(1) > p(1)) Then
-                Dim x As Double = a(0) + (p(1) - a(1)) * (b(0) - a(0)) / (b(1) - a(1))
-                If p(0) < x Then inside = Not inside
-            End If
-        Next
-        Return inside
-    End Function
 
-    ''' <summary>
-    ''' 环分内外：被更大环包住的算空洞，其余算外轮廓。
-    ''' 挖方与填方两组面的三角绕向相反，不能靠环的正负号分，只能靠包含关系。
-    ''' </summary>
-    Private Shared Sub ClassifyRings(rings As List(Of List(Of Double())),
-                                     outer As List(Of List(Of Double())), holes As List(Of List(Of Double())))
-        For i As Integer = 0 To rings.Count - 1
-            Dim ai As Double = Math.Abs(RingSignedArea(rings(i)))
-            Dim host As Integer = -1
-            For j As Integer = 0 To rings.Count - 1
-                If i = j OrElse Math.Abs(RingSignedArea(rings(j))) <= ai Then Continue For
-                If Not PointInRing(rings(i)(0), rings(j)) Then Continue For
-                If host < 0 OrElse Math.Abs(RingSignedArea(rings(j))) < Math.Abs(RingSignedArea(rings(host))) Then host = j
-            Next
-            If host < 0 Then outer.Add(rings(i)) Else holes.Add(rings(i))
-        Next
-    End Sub
 
-    ''' <summary>
-    ''' 图上本工具箱 3D 面（认对象类型，不认图层名）的 XY 投影边界：外轮廓与空洞分列，gapMax 回传三角网接缝最大缺口。
-    ''' 范围线（wfbnd）与平面布置图（wfplan）共用；一个面都没有时返回 False。
-    ''' </summary>
-    Private Shared Function BoundaryRings(db As Database,
-                                          ByRef outer As List(Of List(Of Double())),
-                                          ByRef holes As List(Of List(Of Double())),
-                                          ByRef gapMax As Double) As Boolean
-        Dim tris As New List(Of Point3d())()
-        Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim bt As BlockTable = DirectCast(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
-            Dim btr As BlockTableRecord = DirectCast(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForRead), BlockTableRecord)
-            For Each id As ObjectId In btr
-                Dim f As Face = TryCast(tr.GetObject(id, OpenMode.ForRead), Face)
-                If f Is Nothing Then Continue For
-                Dim off As Integer = 0
-                If FaceValsOf(f, off) Is Nothing Then Continue For
-                Dim v0 As Point3d = f.GetVertexAt(0), v1 As Point3d = f.GetVertexAt(1)
-                Dim v2 As Point3d = f.GetVertexAt(2), v3 As Point3d = f.GetVertexAt(3)
-                tris.Add(New Point3d() {v0, v1, v2})
-                If Dist3d(v3, v2) > FACE_DUP_TOL Then tris.Add(New Point3d() {v0, v2, v3})
-            Next
-            tr.Commit()
-        End Using
-        If tris.Count = 0 Then Return False
-        Dim gap As Double = 0.0
-        ClassifyRings(ExactBoundaryRings(tris, gap), outer, holes)
-        gapMax = gap
-        ' 轴侧改成沿设计纵线走：3D 面的轴侧边界是逐条射线头连出来的折线，棱线/截断点处还会向内塌几米，
-        ' 画出来沿纵线是一排锯齿。范围线本该是「设计纵线 + 坡口线 + 两端封口」一个闭合多边形。
-        Dim axis As List(Of Point2d) = ReadAxisChain(db)
-        _bndAxisFound = axis.Count >= 2 : _bndSnapNo = 0
-        If _bndAxisFound Then
-            For k As Integer = 0 To outer.Count - 1
-                Dim rg As List(Of Double()) = SnapRingToAxis(outer(k), axis)
-                If rg IsNot outer(k) Then _bndSnapNo += 1
-                outer(k) = rg
-            Next
-        End If
-        Return True
-    End Function
 
     ''' <summary>本轮范围线是否找到设计纵线、有几条外轮廓的轴侧换成了沿纵线的折线（供命令栏回显）。</summary>
     Private Shared _bndAxisFound As Boolean = False
     Private Shared _bndSnapNo As Integer = 0
 
-    ''' <summary>
-    ''' 图上的设计纵线（KIND_AXIS）按折点顺序接成一条 XY 链；没有则返回空表。
-    ''' 只认真正的设计纵线（带「设计纵线」属性或就在设计纵线图层上）；坡顶线与旧版设计纵线已废弃，
-    ''' LineKindOf 不再认它们，免得几条线混着串成来回折的链、轴侧不贴纵线。
-    ''' 同一段线被导入两次（首末点重合）只留一条。
-    ''' </summary>
-    Private Shared Function ReadAxisChain(db As Database) As List(Of Point2d)
-        Dim segs As New List(Of List(Of Point3d))()
-        Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim bt As BlockTable = DirectCast(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
-            Dim btr As BlockTableRecord = DirectCast(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForRead), BlockTableRecord)
-            For Each id As ObjectId In btr
-                Dim ent As Entity = TryCast(tr.GetObject(id, OpenMode.ForRead), Entity)
-                If ent Is Nothing OrElse LineKindOf(ent) <> KIND_AXIS Then Continue For
-                Dim pts As List(Of Point3d) = AxisPtsOf(tr, ent)
-                If pts Is Nothing OrElse pts.Count < 2 Then Continue For
-                If Not HasAxisSeg(segs, pts) Then segs.Add(pts)
-            Next
-            tr.Commit()
-        End Using
-        Dim res As New List(Of Point2d)()
-        For Each p As Point3d In MergeAxis(segs)
-            res.Add(New Point2d(p.X, p.Y))
-        Next
-        _bndAxisPts = res
-        Return res
-    End Function
 
     ''' <summary>本轮范围线用的纵线链（ReadAxisChain 顺手存下），供贴合率回显用。</summary>
     Private Shared _bndAxisPts As List(Of Point2d) = Nothing
 
-    ''' <summary>设计纵线的平面节点（三维多段线 / 轻量多段线都认）。</summary>
-    Private Shared Function AxisPtsOf(tr As Transaction, ent As Entity) As List(Of Point3d)
-        Dim pts As New List(Of Point3d)()
-        Dim p3 As Polyline3d = TryCast(ent, Polyline3d)
-        If p3 IsNot Nothing Then
-            For Each vid As ObjectId In p3
-                pts.Add(DirectCast(tr.GetObject(vid, OpenMode.ForRead), PolylineVertex3d).Position)
-            Next
-            Return pts
-        End If
-        Dim lw As Polyline = TryCast(ent, Polyline)
-        If lw IsNot Nothing Then
-            For i As Integer = 0 To lw.NumberOfVertices - 1
-                pts.Add(lw.GetPoint3dAt(i))
-            Next
-        End If
-        Return pts
-    End Function
 
-    ''' <summary>列表里是否已有同一条纵线（首末点都在容差内，正反都算）。</summary>
-    Private Shared Function HasAxisSeg(segs As List(Of List(Of Point3d)), pts As List(Of Point3d)) As Boolean
-        Dim a As Point3d = pts(0), b As Point3d = pts(pts.Count - 1)
-        For Each s As List(Of Point3d) In segs
-            Dim a2 As Point3d = s(0), b2 As Point3d = s(s.Count - 1)
-            If (PlanDist(a, a2) <= AXIS_DUP_TOL AndAlso PlanDist(b, b2) <= AXIS_DUP_TOL) OrElse
-               (PlanDist(a, b2) <= AXIS_DUP_TOL AndAlso PlanDist(b, a2) <= AXIS_DUP_TOL) Then Return True
-        Next
-        Return False
-    End Function
 
     ''' <summary>同一条纵线重复入列的判定容差(m)。</summary>
     Private Const AXIS_DUP_TOL As Double = 0.05
@@ -806,275 +422,15 @@ Partial Public Class Command_SweepSlope
     ''' <summary>轴侧贴纵线容差(m)与回显文本：纵线链有多少点/多长、范围线有多少米真的压在纵线上。
     ''' 轴侧缺失时「贴着」只有 0 m，一眼能看出是没换成纵线还是换了但位置不对。</summary>
     Private Const AXIS_HUG_TOL As Double = 0.05
-    Private Shared Function AxisHugText(ringList As List(Of List(Of Double()))) As String
-        Dim axis As List(Of Point2d) = _bndAxisPts
-        If axis Is Nothing OrElse axis.Count < 2 Then Return ""
-        Dim axisLen As Double = 0.0
-        For k As Integer = 0 To axis.Count - 2
-            axisLen += Math.Sqrt((axis(k + 1).X - axis(k).X) ^ 2 + (axis(k + 1).Y - axis(k).Y) ^ 2)
-        Next
-        Dim near As Double = 0.0, tot As Double = 0.0
-        For Each rg As List(Of Double()) In ringList
-            For k As Integer = 0 To rg.Count - 1
-                Dim a As Double() = rg(k), b As Double() = rg((k + 1) Mod rg.Count)
-                Dim len As Double = Math.Sqrt((b(0) - a(0)) ^ 2 + (b(1) - a(1)) ^ 2)
-                If len <= 1.0E-9 Then Continue For
-                Dim p As Double = 0.0, d As Double = 0.0, p2 As Double = 0.0, d2 As Double = 0.0
-                NearestOnPoly(axis, a(0), a(1), p, d)
-                NearestOnPoly(axis, b(0), b(1), p2, d2)
-                tot += len
-                If d <= AXIS_HUG_TOL AndAlso d2 <= AXIS_HUG_TOL Then near += len
-            Next
-        Next
-        Return "纵线链 " & axis.Count & " 点、" & axisLen.ToString("0.0") & " m；轴侧贴纵线 " &
-               near.ToString("0.0") & " m（范围线周长 " & tot.ToString("0.0") & " m）"
-    End Function
 
-    ''' <summary>点 (x,y) 到折线的最近点：回传沿折线的累计长度参数与垂距。</summary>
-    Private Shared Sub NearestOnPoly(axis As List(Of Point2d), x As Double, y As Double,
-                                     ByRef param As Double, ByRef dist As Double)
-        param = 0.0 : dist = Double.MaxValue
-        Dim acc As Double = 0.0
-        For k As Integer = 0 To axis.Count - 2
-            Dim a As Point2d = axis(k), b As Point2d = axis(k + 1)
-            Dim dx As Double = b.X - a.X, dy As Double = b.Y - a.Y
-            Dim len As Double = Math.Sqrt(dx * dx + dy * dy)
-            If len <= 1.0E-9 Then Continue For
-            Dim t As Double = ((x - a.X) * dx + (y - a.Y) * dy) / (len * len)
-            t = Math.Max(0.0, Math.Min(1.0, t))
-            Dim d As Double = Math.Sqrt((x - a.X - dx * t) ^ 2 + (y - a.Y - dy * t) ^ 2)
-            If d < dist Then dist = d : param = acc + len * t
-            acc += len
-        Next
-    End Sub
 
-    ''' <summary>折线上参数 s 处的点。</summary>
-    Private Shared Function PointAtParam(axis As List(Of Point2d), s As Double) As Point2d
-        Dim acc As Double = 0.0
-        For k As Integer = 0 To axis.Count - 2
-            Dim a As Point2d = axis(k), b As Point2d = axis(k + 1)
-            Dim len As Double = Math.Sqrt((b.X - a.X) ^ 2 + (b.Y - a.Y) ^ 2)
-            If len <= 1.0E-9 Then Continue For
-            If s <= acc + len + 1.0E-9 Then
-                Dim t As Double = Math.Max(0.0, Math.Min(1.0, (s - acc) / len))
-                Return New Point2d(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t)
-            End If
-            acc += len
-        Next
-        Return axis(axis.Count - 1)
-    End Function
 
-    ''' <summary>折线上 s0 与 s1 之间的点（含两端、带上中间折点）；s1&lt;s0 时返回同一条、方向反过来。</summary>
-    Private Shared Function PolyBetween(axis As List(Of Point2d), s0 As Double, s1 As Double) As List(Of Point2d)
-        Dim res As New List(Of Point2d)()
-        Dim lo As Double = Math.Min(s0, s1), hi As Double = Math.Max(s0, s1)
-        res.Add(PointAtParam(axis, lo))
-        Dim acc As Double = 0.0
-        For k As Integer = 0 To axis.Count - 2
-            Dim a As Point2d = axis(k), b As Point2d = axis(k + 1)
-            acc += Math.Sqrt((b.X - a.X) ^ 2 + (b.Y - a.Y) ^ 2)
-            If acc > lo + 1.0E-6 AndAlso acc < hi - 1.0E-6 Then res.Add(b)
-        Next
-        res.Add(PointAtParam(axis, hi))
-        If s1 < s0 Then res.Reverse()
-        Return res
-    End Function
 
-    ''' <summary>
-    ''' 把范围线贴纵线的那一侧换成沿设计纵线走的折线。
-    ''' 容差不写死（坡脚离纵线有路基半宽+边沟，写死 3m 会一点都吸不上）：先量环上每个顶点到
-    ''' 纵线的垂距，对垂距做一维二分（近侧/远侧两类），取最长的一段连续「近侧」顶点，
-    ''' 用纵线在首末投影之间的折线替换，接上坡口线与两端封口就是闭合多边形。
-    ''' </summary>
-    Private Shared Function SnapRingToAxis(ring As List(Of Double()), axis As List(Of Point2d)) As List(Of Double())
-        Dim n As Integer = If(ring Is Nothing, 0, ring.Count)
-        If axis Is Nothing OrElse axis.Count < 2 OrElse n < 8 Then Return ring
-        Dim prm(n - 1) As Double, near(n - 1) As Boolean, dist(n - 1) As Double
-        Dim dmin As Double = Double.MaxValue, dmax As Double = 0.0
-        For k As Integer = 0 To n - 1
-            NearestOnPoly(axis, ring(k)(0), ring(k)(1), prm(k), dist(k))
-            dmin = Math.Min(dmin, dist(k)) : dmax = Math.Max(dmax, dist(k))
-        Next
-        ' 整条环都贴着纵线：没什么可换的
-        If dmax - dmin < 1.0 Then Return ring
-        ' 垂距一维二分：近侧（坡脚线这一带）与远侧（坡口线）分开，阈值取两类中心的均值
-        Dim thr As Double = (dmin + dmax) / 2
-        For it As Integer = 1 To 10
-            Dim c0 As Double = 0.0, s0 As Double = 0.0, c1 As Double = 0.0, s1 As Double = 0.0
-            For k As Integer = 0 To n - 1
-                If dist(k) <= thr Then s0 += dist(k) : c0 += 1 Else s1 += dist(k) : c1 += 1
-            Next
-            If c0 = 0.0 OrElse c1 = 0.0 Then Exit For
-            thr = (s0 / c0 + s1 / c1) / 2
-        Next
-        For k As Integer = 0 To n - 1
-            near(k) = dist(k) <= thr
-        Next
-        ' 环上最长的连续贴纵线段（只从段首起数，允许跨首尾）。门槛只要求「够划一段」：
-        ' 原来还要求至少占环顶点数 1/10，坡口线细密时（一个环几百个点、轴侧只几十个点）会一句话都不换，
-        ' 轴侧就留在面片边界的锯齿上，看着就是不贴纵线。
-        Dim start As Integer = -1, bestLen As Integer = 0
-        For k As Integer = 0 To n - 1
-            If Not near(k) OrElse near((k + n - 1) Mod n) Then Continue For
-            Dim len As Integer = 0
-            While len < n AndAlso near((k + len) Mod n)
-                len += 1
-            End While
-            If len > bestLen Then bestLen = len : start = k
-        Next
-        If start < 0 OrElse bestLen >= n OrElse bestLen < 3 Then Return ring
-        Dim rot As New List(Of Double())(n), prm2 As New List(Of Double)(n)
-        For k As Integer = 0 To n - 1
-            rot.Add(ring((start + k) Mod n)) : prm2.Add(prm((start + k) Mod n))
-        Next
-        Dim axisPts As List(Of Point2d) = PolyBetween(axis, prm2(0), prm2(bestLen - 1))
-        ' PolyBetween 自带方向：给的就是 prm2(0)→prm2(最后) 这一段，与环的走向一致，不要再倒
-        Dim out As New List(Of Double())(n)
-        For Each p As Point2d In axisPts
-            out.Add(New Double() {p.X, p.Y})
-        Next
-        For k As Integer = bestLen To n - 1
-            out.Add(rot(k))
-        Next
-        Dim clean As List(Of Double()) = CleanRing(out)
-        Return If(clean.Count >= 3, clean, ring)
-    End Function
 
-    ''' <summary>闭合环去重：相邻重合点去掉、首末重合的末点去掉（闭合多段线不能有重合首末点）。</summary>
-    Private Shared Function CleanRing(pts As List(Of Double())) As List(Of Double())
-        Dim res As New List(Of Double())()
-        For Each p As Double() In pts
-            If res.Count > 0 AndAlso Math.Abs(res(res.Count - 1)(0) - p(0)) < 1.0E-6 AndAlso
-               Math.Abs(res(res.Count - 1)(1) - p(1)) < 1.0E-6 Then Continue For
-            res.Add(p)
-        Next
-        If res.Count > 1 AndAlso Math.Abs(res(0)(0) - res(res.Count - 1)(0)) < 1.0E-6 AndAlso
-           Math.Abs(res(0)(1) - res(res.Count - 1)(1)) < 1.0E-6 Then res.RemoveAt(res.Count - 1)
-        Return res
-    End Function
 
-    ''' <summary>
-    ''' 边坡范围线按「坡口线 + 设计纵线」围合，一条边坡一个闭合多边形：
-    '''   坡口线 = 该边坡逐条射线回填出来的外边界（对象类型「坡口线」，同边坡的各分段按分段编号首尾串齐）；
-    '''   轴侧 = 坡口线两端在纵线上的投影之间那一段（即 dt_group 的起止桩号），沿纵线走，不再用面片边界；
-    '''   两端直接封口，闭合多边形自然成立。
-    ''' 坡口线本身就是坡面与地面的交线，比 3D 面 XY 投影边界干净：凸点/凹点处不会向内塌成锯齿。
-    ''' 读不到坡口线或纵线时返回 False，调用方退回 3D 面投影边界。
-    ''' </summary>
-    Private Shared Function ToeBoundaryRings(db As Database, rings As List(Of List(Of Double()))) As Boolean
-        Dim axis As List(Of Point2d) = ReadAxisChain(db)
-        If axis.Count < 2 Then Return False
-        Dim byGroup As New Dictionary(Of Integer, List(Of KeyValuePair(Of Integer, List(Of Point2d))))()
-        Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim bt As BlockTable = DirectCast(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
-            Dim btr As BlockTableRecord = DirectCast(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForRead), BlockTableRecord)
-            For Each id As ObjectId In btr
-                Dim ent As Entity = TryCast(tr.GetObject(id, OpenMode.ForRead), Entity)
-                If ent Is Nothing OrElse LineKindOf(ent) <> KIND_TOE Then Continue For
-                ' 坡口线属性：对象类型 / 坡口线id / 边坡编号 / 边坡类型 / 分段编号
-                Dim vals As List(Of TypedValue) = XDataHelper.Values(ent, CUT_XDATA_APP)
-                If vals Is Nothing OrElse vals.Count < 5 Then Continue For
-                Dim pts As List(Of Point2d) = PlanPtsOf(tr, ent)
-                If pts Is Nothing OrElse pts.Count < 2 Then Continue For
-                Dim gno As Integer = CInt(vals(2).Value)
-                Dim lst As List(Of KeyValuePair(Of Integer, List(Of Point2d))) = Nothing
-                If Not byGroup.TryGetValue(gno, lst) Then
-                    lst = New List(Of KeyValuePair(Of Integer, List(Of Point2d)))()
-                    byGroup(gno) = lst
-                End If
-                lst.Add(New KeyValuePair(Of Integer, List(Of Point2d))(CInt(vals(4).Value), pts))
-            Next
-            tr.Commit()
-        End Using
-        If byGroup.Count = 0 Then Return False
-        For Each kv As KeyValuePair(Of Integer, List(Of KeyValuePair(Of Integer, List(Of Point2d)))) In byGroup
-            Dim toe As List(Of Point2d) = ChainToe(kv.Value)
-            If toe Is Nothing OrElse toe.Count < 2 Then Continue For
-            Dim s0 As Double = 0.0, s1 As Double = 0.0, d As Double = 0.0
-            NearestOnPoly(axis, toe(0).X, toe(0).Y, s0, d)
-            NearestOnPoly(axis, toe(toe.Count - 1).X, toe(toe.Count - 1).Y, s1, d)
-            If Math.Abs(s1 - s0) <= 1.0 Then Continue For
-            ' 纵线那一段按 s0 → s1 给点（PolyBetween 带方向），坡口线就从大头（s1 端）接回 s0 端
-            Dim ring As New List(Of Double())()
-            For Each p As Point2d In PolyBetween(axis, s0, s1)
-                ring.Add(New Double() {p.X, p.Y})
-            Next
-            For k As Integer = toe.Count - 1 To 0 Step -1
-                ring.Add(New Double() {toe(k).X, toe(k).Y})
-            Next
-            Dim clean As List(Of Double()) = CleanRing(ring)
-            If clean.Count >= 3 Then rings.Add(clean)
-        Next
-        Return rings.Count > 0
-    End Function
 
-    ''' <summary>同一边坡的各段坡口线按分段编号排序后首尾相接成一条（接哪头取决于离已串链尾的远近）。</summary>
-    Private Shared Function ChainToe(segs As List(Of KeyValuePair(Of Integer, List(Of Point2d)))) As List(Of Point2d)
-        If segs Is Nothing OrElse segs.Count = 0 Then Return Nothing
-        segs.Sort(Function(a, b) a.Key.CompareTo(b.Key))
-        Dim chain As New List(Of Point2d)(segs(0).Value)
-        For k As Integer = 1 To segs.Count - 1
-            Dim seg As List(Of Point2d) = segs(k).Value
-            Dim tail As Point2d = chain(chain.Count - 1)
-            Dim dHead As Double = Math.Sqrt((tail.X - seg(0).X) ^ 2 + (tail.Y - seg(0).Y) ^ 2)
-            Dim dTail As Double = Math.Sqrt((tail.X - seg(seg.Count - 1).X) ^ 2 + (tail.Y - seg(seg.Count - 1).Y) ^ 2)
-            If dTail < dHead Then
-                For i As Integer = seg.Count - 1 To 0 Step -1
-                    chain.Add(seg(i))
-                Next
-            Else
-                chain.AddRange(seg)
-            End If
-        Next
-        Return chain
-    End Function
 
-    ''' <summary>实体的平面节点（三维多段线 / 轻量多段线都认）。</summary>
-    Private Shared Function PlanPtsOf(tr As Transaction, ent As Entity) As List(Of Point2d)
-        Dim res As New List(Of Point2d)()
-        Dim p3 As Polyline3d = TryCast(ent, Polyline3d)
-        If p3 IsNot Nothing Then
-            For Each vid As ObjectId In p3
-                Dim p As Point3d = DirectCast(tr.GetObject(vid, OpenMode.ForRead), PolylineVertex3d).Position
-                res.Add(New Point2d(p.X, p.Y))
-            Next
-            Return res
-        End If
-        Dim lw As Polyline = TryCast(ent, Polyline)
-        If lw IsNot Nothing Then
-            For i As Integer = 0 To lw.NumberOfVertices - 1
-                res.Add(lw.GetPoint2dAt(i))
-            Next
-        End If
-        Return res
-    End Function
 
-    ''' <summary>把外轮廓与空洞环逐个画成闭合多段线（青色图层随层、Z=0、宽度 0.2）。纯平面落图，不写属性。</summary>
-    Private Shared Sub DrawRings(db As Database, outer As List(Of List(Of Double())),
-                                 holes As List(Of List(Of Double())))
-        Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim bt As BlockTable = DirectCast(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
-            Dim btr As BlockTableRecord = DirectCast(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForWrite), BlockTableRecord)
-            Dim lid As ObjectId = TextHelper.EnsureLayer(db, tr, FACE_BOUND_LAYER, FACE_BOUND_ACI)
-            Dim all As New List(Of List(Of List(Of Double())))()
-            all.Add(outer) : all.Add(holes)
-            For Each group As List(Of List(Of Double())) In all
-                For Each ring As List(Of Double()) In group
-                    Dim pl As New Polyline(ring.Count)
-                    For k As Integer = 0 To ring.Count - 1
-                        pl.AddVertexAt(k, New Point2d(ring(k)(0), ring(k)(1)), 0.0, 0.0, 0.0)
-                    Next
-                    pl.Closed = True
-                    pl.ConstantWidth = FACE_BOUND_WIDTH
-                    pl.LayerId = lid
-                    pl.ColorIndex = 256
-                    btr.AppendEntity(pl)
-                    tr.AddNewlyCreatedDBObject(pl, True)
-                Next
-            Next
-            tr.Commit()
-        End Using
-    End Sub
 
 
     ''' <summary>一处投影空洞：面积、中心、边界折线（逆时针，世界坐标，Z 恒为 0 的平面位置）。</summary>
@@ -1305,42 +661,17 @@ Partial Public Class Command_SweepSlope
         Return CByte(Math.Max(0.0, Math.Min(255.0, Math.Round(v * 255.0))))
     End Function
 
-    ''' <summary>面上是挖还是填：新面按色相（真彩色），旧面按 ACI（填=4 青）。</summary>
-    Private Shared Function IsFillOf(f As Face) As Boolean
-        If f.ColorIndex <> 256 Then Return f.ColorIndex = FILL_ACI
-        Return IsFillRgb(f.Color)
-    End Function
 
-    ''' <summary>颜色还原挖/填：色相在冷色带（170°~350°）算填方；灰阶（按层色/旧图）算挖方。</summary>
-    Private Shared Function IsFillRgb(c As ZwSoft.ZwCAD.Colors.Color) As Boolean
-        If c Is Nothing Then Return False
-        Dim r As Double = c.Red, g As Double = c.Green, b As Double = c.Blue
-        Dim mx As Double = Math.Max(r, Math.Max(g, b))
-        Dim mn As Double = Math.Min(r, Math.Min(g, b))
-        If mx - mn <= 1.0 Then Return False
-        Dim hue As Double
-        If mx = r Then
-            hue = 60.0 * ((g - b) / (mx - mn))
-        ElseIf mx = g Then
-            hue = 60.0 * ((b - r) / (mx - mn) + 2.0)
-        Else
-            hue = 60.0 * ((r - g) / (mx - mn) + 4.0)
-        End If
-        If hue < 0.0 Then hue += 360.0
-        Return hue >= 170.0 AndAlso hue <= 350.0
-    End Function
 
     ''' <summary>
     ''' 累计一片三角的面积（路径 B：几何面片求和）：坡面取空间面片面积 0.5·|u×v|，即该面片的法向斜面积；
-    ''' 马道按 BermArea3D 开关取空间面积或 XY 投影面积（默认投影）。同一片同时记入面片明细，
-    ''' 明细行带所属面的编号（同图上形心号）与这一片的四个点 pts = P0 P1 P2 P3（三角的 P3 与 P2 重合）。
+    ''' 马道按 BermArea3D 开关取空间面积或 XY 投影面积（默认投影）。
     ''' </summary>
-    Private Shared Sub AddFaceArea(acc As Dictionary(Of Long, Double()), t As Preview3DTri,
-                                   faceNo As Integer, pts As Point3d(), isQuad As Boolean)
+    Private Shared Sub AddFaceArea(acc As Dictionary(Of Long, Double()), t As Preview3DTri)
         Dim level As Integer = FaceLevelOf(t)
         Dim key As Long = StatKeyOf(t.GroupNo, level, t.IsBerm)
-        Dim plan As Double = PlanArea(pts(0), pts(1), pts(2))
-        Dim area3d As Double = TriArea(pts(0), pts(1), pts(2))
+        Dim plan As Double = PlanArea(New Point3d(t.X0, t.Y0, t.Z0), New Point3d(t.X1, t.Y1, t.Z1), New Point3d(t.X2, t.Y2, t.Z2))
+        Dim area3d As Double = TriArea(New Point3d(t.X0, t.Y0, t.Z0), New Point3d(t.X1, t.Y1, t.Z1), New Point3d(t.X2, t.Y2, t.Z2))
         Dim rec As Double() = Nothing
         If Not acc.TryGetValue(key, rec) Then
             rec = New Double() {0.0, 0.0}
@@ -1349,19 +680,7 @@ Partial Public Class Command_SweepSlope
         Dim area As Double = If(t.IsBerm AndAlso Not BermArea3D, plan, area3d)
         rec(0) += plan
         rec(1) += area
-        Dim row As New List(Of Object) From {faceNo, If(isQuad, "四边", "三角"), t.GroupNo, level,
-                                            If(t.IsBerm, "马道", "坡面"), If(t.IsFill, "填方", "挖方"),
-                                            GroupNature(t.GroupNo), Dec3(plan), Dec3(area)}
-        For Each p As Point3d In pts
-            row.Add(Dec3(p.X)) : row.Add(Dec3(p.Y)) : row.Add(Dec3(p.Z))
-        Next
-        _faceDetailDt.Rows.Add(row.ToArray())
     End Sub
-
-    ''' <summary>Double → Decimal（保留 3 位小数）：dt 里的数值一律十进制，坐标、面积、长度都走这里入表。</summary>
-    Friend Shared Function Dec3(v As Double) As Decimal
-        Return Decimal.Round(CDec(v), 3)
-    End Function
 
     ''' <summary>边坡段的挖填性质（取自 dt_slope_group 的边坡段）：1 起编号，越界返回空串。</summary>
     Friend Shared Function GroupNature(grpNo As Integer) As String
@@ -1381,23 +700,8 @@ Partial Public Class Command_SweepSlope
         Return _groups(grpNo - 1).Name
     End Function
 
-    ''' <summary>面片明细表结构（逐片投影面积与空间面积，供与统计表对拍）。
-    ''' 「编号」是图上形心写的那个面号，与 3D面诊断 完全一致；四边拆成的两片共用同一编号，
-    ''' 按「编号」去重即为实体面数。「类型」记这片属于三角面还是四边面。
-    ''' 每行带这一片的四个点，按 CAD 顶层口径 0 基命名 P0~P3，三角时 P3 与 P2 重合；坐标与面积均为 Decimal。</summary>
-    Private Shared Function NewFaceDetailTable() As DataTable
-        Dim dt As New DataTable("dt_3dface")
-        For Each h As String In New String() {"编号", "类型", "边坡编号", "级别", "部位", "挖填", "边坡性质",
-                                             "投影面积(m²)", "空间面积(m²)",
-                                             "P0X", "P0Y", "P0Z", "P1X", "P1Y", "P1Z",
-                                             "P2X", "P2Y", "P2Z", "P3X", "P3Y", "P3Z"}
-            dt.Columns.Add(h, DtTypeOf(h))
-        Next
-        Return dt
-    End Function
-
     ''' <summary>
-    ''' 三维预览的坡面唯一数据源：把 wf3dface 的逐面 dt（_faceDiagDt）还原成三角表，四边记录拆两片。
+    ''' 三维预览的坡面唯一数据源：把逐面 dt（_faceDiagDt）还原成三角表，四边记录拆两片。
     ''' 面上自带边坡编号/级别/马道/挖填，预览分色、分坡过滤与算量都按这三列走，不再另算一份。
     ''' </summary>
     Friend Shared Function FaceTrisFromDt() As List(Of Preview3DTri)

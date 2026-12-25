@@ -1,4 +1,4 @@
-'Imports Autodesk.AutoCAD
+﻿'Imports Autodesk.AutoCAD
 'Imports System.Runtime.InteropServices
 'Imports Autodesk
 
@@ -17,41 +17,10 @@ Imports ZwSoft.ZwCAD.DatabaseServices
 Imports ZwSoft.ZwCAD.Geometry
 ' 用户交互
 Imports ZwSoft.ZwCAD.EditorInput
-'Imports Autodesk.AutoCAD
-'Imports Autodesk.AutoCAD.ApplicationServices
-'Imports Autodesk.AutoCAD.Colors
-'Imports Autodesk.AutoCAD.DatabaseServices
-'Imports Autodesk.AutoCAD.DatabaseServices.Filters
-'Imports Autodesk.AutoCAD.EditorInput
-''Imports Autodesk.AutoCAD.GraphicsInterface‘注意该空间也有polyline，避免混淆’
-'Imports Autodesk.AutoCAD.Geometry
-'Imports Autodesk.AutoCAD.GraphicsSystem
-'Imports Autodesk.AutoCAD.LayerManager
-''//*******************************************//
-''//               Type Library                //
-''//*******************************************//
-''//               acdbmgd.dll                 //
-''//*******************************************//
-'Imports Autodesk.AutoCAD.Runtime
-'Imports Autodesk.AutoCAD.Windows
-''//********************************************//
-''//--------------------------------------------//
-''//                 acmgd.dll                  //
-''//--------------------------------------------//
-'Imports Autodesk.AutoCAD.Windows.ToolPalette
 Imports NPOI.HSSF.UserModel
 Imports NPOI.SS.UserModel
 Imports NPOI.XSSF.UserModel
 Public Class Class_getdq
-    ''Public doc As AcadDocument
-    '' 自动执行
-    '<CommandMethod("AutoRun")>
-    'Public Shared Sub AutoRun()
-    '    Dim doc As Document = Application.DocumentManager.MdiActiveDocument
-    '    Dim ed As Editor = doc.Editor
-    '    ed.WriteMessage(vbLf & "🎉『SITUO 传递系数法』 Getslidedata.dll 已成功加载！")
-    '    ed.WriteMessage(vbLf & "📋 可用命令: Getslidedata")
-    'End Sub
     <CommandMethod("RWEXP")> Public Sub Test()
 
         Dim docs As DocumentCollection = Application.DocumentManager
@@ -64,22 +33,6 @@ Public Class Class_getdq
         ed.WriteMessage(vbLf & prefix_name & "提示：挡墙纵断面所用剖面图的横向、竖向比例必须均为 1:1000（图形 1 单位 = 1 m），否则高程计算会出错。")
 
         Try
-        'Dim pile_x As New List(Of Double)() '记录桩的X坐标
-        'Public doc As AcadDocument
-
-
-        'Dim number As Integer = 99999999
-        'Dim ss_split_line As SelectionSet
-        ''Dim ss_water As SelectionSet
-        'Dim ss_landslide_point As SelectionSet
-        'Dim ss_pile As SelectionSet
-        'Dim ss_dim As AcadSelectionSet
-        'Dim ss_water As AcadSelectionSet
-        'Dim ss_point As AcadSelectionSet
-
-        'Dim flag_water As Boolean ' 默认值为False
-        'Dim number_AB_point As Integer = 0
-        'Dim output_list As ArrayList = New ArrayList
         Dim arr As ArrayList = New ArrayList
         'Dim dataset_landslide_caldata As System.Data.DataSet = New DataSet
         'Dim dataset_geometry_data As DataSet = New DataSet '存储点位坐标信息的各个datatable，如果没有没有地下水，则没有必要使用，因为只有一个datatable
@@ -322,91 +275,6 @@ Public Class Class_getdq
         Return If(v.HasValue, v.Value, 0.0)
     End Function
 
-    'Public Sub Create_Layer(ByVal acdoc As Document, ByVal acCurDb As Database)
-    '    '' 获取当前文档和数据库
-    '    'Dim acDoc As Document = Application.DocumentManager.MdiActiveDocument
-    '    'Dim acCurDb As Database = acDoc.Database
-    '    '' 启动事务
-    '    Using acTrans As Transaction = acCurDb.TransactionManager.StartTransaction()
-    '        '' 以读模式打开图层表
-    '        Dim acLyrTbl As LayerTable
-    '        acLyrTbl = acTrans.GetObject(acCurDb.LayerTableId, OpenMode.ForRead)
-
-    '        Dim sLayerName As String = "ABC"
-    '        Dim acLyrTblRec As LayerTableRecord
-    '        If acLyrTbl.Has(sLayerName) = False Then
-    '            acLyrTblRec = New LayerTableRecord()
-    '            '' 给图层名赋值
-    '            acLyrTblRec.Name = sLayerName
-    '            '' 以写模式升级打开图层表
-    '            acLyrTbl.UpgradeOpen()
-    '            '' 添加新图层到图层表，记录事务
-    '            acLyrTbl.Add(acLyrTblRec)
-    '            acTrans.AddNewlyCreatedDBObject(acLyrTblRec, True)
-    '        Else
-    '            acLyrTblRec = acTrans.GetObject(acLyrTbl(sLayerName), _
-    '            OpenMode.ForWrite)
-    '        End If
-
-
-    '        If acLyrTbl.Has(sLayerName) = True Then
-    '            ''设置图层 Center 为当前图层
-    '            acCurDb.Clayer = acLyrTbl(sLayerName)
-    '            'acdoc. = doc.Layers.Item("滑坡条分编号_DUJINLONG")
-    '        End If
-
-
-    '        '' 锁定图层
-    '        acLyrTblRec.IsLocked = True
-    '        '' 保存修改，关闭事务
-    '        acTrans.Commit()
-    '    End Using
-    'End Sub
-
-    'Public Sub Create_TEXT(ByVal acdoc As Document, ByVal acCurDb As Database, ByVal datatable_temp As System.Data.DataTable)
-
-
-    '    '' 获取当前文档及数据库
-
-    '    'Dim acDoc As Document = Application.DocumentManager.MdiActiveDocument
-    '    'Dim acCurDb As Database = acDoc.Database
-    '    '' 启动事务
-    '    Using acTrans As Transaction = acCurDb.TransactionManager.StartTransaction()
-    '        '' 以读模式打开 Block 表
-    '        Dim acBlkTbl As BlockTable
-    '        acBlkTbl = acTrans.GetObject(acCurDb.BlockTableId,
-    '        OpenMode.ForRead)
-    '        ''以写模式打开 Block 表记录 Model 空间
-    '        Dim acBlkTblRec As BlockTableRecord
-    '        acBlkTblRec = acTrans.GetObject(acBlkTbl(BlockTableRecord.ModelSpace),
-    '        OpenMode.ForWrite)
-
-
-
-    '        For i = 0 To datatable_temp.Rows.Count - 1
-
-    '            Dim x As Double = (datatable_temp.Rows(i)("x") + datatable_temp.Rows(i + 1)("x")) / 2
-    '            Dim y As Double = (datatable_temp.Rows(i)("y1") + datatable_temp.Rows(i)("y2") + datatable_temp.Rows(i + 1)("y1") + datatable_temp.Rows(i + 1)("y2")) / 4
-
-    '            'Dim startpoint(2) As Double
-    '            '        startpoint(0) = (dataset_temp.Tables(0).Rows(ii)("xx") + dataset_temp.Tables(0).Rows(ii + 1)("xx")) / 2
-    '            '        startpoint(1) = (dataset_temp.Tables(0).Rows(ii)("y1") + dataset_temp.Tables(0).Rows(ii)("y2") + dataset_temp.Tables(0).Rows(ii + 1)("y1") + dataset_temp.Tables(0).Rows(ii + 1)("y2")) / 4
-
-    '            '' 创建一个单行文字对象
-    '            Dim acText As DBText = New DBText()
-    '            'acText.Position = New Point3d(2, 2, 0)
-    '            acText.Position = New Point3d(x, y, 0)
-    '            acText.Height = 2
-    '            'acText.TextString = "Hello,World."
-    '            acText.TextString = i + 1
-    '            acBlkTblRec.AppendEntity(acText)
-    '            acTrans.AddNewlyCreatedDBObject(acText, True)
-    '            '' 保存修改，关闭事务
-    '        Next
-    '        acTrans.Commit()
-    '    End Using
-
-    'End Sub
     Public Function Is_straight_line(ByVal ent As Entity) As Boolean
         Dim ent_dim As Entity = ent
         '检查剖面线是否为一条竖直线’

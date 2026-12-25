@@ -1,4 +1,4 @@
-Imports System.Collections.Generic
+﻿Imports System.Collections.Generic
 Imports System.Data
 Imports System.IO
 Imports Clipper2Lib
@@ -294,19 +294,6 @@ Partial Public Class Command_SweepSlope
     End Sub
 
 
-    ''' <summary>数图上的 3DFACE 个数（不管有没有属性），用于区分「没有面」和「面缺属性」。</summary>
-    Private Shared Function CountFaces(db As Database) As Integer
-        Dim n As Integer = 0
-        Using tr As Transaction = db.TransactionManager.StartTransaction()
-            Dim bt As BlockTable = DirectCast(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
-            Dim btr As BlockTableRecord = DirectCast(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForRead), BlockTableRecord)
-            For Each id As ObjectId In btr
-                If TypeOf tr.GetObject(id, OpenMode.ForRead) Is Face Then n += 1
-            Next
-            tr.Commit()
-        End Using
-        Return n
-    End Function
 
     ''' <summary>随机块名：同一张图反复出图不重名，不影响既有块。</summary>
     Private Shared Function NewLayoutBlockName(bt As BlockTable) As String
@@ -393,33 +380,6 @@ Partial Public Class Command_SweepSlope
         Return res
     End Function
 
-    ''' <summary>按边坡段起止桩号截取当前图上的坡口线，返回最长的一段（孔洞/闭合圈跳过）。</summary>
-    Private Shared Function ClipToeRunByStations(toe As List(Of Point2d), axis As List(Of Point3d),
-                                                s0 As Double, s1 As Double) As List(Of Point2d)
-        If toe Is Nothing OrElse toe.Count < 2 OrElse axis Is Nothing OrElse axis.Count < 2 Then Return Nothing
-        Dim best As List(Of Point2d) = Nothing, bestLen As Double = -1.0
-        Dim run As New List(Of Point2d)()
-        For Each p As Point2d In toe
-            Dim s As Double = 0.0, off As Double = 0.0
-            NearestOnAxis(axis, p.X, p.Y, s, off)
-            If s >= s0 - 0.05 AndAlso s <= s1 + 0.05 Then
-                If run.Count = 0 OrElse run(run.Count - 1).GetDistanceTo(p) > 1.0E-8 Then run.Add(p)
-            Else
-                If run.Count >= 2 Then
-                    Dim closed As Boolean = run.Count >= 3 AndAlso run(0).GetDistanceTo(run(run.Count - 1)) <= 0.05
-                    Dim len As Double = PlanLineLen(run)
-                    If Not closed AndAlso len > bestLen Then bestLen = len : best = New List(Of Point2d)(run)
-                End If
-                run = New List(Of Point2d)()
-            End If
-        Next
-        If run.Count >= 2 Then
-            Dim closed As Boolean = run.Count >= 3 AndAlso run(0).GetDistanceTo(run(run.Count - 1)) <= 0.05
-            Dim len As Double = PlanLineLen(run)
-            If Not closed AndAlso len > bestLen Then bestLen = len : best = New List(Of Point2d)(run)
-        End If
-        Return best
-    End Function
 
     ''' <summary>
     ''' 直接拿当前图上重绘用的设计纵线段、坡口线段和封口线组成闭合环，作为遮罩边界。
@@ -713,23 +673,6 @@ Partial Public Class Command_SweepSlope
         Return count + 1
     End Function
 
-    ''' <summary>
-    ''' 遮罩实体范围守卫：ZWCAD 对自交/异常遮罩可能给出远超边界环的块范围，
-    ''' 一旦发现 GeometricExtents 超出环包围盒就丢掉这个 Wipeout。
-    ''' </summary>
-    Private Shared Function WipeoutExtentsSane(w As Wipeout, minX As Double, minY As Double,
-                                               maxX As Double, maxY As Double) As Boolean
-        Try
-            Dim e As Extents3d = w.GeometricExtents
-            Dim tol As Double = Math.Max(0.05, Math.Max(maxX - minX, maxY - minY) * 0.02)
-            If e.MinPoint.X < minX - tol OrElse e.MinPoint.Y < minY - tol OrElse
-               e.MaxPoint.X > maxX + tol OrElse e.MaxPoint.Y > maxY + tol Then Return False
-            Return True
-        Catch
-            ' 某些 ZWCAD 版本读不到范围时，不因检查失败阻止正常遮罩
-            Return True
-        End Try
-    End Function
 
     ''' <summary>关掉遮罩边框：WIPEOUTFRAME=0（不显示不打印）。原本已是 0 就不动，避免反复刷提示。</summary>
     Private Shared Sub HideWipeoutFrame(ed As Editor)
@@ -768,34 +711,6 @@ Partial Public Class Command_SweepSlope
         tr.AddNewlyCreatedDBObject(pl, True)
     End Sub
 
-    ''' <summary>
-    ''' 内存里没有 dt_plan_line 时的兜底：直接读图上本工具箱的三维多段线，按对象类型认边坡线/马道线，
-    ''' 边坡线当场落图；马道线只收集（连同 XData 里的边坡编号与级别），交给 EnforceBermDir 统一定向后再画。
-    ''' </summary>
-    Private Shared Sub CollectPlanLinesFromDrawing(btr As BlockTableRecord, ms As BlockTableRecord, tr As Transaction,
-                                                   berms As List(Of List(Of Point2d)), groups As List(Of Integer),
-                                                   levels As List(Of Integer), ByRef nSlope As Integer)
-        For Each id As ObjectId In ms
-            Dim ent As Entity = TryCast(tr.GetObject(id, OpenMode.ForRead), Entity)
-            Dim p3 As Polyline3d = TryCast(ent, Polyline3d)
-            If p3 Is Nothing Then Continue For
-            Dim kind As String = LineKindOf(ent)
-            If kind <> KIND_SLOPE AndAlso kind <> KIND_BERM Then Continue For
-            Dim pts As New List(Of Point2d)()
-            For Each vid As ObjectId In p3
-                Dim v As Point3d = DirectCast(tr.GetObject(vid, OpenMode.ForRead), PolylineVertex3d).Position
-                pts.Add(New Point2d(v.X, v.Y))
-            Next
-            If pts.Count < 2 Then Continue For
-            If kind = KIND_SLOPE Then
-                AddPlanPolyline(btr, tr, pts, SLOPE_LINE_LAYER, PLAN2D_ACI, PLAN2D_WIDTH, "", False)
-                nSlope += 1
-            Else
-                Dim gv As Integer() = LevelLineInfo(ent)
-                berms.Add(pts) : groups.Add(gv(0)) : levels.Add(gv(1))
-            End If
-        Next
-    End Sub
 
     ''' <summary>马道/边坡线 XData 里的（边坡编号, 级别）；读不到给 (0, 0)。</summary>
     Private Shared Function LevelLineInfo(ent As Entity) As Integer()
@@ -955,13 +870,5 @@ Partial Public Class Command_SweepSlope
         Return res
     End Function
 
-    ''' <summary>边界环（X/Y 成对）转平面点表。</summary>
-    Private Shared Function RingPts(ring As List(Of Double())) As List(Of Point2d)
-        Dim res As New List(Of Point2d)(ring.Count)
-        For Each p As Double() In ring
-            res.Add(New Point2d(p(0), p(1)))
-        Next
-        Return res
-    End Function
 
 End Class

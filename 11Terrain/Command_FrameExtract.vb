@@ -393,15 +393,6 @@ Public Class Command_FrameExtract
         Return activeDoc IsNot Nothing AndAlso String.Equals(doc.Name, activeDoc.Name, StringComparison.OrdinalIgnoreCase)
     End Function
 
-    ''' <summary>获取当前 CAD 已打开文档的完整路径与文件名集合。</summary>
-    Private Shared Function GetOpenDocumentNames() As HashSet(Of String)
-        Dim names As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-        For Each obj As Object In ZwApp.DocumentManager
-            Dim d As Document = TryCast(obj, Document)
-            If d IsNot Nothing AndAlso Not String.IsNullOrEmpty(d.Name) Then names.Add(d.Name)
-        Next
-        Return names
-    End Function
 
     ''' <summary>刷新图框的图名图号属性：打开单个 DWG 读取文字并更新图框 XData；有改动时后备份保存。</summary>
     Private Shared Function ProcessRefreshFile(path As String, ByRef frameCount As Integer, ByRef changed As Boolean, ByRef errMsg As String) As Boolean

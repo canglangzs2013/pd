@@ -268,7 +268,7 @@ Public Class SlopeToolPanel
         gDq.Commands.Add(New ToolCommand("① 导出挡墙纵断面数据到文件", "RWEXP", "RWEXP"))
         gDq.Commands.Add(New ToolCommand("·　修改挡墙高度列表", "RWEDT", "RWEDT"))
         gDq.Commands.Add(New ToolCommand("② 挡墙纵断面设计计算", "RWCAL", "RWCAL"))
-        gDq.Commands.Add(New ToolCommand("③ 绘制挡墙立面布置图", "RWDRW", "RWDRW"))
+        gDq.Commands.Add(New ToolCommand("③ 从挡墙纵断面文件绘制立面布置图", "RWDRW", "RWDRW"))
         'groups.Add(gDq)
 
         'Dim gDq2 As New ToolGroup("挡墙绘制2-平面")

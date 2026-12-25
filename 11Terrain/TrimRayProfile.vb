@@ -1,4 +1,4 @@
-Imports System.Collections.Generic
+﻿Imports System.Collections.Generic
 Imports Clipper2Lib
 Imports TriangleNet.Geometry
 Imports TriangleNet.Meshing
@@ -23,7 +23,6 @@ Imports ZwSoft.ZwCAD.Runtime
 Partial Public Class Command_SweepSlope
 
     ' ===== wftrimray / wftrimray2 图层与常量 =====
-    Private Const TRIMRAY_LAYER As String = "HW_放坡_射线剖面"
     Private Const TRIMRAY2_LAYER As String = "HW_放坡_射线轮廓"
     Private Const TRIMRAY_TOE_LAYER As String = "HW_地形剖切_坡口线"
     ''' <summary>wftrimray3（含马道/边坡补插）的轮廓图层。</summary>
@@ -71,35 +70,6 @@ Partial Public Class Command_SweepSlope
     Private _toeLog As String = ""
     ''' <summary>已落图的马道线/边坡线（每段一条折线）及其所属边坡：坡口线不许穿越它们。</summary>
 
-
-    ''' <summary>
-    ''' 命令 wfdiag：③ 放坡的诊断模式——与 wftrimray3 走同一条流程，只是把 _diagDump 打开，
-    ''' 跑完往 %TEMP% 写 4 个 csv（wftestaj_rays / _pairs / _ridge / _tris），再打印四个图层的属性核对行。
-    ''' 不挂面板：平时完全不执行、零开销；放坡出几何病害（缺面、棱线断、Z 不齐）时用它取原始数据。
-    ''' </summary>
-    <CommandMethod("BSDIA")>
-    Public Sub DrawTrimRayProfilesDiag()
-        _diagDump = True
-        Try
-            RunTrimRayProfiles(True, TRIMRAY3_LAYER, True)
-        Finally
-            _diagDump = False
-        End Try
-        Dim doc As Document = Application.DocumentManager.MdiActiveDocument
-        If doc Is Nothing Then Return
-        Dim ed As Editor = doc.Editor
-        Using tr As Transaction = doc.Database.TransactionManager.StartTransaction()
-            For Each pair As String() In New String()() {New String() {TRIMRAY3_LAYER, OT_CONTOUR},
-                                                         New String() {TRIMRAY_TOE_LAYER, OT_TOE},
-                                                         New String() {BERM_LINE_LAYER, OT_BERM},
-                                                         New String() {SLOPE_LINE_LAYER, OT_SLOPE}}
-                ed.WriteMessage(vbLf & prefix_name & DescribeLineXData(doc.Database, tr, pair(0), pair(1)))
-            Next
-            tr.Commit()
-        End Using
-        ed.WriteMessage(vbLf & prefix_name & "诊断 csv 已写到 " & IO.Path.GetTempPath() &
-                        "：wftestaj_rays.csv（射线）、wftestaj_pairs.csv（配面）、wftestaj_ridge.csv（棱线）、wftestaj_tris.csv（三角）。")
-    End Sub
 
     ''' <summary>清掉上一批放坡线（轮廓 / 射线轮廓 / 坡口线 / 马道线 / 边坡线图层上的全部对象），
     ''' 设计纵线图层、3D 面、边坡范围线都不动。删除前每个对象本来就要读一遍，顺手把轮廓线、
@@ -361,7 +331,6 @@ Partial Public Class Command_SweepSlope
                 cntKind(r.Kind) = CInt(If(cntKind.ContainsKey(r.Kind), cntKind(r.Kind), 0)) + 1
                 pieceCnt += DrawPieces(pieces, RayKindAci(r.Kind), tr, btr, layerId, segCnt, r, g, isCut)
             Next
-            If _diagDump Then DumpRayDiag(dt, cache)
             ' 坡口线：从射线 dt 逐条取坡口点回填坡口线 dt，再按边坡段连三维多段线落图
             ' （平面坡口线只认这张表：wftrimray3 回填，wfpplantrim3d / 立面 / 算量按段读）
             BuildToeDt(dt)
@@ -431,69 +400,6 @@ Partial Public Class Command_SweepSlope
         Return ""
     End Function
 
-    ''' <summary>诊断开关（wfdiag 置位）：置位时把射线与轮廓首段导出到临时 CSV，不改变任何几何。</summary>
-    Friend Shared _diagDump As Boolean = False
-
-    ''' <summary>
-    ''' 自测用导出：每条射线的桩号、性质、起点、落图段数、首段点数/长度/首末点，写 %TEMP%\wftestaj_rays.csv。
-    ''' 纯诊断，不参与任何几何计算。
-    ''' </summary>
-    Private Sub DumpRayDiag(dt As List(Of SlopeRay), segs As Dictionary(Of SlopeRay, List(Of List(Of Point3d))))
-        Dim sb As New Text.StringBuilder()
-        sb.AppendLine("编号,桩号,性质,挖填,起点X,起点Y,起点Z,段数,首段点数,首段长度,首段末X,首段末Y,首段末Z,末段末X,末段末Y,末段末Z")
-        For Each r As SlopeRay In dt
-            Dim g As SlopeGroup = Nothing
-            Dim isCut As Boolean = False
-            Dim why As String = RayGroup(r, g, isCut)
-            Dim pieces As List(Of List(Of Point3d)) = Nothing
-            segs.TryGetValue(r, pieces)
-            Dim n As Integer = If(pieces Is Nothing, 0, pieces.Count)
-            Dim cnt0 As Integer = 0
-            Dim len0 As Double = 0
-            Dim end0 As String = ",,"
-            Dim endN As String = ",,"
-            If n > 0 AndAlso pieces(0).Count > 0 Then
-                cnt0 = pieces(0).Count
-                For i As Integer = 1 To cnt0 - 1
-                    len0 += Dist3d(pieces(0)(i - 1), pieces(0)(i))
-                Next
-                Dim p0 As Point3d = pieces(0)(cnt0 - 1)
-                end0 = J(p0.X) & "," & J(p0.Y) & "," & J(p0.Z)
-                Dim pn As Point3d = pieces(n - 1)(pieces(n - 1).Count - 1)
-                endN = J(pn.X) & "," & J(pn.Y) & "," & J(pn.Z)
-            End If
-            Dim cutFill As String = If(why = "", If(isCut, "挖", "填"), why)
-            sb.AppendLine(r.RayNo & "," & J(r.Station) & "," & r.Kind & "," & cutFill & "," &
-                          J(r.Sx) & "," & J(r.Sy) & "," & J(r.Sz) & "," & n & "," & cnt0 & "," &
-                          J(len0) & "," & end0 & "," & endN)
-        Next
-        IO.File.WriteAllText(IO.Path.Combine(IO.Path.GetTempPath(), "wftestaj_rays.csv"),
-                             sb.ToString(), Text.Encoding.UTF8)
-        ' 棱线（TJ/AJ）逐节点导出，附限值口径，用于核对棱线长度
-        Dim rg As New Text.StringBuilder()
-        rg.AppendLine("编号,性质,挖填,Scale,设计面偏距,自身交点偏距,节点序号,偏距,X,Y,Z")
-        For Each r As SlopeRay In dt
-            If r.Kind <> RK_CHINE_TRIM AndAlso r.Kind <> RK_CONVEX_TRIM Then Continue For
-            Dim g As SlopeGroup = Nothing
-            Dim isCut As Boolean = False
-            RayGroup(r, g, isCut)
-            Dim pieces As List(Of List(Of Point3d)) = Nothing
-            segs.TryGetValue(r, pieces)
-            If pieces Is Nothing OrElse pieces.Count = 0 Then Continue For
-            Dim des As Double = RidgeDesignOffset(r, isCut)
-            Dim crs As Double = FirstCrossOffset(BuildProfileAt(r.Sx, r.Sy, r.Sz, r.DirX, r.DirY, isCut, r.Scale), isCut)
-            Dim i As Integer = 0
-            For Each p As Point3d In pieces(0)
-                Dim u As Double = (p.X - r.Sx) * r.DirX + (p.Y - r.Sy) * r.DirY
-                rg.AppendLine(r.RayNo & "," & r.Kind & "," & If(isCut, "挖", "填") & "," & J(r.Scale) & "," &
-                              J(des) & "," & J(crs) & "," & i & "," & J(u) & "," & J(p.X) & "," & J(p.Y) & "," & J(p.Z))
-                i += 1
-            Next
-        Next
-        IO.File.WriteAllText(IO.Path.Combine(IO.Path.GetTempPath(), "wftestaj_ridge.csv"),
-                             rg.ToString(), Text.Encoding.UTF8)
-    End Sub
-
     ''' <summary>
     ''' 两条轮廓同一级边界的判定容差（m）：节点高程差在此以内即视为同一级马道/边坡分界，这一格四点整体
     ''' 配对成四边。取 2cm——同一条马道在两条轮廓上本就是同一设计高程，差值只来自数值舍入与截断平移，
@@ -527,10 +433,6 @@ Partial Public Class Command_SweepSlope
             End If
         End While
         Return res
-    End Function
-    ''' <summary>三点是否同高（同一水平面）：马道片的判据。</summary>
-    Private Shared Function FlatTri(a As Point3d, b As Point3d, c As Point3d) As Boolean
-        Return Math.Max(a.Z, Math.Max(b.Z, c.Z)) - Math.Min(a.Z, Math.Min(b.Z, c.Z)) <= CHAIN_Z_TOL
     End Function
 
     ''' <summary>
@@ -1073,237 +975,10 @@ Partial Public Class Command_SweepSlope
         Return pieces(0)(pieces(0).Count - 1)
     End Function
 
-    ''' <summary>
-    ''' 坡口线（交线）：在设计面三角上追踪 g = z设计 − z地面 的零等值线。
-    ''' 设计面由相邻两条射线的完整轮廓（未按地面切分）按绝对偏距拉链而成——被地形埋住的那一段也必须有面，
-    ''' 否则交线只会在最外侧收口，绕不出被埋区的边界。
-    ''' 追踪出的每条曲线天然首尾相接：走到设计面外缘自然终止的那几条就是坡口线，被埋区边界是闭合环
-    ''' 或开到设计面边界的开曲线；两者同源同层，不再按「碎段段号」人为分层。
-    ''' 交点登记进 dt_pkx（边坡 / 线号 / 序号 / X / Y / Z）：线号 = 曲线编号，序号 = 曲线内的点序。
-    ''' </summary>
-    Private Function DrawToeLine(dt As List(Of SlopeRay),
-                                 cacheFull As Dictionary(Of SlopeRay, List(Of Point3d)),
-                                 verts As List(Of Point3d),
-                                 tr As Transaction, btr As BlockTableRecord,
-                                 layerId As ObjectId) As Integer
-        _toeDt = New System.Data.DataTable("dt_pkx")
-        _toeDt.Columns.Add("边坡", GetType(String))
-        _toeDt.Columns.Add("线号", GetType(Integer))
-        _toeDt.Columns.Add("序号", GetType(Integer))
-        _toeDt.Columns.Add("X", GetType(Double))
-        _toeDt.Columns.Add("Y", GetType(Double))
-        _toeDt.Columns.Add("Z", GetType(Double))
-        _toeLog = ""
-        Dim tris As List(Of Point3d()) = BuildDesignTris(dt, cacheFull, verts)
-        If tris.Count = 0 Then
-            _toeLog = "；设计面为空（相邻轮廓全部被守卫断开），未追踪交线"
-            Return 0
-        End If
-        Dim lines As List(Of List(Of Point3d)) = TraceToeLines(tris)
-        Dim drawn As Integer = 0, closedCnt As Integer = 0
-        For li As Integer = 0 To lines.Count - 1
-            Dim pts As List(Of Point3d) = lines(li)
-            If pts.Count < 2 Then Continue For
-            If PlanDist(pts(0), pts(pts.Count - 1)) <= 1.0E-4 Then closedCnt += 1
-            Dim g As SlopeGroup = GroupAtStation(LineStationOf(pts, verts))
-            Dim gName As String = If(g Is Nothing, "", g.Name)
-            For k As Integer = 0 To pts.Count - 1
-                _toeDt.Rows.Add(gName, li + 1, k + 1, pts(k).X, pts(k).Y, pts(k).Z)
-            Next
-            Dim pl3 As New Polyline3d(Poly3dType.SimplePoly, ToPoints(pts), False)
-            pl3.LayerId = layerId
-            btr.AppendEntity(pl3)
-            tr.AddNewlyCreatedDBObject(pl3, True)
-            drawn += 1
-        Next
-        _toeLog = "；设计面三角 " & tris.Count & " 个，其中闭合环 " & closedCnt & " 条"
-        Return drawn
-    End Function
 
-    ''' <summary>
-    ''' 设计面三角：按 dt 顺序（桩号 + 射线编号，本来就是扫掠顺序）把相邻两条射线的完整轮廓拉链成带。
-    ''' 归属按射线自己的起点与方向定：平行某段法向 → 该段坡面组（垂足可超出段长 = 凸点斜角虚拟射线），
-    ''' 过折点 → 棱线/扇形组；虚拟射线前面补上棱线段，配对基准与守卫与 wfpplantrim3d 同一套
-    ''' （SweepContours），不再用「到纵线折线的偏距」——凸点外侧楔形区里那个偏距是错的。
-    ''' </summary>
-    Private Function BuildDesignTris(dt As List(Of SlopeRay),
-                                     cacheFull As Dictionary(Of SlopeRay, List(Of Point3d)),
-                                     verts As List(Of Point3d)) As List(Of Point3d())
-        Dim tris As New List(Of Point3d())()
-        If verts Is Nothing OrElse verts.Count < 2 Then Return tris
-        Dim sta0(verts.Count - 1) As Double
-        For k As Integer = 1 To verts.Count - 1
-            sta0(k) = sta0(k - 1) + PlanDist(verts(k - 1), verts(k))
-        Next
-        Dim contours As New List(Of TrimRay3dLine)()
-        For Each r As SlopeRay In dt
-            If r.StationKind = SK_ZERO Then Continue For
-            Dim pts As List(Of Point3d) = Nothing
-            If Not cacheFull.TryGetValue(r, pts) Then Continue For
-            If pts Is Nothing OrElse pts.Count < 2 Then Continue For
-            If ChainLen(pts) <= Eps Then Continue For
-            Dim g As SlopeGroup = Nothing
-            Dim isCut As Boolean = False
-            If RayGroup(r, g, isCut) <> "" Then Continue For
-            Dim c As New TrimRay3dLine() With {.Pts = pts, .IsFill = Not isCut,
-                                               .DirX = r.DirX, .DirY = r.DirY}
-            ClassifyRay(c, r.Sx, r.Sy, r.DirX, r.DirY, verts, sta0)
-            contours.Add(c)
-        Next
-        Dim tmp As New Preview3DData()
-        Dim triCnt As Integer = 0, gapCnt As Integer = 0, badCnt As Integer = 0
-        SweepContours(tmp, contours, verts, triCnt, gapCnt, badCnt, Nothing)
-        For Each t As Preview3DTri In tmp.Tris
-            tris.Add(New Point3d() {
-                New Point3d(t.X0, t.Y0, t.Z0),
-                New Point3d(t.X1, t.Y1, t.Z1),
-                New Point3d(t.X2, t.Y2, t.Z2)})
-        Next
-        Return tris
-    End Function
 
-    ''' <summary>
-    ''' 设计面三角上的零等值线追踪：每个三角按三顶点 g 的符号产出 0~2 条线段，
-    ''' 交点按「所在三角边的量化键 + 边内序号」去重（相邻三角共享同一条边，交点天然一致），
-    ''' 再按端点邻接把线段串成连续曲线。
-    ''' </summary>
-    Private Function TraceToeLines(tris As List(Of Point3d())) As List(Of List(Of Point3d))
-        Dim hits As New List(Of Point3d)()
-        Dim hitIdx As New Dictionary(Of String, Integer)()
-        Dim segs As New List(Of Integer())()
-        For Each t As Point3d() In tris
-            Dim g(2) As Double
-            Dim ok As Boolean = True
-            For k As Integer = 0 To 2
-                g(k) = t(k).Z - GroundZAt(t(k).X, t(k).Y)
-                If Double.IsNaN(g(k)) Then ok = False
-            Next
-            If Not ok Then Continue For          ' 三角伸到数模范围外：界外不产生交点，交线在此自然断开
-            ' 恰在地面上（g≈0）的顶点按可见侧算，避免一个顶点同时连出三条线段
-            Dim s0 As Integer = If(g(0) >= 0.0, 1, -1)
-            Dim s1 As Integer = If(g(1) >= 0.0, 1, -1)
-            Dim s2 As Integer = If(g(2) >= 0.0, 1, -1)
-            If s0 = s1 AndAlso s1 = s2 Then Continue For
-            ' 三条边上的交点，按三角边界顺序排成一个环
-            Dim ring As New List(Of Integer)()
-            For e As Integer = 0 To 2
-                Dim a As Point3d = t(e), b As Point3d = t((e + 1) Mod 3)
-                Dim eh As List(Of Point3d) = EdgeHits(a, b, g(e), g((e + 1) Mod 3))
-                If eh.Count = 0 Then Continue For
-                Dim ek As String = EdgeKey(a, b)
-                For n As Integer = 0 To eh.Count - 1
-                    Dim key As String = ek & "#" & n.ToString()
-                    Dim hi As Integer
-                    If Not hitIdx.TryGetValue(key, hi) Then
-                        hi = hits.Count
-                        hits.Add(eh(n))
-                        hitIdx(key) = hi
-                    End If
-                    ring.Add(hi)
-                Next
-            Next
-            ' 奇偶配对：环上第 0、1 个交点连一段，第 2、3 个再连一段……
-            For k As Integer = 0 To ring.Count - 2 Step 2
-                If ring(k) <> ring(k + 1) Then segs.Add(New Integer() {ring(k), ring(k + 1)})
-            Next
-        Next
 
-        Dim lines As New List(Of List(Of Point3d))()
-        If segs.Count = 0 Then Return lines
-        Dim adj As New Dictionary(Of Integer, List(Of Integer))()
-        For si As Integer = 0 To segs.Count - 1
-            For Each h As Integer In segs(si)
-                If Not adj.ContainsKey(h) Then adj(h) = New List(Of Integer)()
-                adj(h).Add(si)
-            Next
-        Next
-        Dim used(segs.Count - 1) As Boolean
-        For si As Integer = 0 To segs.Count - 1
-            If used(si) Then Continue For
-            used(si) = True
-            Dim head As New List(Of Integer)()
-            Dim tail As New List(Of Integer)()
-            WalkFrom(segs(si)(1), si, tail, used, segs, adj)
-            WalkFrom(segs(si)(0), si, head, used, segs, adj)
-            head.Reverse()
-            Dim chain As New List(Of Integer)()
-            chain.AddRange(head)
-            chain.Add(segs(si)(0))
-            chain.Add(segs(si)(1))
-            chain.AddRange(tail)
-            Dim pts As New List(Of Point3d)()
-            For Each h As Integer In chain
-                If pts.Count > 0 AndAlso PlanDist(pts(pts.Count - 1), hits(h)) <= 1.0E-6 Then Continue For
-                pts.Add(hits(h))
-            Next
-            If pts.Count >= 2 Then lines.Add(pts)
-        Next
-        Return lines
-    End Function
 
-    ''' <summary>
-    ''' 沿邻接表从 at 出发一路走到端点：度为 2 的交点才继续，度 1（端点）或度 &gt;2（分叉）到此为止。
-    ''' </summary>
-    Private Shared Sub WalkFrom(at0 As Integer, fromSeg As Integer, outList As List(Of Integer),
-                                used() As Boolean, segs As List(Of Integer()),
-                                adj As Dictionary(Of Integer, List(Of Integer)))
-        Dim at As Integer = at0
-        Dim last As Integer = fromSeg
-        While True
-            Dim lst As List(Of Integer) = Nothing
-            If Not adj.TryGetValue(at, lst) Then Exit While
-            If lst.Count <> 2 Then Exit While
-            Dim nxt As Integer = If(lst(0) = last, lst(1), lst(0))
-            If nxt = fromSeg OrElse used(nxt) Then Exit While
-            used(nxt) = True
-            Dim other As Integer = If(segs(nxt)(0) = at, segs(nxt)(1), segs(nxt)(0))
-            outList.Add(other)
-            last = nxt
-            at = other
-        End While
-    End Sub
-
-    ''' <summary>
-    ''' 一条设计面边上的交点（按参数升序，通常 0~2 个）：边按 RayStep 分段采样，
-    ''' 相邻采样点变号处二分求零——地面是 TIN，一条边可能跨过地面三角形的边界，符号会变两次。
-    ''' 采样点落在数模范围外（NaN）的那一段不产生交点。
-    ''' </summary>
-    Private Function EdgeHits(a As Point3d, b As Point3d, ga As Double, gb As Double) As List(Of Point3d)
-        Dim res As New List(Of Point3d)()
-        ' 规范端点顺序：同一条几何边被相邻两个三角以相反方向持有时，采样顺序与边内编号必须一致，
-        ' 否则两边算出的交点会挂到同一个键上却指向不同的位置。
-        If QKey(a.X, a.Y) > QKey(b.X, b.Y) Then
-            Dim tp As Point3d = a : a = b : b = tp
-            Dim tg As Double = ga : ga = gb : gb = tg
-        End If
-        Dim steps As Integer = Math.Max(1, CInt(Math.Ceiling(PlanDist(a, b) / RayStep)))
-        Dim prevP As Point3d = a
-        Dim prevG As Double = ga
-        For k As Integer = 1 To steps
-            Dim p As Point3d = Lerp3d(a, b, CDbl(k) / steps)
-            Dim g As Double = p.Z - GroundZAt(p.X, p.Y)
-            If Not Double.IsNaN(g) AndAlso Not Double.IsNaN(prevG) AndAlso (g >= 0.0) <> (prevG >= 0.0) Then
-                Dim lo As Double = CDbl(k - 1) / steps, hi As Double = CDbl(k) / steps
-                Dim glo As Double = prevG
-                For it As Integer = 0 To 15
-                    Dim mid As Double = (lo + hi) * 0.5
-                    Dim q As Point3d = Lerp3d(a, b, mid)
-                    Dim qg As Double = q.Z - GroundZAt(q.X, q.Y)
-                    If Double.IsNaN(qg) Then qg = glo
-                    If (qg >= 0.0) = (glo >= 0.0) Then
-                        lo = mid : glo = qg
-                    Else
-                        hi = mid
-                    End If
-                Next
-                Dim hit As Point3d = Lerp3d(a, b, (lo + hi) * 0.5)
-                Dim hz As Double = GroundZAt(hit.X, hit.Y)
-                res.Add(New Point3d(hit.X, hit.Y, If(Double.IsNaN(hz), hit.Z, hz)))
-            End If
-            prevP = p : prevG = g
-        Next
-        Return res
-    End Function
 
     ''' <summary>三角边的量化键：两端点各自量化后排序拼接，相邻三角共享的边得到同一个键。</summary>
     Private Shared Function EdgeKey(a As Point3d, b As Point3d) As String
@@ -1312,14 +987,6 @@ Partial Public Class Command_SweepSlope
         Return kb.ToString() & "|" & ka.ToString()
     End Function
 
-    ''' <summary>折线中点投影到设计纵线上的桩号（查所属边坡用）。</summary>
-    Private Shared Function LineStationOf(pts As List(Of Point3d), verts As List(Of Point3d)) As Double
-        Dim mid As Point3d = pts(pts.Count \ 2)
-        Dim path As PathD = PathOfVerts(verts)
-        Dim sD As Double = 0, dx As Double = 0, dy As Double = 0
-        ProjectOnPath(mid.X, mid.Y, path, sD, dx, dy)
-        Return sD
-    End Function
 
     ''' <summary>点坐标量化键（×1e4 取整，重复点归并）。</summary>
     Private Shared Function QKey(x As Double, y As Double) As Long
@@ -1420,40 +1087,6 @@ Partial Public Class Command_SweepSlope
             New TypedValue(DxfCode.ExtendedDataAsciiString, If(g Is Nothing, "", g.Type)),
             New TypedValue(DxfCode.ExtendedDataInteger16, CShort(level))})
     End Sub
-
-    ''' <summary>某图层上某种线的属性核对文本（自测用）：条数、已写属性的条数、末字段分布
-    ''' （轮廓/坡口线即分段编号、马道线/边坡线即边坡等级）、一条样例的组码与值。
-    ''' 按对象类型（kind）过滤，不看程序名。</summary>
-    Private Shared Function DescribeLineXData(db As Database, tr As Transaction,
-                                              layerName As String, kind As String) As String
-        Dim n As Integer = 0, tagged As Integer = 0, sample As String = ""
-        Dim hist As New Dictionary(Of Integer, Integer)()
-        Dim bt As BlockTable = CType(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
-        Dim btr As BlockTableRecord = CType(tr.GetObject(bt(BlockTableRecord.ModelSpace), OpenMode.ForRead), BlockTableRecord)
-        For Each oid As ObjectId In btr
-            Dim ent As Entity = TryCast(tr.GetObject(oid, OpenMode.ForRead), Entity)
-            If ent Is Nothing OrElse Not String.Equals(ent.Layer, layerName, StringComparison.OrdinalIgnoreCase) Then Continue For
-            n += 1
-            If LineKindOf(ent) <> kind Then Continue For
-            Dim rb As ResultBuffer = XDataHelper.Read(ent, CUT_XDATA_APP)
-            If rb Is Nothing Then Continue For
-            tagged += 1
-            Dim lastInt As Integer = 0
-            For Each tv As TypedValue In rb
-                If tv.TypeCode = DxfCode.ExtendedDataInteger16 Then lastInt = CInt(tv.Value)
-                If tagged = 1 Then sample &= If(sample = "", "", " / ") & CInt(tv.TypeCode) & "=" & tv.Value.ToString()
-            Next
-            hist(lastInt) = CInt(If(hist.ContainsKey(lastInt), hist(lastInt), 0)) + 1
-            rb.Dispose()
-        Next
-        Dim keys As New List(Of Integer)(hist.Keys)
-        keys.Sort()
-        Dim info As String = ""
-        For Each k As Integer In keys
-            info &= If(info = "", "", "、") & k & "=" & hist(k)
-        Next
-        Return layerName & "（" & TypeNameOf(kind) & "）：线 " & n & " 条，带属性 " & tagged & " 条，末字段 " & info & "，样例 " & sample
-    End Function
 
     ''' <summary>轮廓落图：颜色按射线性质分（RayKindAci），与射线图例同一套色号。
     ''' 轮廓在 RayPieces 里已经定形，这里给几段画几段，不做任何删改；每段末点都是该射线的坡口点。

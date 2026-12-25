@@ -48,64 +48,6 @@ Friend Class Preview3DData
     ''' <summary>断面条数（状态栏用）。</summary>
     Public SectionCount As Integer = 0
 
-    ''' <summary>数据构建分步耗时（命令栏诊断用），形如「曲面 12ms 线 3ms 地形 210ms 剖面 340ms」。</summary>
-    Public BuildLog As String = ""
-
-    ''' <summary>成面自检结果（逐带四边形成面时自带，随诊断表输出）。</summary>
-    Public ReadOnly Check As New Preview3DCheck()
-
-End Class
-
-''' <summary>
-''' 成面自检：面是两条特征线之间的直纹面，边界与拓扑都确定，所以能逐项验算——
-''' 缺带（应成未成）、退化、翻折/尖楔/自交（投影重叠、同一 XY 出现多个 Z）、坡度突变，
-''' 再加平面单值性抽样（一格多面且 Z 差大 = 重叠或多值）。
-''' </summary>
-Friend Class Preview3DCheck
-    ''' <summary>理论上应成带数（逐区间在册线两两成带的累计）。</summary>
-    Public ExpectedBands As Integer = 0
-    ''' <summary>实际成面（至少落下一个三角）的带数。</summary>
-    Public MadeBands As Integer = 0
-    ''' <summary>投影面积趋零的三角（重合点）。</summary>
-    Public FlatTris As Integer = 0
-    ''' <summary>两条横向边方向相反的四边形（曲面折回，面在此处重叠）。</summary>
-    Public FlipQuads As Integer = 0
-    ''' <summary>两条横向边长度比过大的四边形（尖楔，多半是线端点桩号没对齐）。</summary>
-    Public WedgeQuads As Integer = 0
-    ''' <summary>平面投影自交或凹的四边形（同一 XY 会有两个 Z）。</summary>
-    Public BowtieQuads As Integer = 0
-    ''' <summary>同一带相邻区间坡度突变的次数（线在桩号上错位）。</summary>
-    Public SlopeJumps As Integer = 0
-    ''' <summary>单值性抽样：被多于一个面覆盖的网格个数、其中 Z 差超限的个数。</summary>
-    Public OverlapCells As Integer = 0
-    Public MultiValueCells As Integer = 0
-    Public Area3d As Double = 0.0
-    Public Area2d As Double = 0.0
-    ''' <summary>自检定位（“翻折 段1 Ord5 桩102.0”），最多留 20 条。</summary>
-    Public ReadOnly Issues As New List(Of String)()
-
-    ''' <summary>应成未成的带数。</summary>
-    Public ReadOnly Property MissedBands As Integer
-        Get
-            Return Math.Max(0, ExpectedBands - MadeBands)
-        End Get
-    End Property
-
-    ''' <summary>扭曲合计：翻折 + 尖楔 + 自交。</summary>
-    Public ReadOnly Property BadQuads As Integer
-        Get
-            Return FlipQuads + WedgeQuads + BowtieQuads
-        End Get
-    End Property
-
-    ''' <summary>一行自检摘要（命令栏与诊断表共用）。</summary>
-    Public ReadOnly Property Summary As String
-        Get
-            Return "带 " & ExpectedBands & "/" & MadeBands & " 缺带 " & MissedBands &
-                   " 退化 " & FlatTris & " 扭曲 " & BadQuads &
-                   " 坡度突变 " & SlopeJumps & " 重叠格 " & OverlapCells & "(多值 " & MultiValueCells & ")"
-        End Get
-    End Property
 End Class
 
 ''' <summary>一个三角面：三个顶点 + 是否填方 + 所属边坡段编号（0=不属于任何段）+ 级别 + 是否马道。</summary>

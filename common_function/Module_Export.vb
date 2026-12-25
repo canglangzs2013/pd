@@ -22,96 +22,6 @@ Module Module_Export
         End Try
     End Function
 
-    'Function Export_datatable_to_excel(ByVal datatable_temp As DataTable, ByVal workbookname As String, ByVal sheetname As String) As Boolean
-    '    Dim wb As HSSFWorkbook = New HSSFWorkbook()
-    '    'Dim sheet1 As HSSFSheet = workbook.CreateSheet("sheet1")
-    '    Dim sheet1 As HSSFSheet = wb.CreateSheet(sheetname)
-    '    Dim font As HSSFFont = wb.CreateFont()
-    '    Dim cellStyle As HSSFCellStyle = wb.CreateCellStyle
-
-    '    '//边框    
-    '    cellStyle.BorderBottom = NPOI.SS.UserModel.BorderStyle.Thin
-    '    cellStyle.BorderLeft = NPOI.SS.UserModel.BorderStyle.Thin
-    '    cellStyle.BorderRight = NPOI.SS.UserModel.BorderStyle.Thin
-    '    cellStyle.BorderTop = NPOI.SS.UserModel.BorderStyle.Thin
-    '    cellStyle.Alignment = NPOI.SS.UserModel.HorizontalAlignment.Center   '//水平对齐    
-    '    cellStyle.VerticalAlignment = VerticalAlignment.Center      '//垂直对齐 
-    '    cellStyle.WrapText = True  '//自动换行 
-
-
-    '    font.FontHeightInPoints = 14
-    '    'font.FontName = "黑体"
-    '    font.Boldweight = FontBoldWeight.Bold
-    '    font.IsBold = True
-    '    cellStyle.SetFont(font)
-
-
-    '    Dim row_tablename As HSSFRow
-    '    row_tablename = sheet1.CreateRow(0)
-    '    row_tablename.Height = 35 * 20
-    '    Dim cell_tablename As HSSFCell
-    '    cell_tablename = row_tablename.CreateCell(0)
-    '    cell_tablename.SetCellValue(sheetname)
-    '    cell_tablename.CellStyle = cellStyle
-    '    Dim cellRangeAddress As NPOI.SS.Util.CellRangeAddress = New NPOI.SS.Util.CellRangeAddress(0, 0, 0, datatable_temp.Columns.Count - 1)
-    '    sheet1.AddMergedRegion(cellRangeAddress)
-    '    cell_tablename.CellStyle = cellStyle
-
-    '    font.FontHeightInPoints = 10
-    '    'font.FontName = "宋体"
-    '    font.Boldweight = FontBoldWeight.Bold
-    '    font.IsBold = True
-    '    cellStyle.SetFont(font)
-
-    '    Dim row_header As HSSFRow
-    '    row_header = sheet1.CreateRow(1)
-    '    row_header.Height = 20 * 20
-    '    Dim cell_header As HSSFCell
-
-    '    For j = 0 To datatable_temp.Columns.Count - 1
-    '        cell_header = row_header.CreateCell(j)
-    '        cell_header.SetCellValue(datatable_temp.Columns(j).Caption)
-    '        cell_header.CellStyle = cellStyle
-    '    Next
-
-
-    '    font.FontHeightInPoints = 10
-    '    'font.FontName = "宋体"
-    '    font.Boldweight = FontBoldWeight.None
-    '    font.IsBold = False
-    '    cellStyle.SetFont(font)
-    '    Dim row As HSSFRow
-    '    Dim cell As HSSFCell
-    '    Dim rowIndex As Integer = 0
-    '    For i = 0 To datatable_temp.Rows.Count - 1
-    '        row = sheet1.CreateRow(i + 2)
-    '        row.Height = 20 * 20
-    '        'Dim colIndex As Integer = 0
-    '        For j = 0 To datatable_temp.Columns.Count - 1
-    '            cell = row.CreateCell(j)
-    '            If String.IsNullOrEmpty(datatable_temp.Rows(i)(j).ToString) = False Then
-    '                cell.SetCellValue(datatable_temp.Rows(i)(j))
-    '                'Else
-
-    '                '    cell.SetCellValue("djl")
-    '            End If
-    '            cell.CellStyle = cellStyle
-    '        Next
-    '        'While colIndex <= rowIndex
-    '        '    cell = row.CreateCell(colIndex)
-    '        '    cell.SetCellValue([String].Format("{0}*{1}={2}", rowIndex + 1, colIndex + 1, (rowIndex + 1) * (colIndex + 1)))
-    '        '    System.Math.Max(System.Threading.Interlocked.Increment(colIndex), colIndex - 1)
-    '        'End While
-    '        'System.Math.Max(System.Threading.Interlocked.Increment(rowIndex), rowIndex - 1)
-    '    Next
-
-    '    'Dim file As New FileStream(Path.Combine(System.Windows.Forms.Application.StartupPath, workbookname & ".xls"), FileMode.Create)
-    '    Dim file As New FileStream(Path.Combine("d:\", workbookname & ".xls"), FileMode.OpenOrCreate)
-    '    wb.Write(file)
-
-    '    file.Close()
-    '    Return True
-    'End Function
 
     Function Export_dataset_to_excel(ByVal dataset_temp As DataSet, ByVal workbookname As String, ByVal sheetname As ArrayList,
                                      Optional ByVal grayCols As String() = Nothing,
@@ -260,22 +170,10 @@ Module Module_Export
                 wb.SetSheetHidden(ss, SheetVisibility.Hidden)
             End If
 
-            '2020.5删
-            'If dt_hp.Rows(0)("method") = "隐式解" Then
-
-            '    sheet1.SetColumnWidth(17, 0)
-            '    sheet1.SetColumnWidth(19, 0)
-            'Else
-
-            '    sheet1.SetColumnWidth(17, 3267.5)
-            '    sheet1.SetColumnWidth(19, 3267.5)
-            'End If
 
 
         Next
 
-        'Dim file As New FileStream(Path.Combine(System.Windows.Forms.Application.StartupPath, workbookname & ".xls"), FileMode.Create)
-        'Dim file As New FileStream(Path.Combine("d:\", workbookname & ".xls"), FileMode.OpenOrCreate)
 
         '写入阶段同样捕获异常（防止检查后文件被抢锁），失败则不保存
         Try
@@ -399,26 +297,6 @@ Module Module_Export
             sheet1.PrintSetup.Landscape = True '横向打印
             sheet1.PrintSetup.PaperSize = 9 'A4
             sheet1.HorizontallyCenter = True '水平居中打印
-            'sheet1.PrintSetup.
-            'font.FontHeightInPoints = 10
-            'font.FontName = "宋体"
-            'font.Boldweight = FontBoldWeight.Bold
-            'font.IsBold = True
-            'cellStyle.SetFont(font)
-
-            '　　　　//横向打印
-            'sheet.PrintSetup.Landscape = true;
-            '//纸张大小
-            'sheet.PrintSetup.PaperSize = (int)PaperSize.A4_Small;
-            '//缩放比：100% 不缩放
-            'sheet.PrintSetup.Scale = 100;
-            '//不缩放到一页
-            'sheet.FitToPage = false;
-            '//居中对齐
-            'sheet.HorizontallyCenter = true;
-            'sheet.VerticallyCenter = true;
-            '//设置打印边距，数值为打印设置里的边距设置(厘米)/3
-            '这里设置的是窄边距
             sheet1.SetMargin(MarginType.RightMargin, 0.64 / 3)
             sheet1.SetMargin(MarginType.TopMargin, 1.91 / 3)
             sheet1.SetMargin(MarginType.LeftMargin, 0.64 / 3)
@@ -720,103 +598,4 @@ Module Module_Export
         End Select
     End Function
 
-    'Function Export_dataset_to_excel_in_onepage(ByVal dataset_temp As DataSet, ByVal workbookname As String, ByVal sheetname As ArrayList) As Boolean
-    '    Dim wb As HSSFWorkbook = New HSSFWorkbook()
-    '    'Dim sheet1 As HSSFSheet = workbook.CreateSheet("sheet1")
-
-    '    Dim font As HSSFFont = wb.CreateFont()
-    '    Dim cellStyle As HSSFCellStyle = wb.CreateCellStyle
-
-    '    '//边框    
-    '    cellStyle.BorderBottom = NPOI.SS.UserModel.BorderStyle.Thin
-    '    cellStyle.BorderLeft = NPOI.SS.UserModel.BorderStyle.Thin
-    '    cellStyle.BorderRight = NPOI.SS.UserModel.BorderStyle.Thin
-    '    cellStyle.BorderTop = NPOI.SS.UserModel.BorderStyle.Thin
-    '    cellStyle.Alignment = NPOI.SS.UserModel.HorizontalAlignment.Center   '//水平对齐    
-    '    cellStyle.VerticalAlignment = VerticalAlignment.Center      '//垂直对齐 
-    '    cellStyle.WrapText = True  '//自动换行 
-
-
-    '    font.FontHeightInPoints = 14
-    '    'font.FontName = "黑体"
-    '    font.Boldweight = FontBoldWeight.Bold
-    '    font.IsBold = True
-    '    cellStyle.SetFont(font)
-
-
-    '    Dim sheet1 As HSSFSheet = wb.CreateSheet("计算书")
-    '    Dim count_row As Int32 = 0
-    '    For ss = 0 To dataset_temp.Tables.Count - 1
-
-    '        Dim datatable_temp As DataTable = dataset_temp.Tables(ss).Copy
-
-    '        Dim row_tablename As HSSFRow
-    '        row_tablename = sheet1.CreateRow(count_row + 0)
-    '        row_tablename.Height = 35 * 20
-    '        Dim cell_tablename As HSSFCell
-    '        cell_tablename = row_tablename.CreateCell(0)
-    '        cell_tablename.SetCellValue(sheetname(ss))
-    '        cell_tablename.CellStyle = cellStyle
-    '        Dim cellRangeAddress As NPOI.SS.Util.CellRangeAddress = New NPOI.SS.Util.CellRangeAddress(count_row, count_row, 0, datatable_temp.Columns.Count - 1)
-    '        sheet1.AddMergedRegion(cellRangeAddress)
-    '        cell_tablename.CellStyle = cellStyle
-
-    '        font.FontHeightInPoints = 10
-    '        'font.FontName = "宋体"
-    '        font.Boldweight = FontBoldWeight.Bold
-    '        font.IsBold = True
-    '        cellStyle.SetFont(font)
-
-    '        Dim row_header As HSSFRow
-    '        row_header = sheet1.CreateRow(1)
-    '        row_header.Height = 20 * 20
-    '        Dim cell_header As HSSFCell
-
-    '        For j = 0 To datatable_temp.Columns.Count - 1
-    '            cell_header = row_header.CreateCell(j)
-    '            cell_header.SetCellValue(datatable_temp.Columns(j).Caption)
-    '            cell_header.CellStyle = cellStyle
-    '        Next
-
-
-    '        font.FontHeightInPoints = 10
-    '        'font.FontName = "宋体"
-    '        font.Boldweight = FontBoldWeight.None
-    '        font.IsBold = False
-    '        cellStyle.SetFont(font)
-    '        Dim row As HSSFRow
-    '        Dim cell As HSSFCell
-    '        Dim rowIndex As Integer = 0
-    '        count_row = count_row + 1
-    '        For i = 0 To datatable_temp.Rows.Count - 1
-    '            row = sheet1.CreateRow(count_row + i + 2)
-    '            row.Height = 20 * 20
-    '            'Dim colIndex As Integer = 0
-    '            For j = 0 To datatable_temp.Columns.Count - 1
-    '                cell = row.CreateCell(j)
-    '                If String.IsNullOrEmpty(datatable_temp.Rows(i)(j).ToString) = False Then
-    '                    cell.SetCellValue(datatable_temp.Rows(i)(j))
-    '                    'Else
-
-    '                    '    cell.SetCellValue("djl")
-    '                End If
-    '                cell.CellStyle = cellStyle
-    '            Next
-    '            'While colIndex <= rowIndex
-    '            '    cell = row.CreateCell(colIndex)
-    '            '    cell.SetCellValue([String].Format("{0}*{1}={2}", rowIndex + 1, colIndex + 1, (rowIndex + 1) * (colIndex + 1)))
-    '            '    System.Math.Max(System.Threading.Interlocked.Increment(colIndex), colIndex - 1)
-    '            'End While
-    '            'System.Math.Max(System.Threading.Interlocked.Increment(rowIndex), rowIndex - 1)
-    '        Next
-
-    '    Next
-
-    '    'Dim file As New FileStream(Path.Combine(System.Windows.Forms.Application.StartupPath, workbookname & ".xls"), FileMode.Create)
-    '    Dim file As New FileStream(Path.Combine("d:\", workbookname & ".xls"), FileMode.OpenOrCreate)
-    '    wb.Write(file)
-
-    '    file.Close()
-    '    Return True
-    'End Function
 End Module

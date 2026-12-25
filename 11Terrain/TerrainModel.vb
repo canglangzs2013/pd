@@ -494,12 +494,6 @@ Public Class TerrainModel
         Return Math.Min(gridN - 1, Math.Max(0, CInt((v - lo) / span * gridN)))
     End Function
 
-    ''' <summary>测试编号 ti 的三角形是否包含 (px,py)，包含则返回重心加权高程，否则 Nothing。</summary>
-    Private Function TestTri(ti As Integer, px As Double, py As Double) As Decimal?
-        Dim z As Double? = TestTriD(ti, px, py)
-        If z.HasValue Then Return New Decimal?(CDec(z.Value))
-        Return Nothing
-    End Function
 
     ''' <summary>TestTri 的 Double 版：算法完全一致，避免逐点 Decimal 转换。</summary>
     Private Function TestTriD(ti As Integer, px As Double, py As Double) As Double?
@@ -611,11 +605,6 @@ Public Class TerrainModel
 
     Friend Sub EnsureTinPlanes()
         If planeReady Then Return
-        Try
-            IO.File.AppendAllText("C:\Users\XD\Documents\deepseek-harness\default-workspace\bsadv_trace.txt",
-                                  DateTime.Now.ToString("HH:mm:ss.fff") & " EnsureTinPlanes start n=" & Triangles.Count & vbLf)
-        Catch
-        End Try
         Dim n As Integer = Triangles.Count
         ReDim planeValid(n - 1) : ReDim planeP(n - 1) : ReDim planeQ(n - 1) : ReDim planeR(n - 1)
         For ti As Integer = 0 To n - 1
@@ -636,11 +625,6 @@ Public Class TerrainModel
             planeValid(ti) = True
         Next
         planeReady = True
-        Try
-            IO.File.AppendAllText("C:\Users\XD\Documents\deepseek-harness\default-workspace\bsadv_trace.txt",
-                                  DateTime.Now.ToString("HH:mm:ss.fff") & " EnsureTinPlanes done" & vbLf)
-        Catch
-        End Try
     End Sub
 
     ''' <summary>取与给定平面包围盒重叠的模型网格桶内候选三角形（含桶取整邻域，保证不漏）。</summary>

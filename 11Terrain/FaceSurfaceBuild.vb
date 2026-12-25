@@ -32,7 +32,6 @@ Partial Public Class Command_SweepSlope
 
             ' 键 = 边坡编号 << 17 | 级别 << 1 | 马道，值 = {XY 投影面积, 法向面积}
             Dim acc As New Dictionary(Of Long, Double())()
-            _faceDetailDt.Rows.Clear()
             _faceDiagDt.Rows.Clear()
             Dim made As Integer = 0, nCut As Integer = 0, nFill As Integer = 0, nQuad As Integer = 0, nSliver As Integer = 0
             ' 跨级面（纵向跨过 1.6 个级高）计数与面编号：配对串级的典型特征，只报编号供在明细表里回查
@@ -98,7 +97,7 @@ Partial Public Class Command_SweepSlope
                     ' 第 4 点：四边是 p3，三角与第 3 点重合（CAD 的 3DFACE 就是四个点，三角时 P3=P2）
                     Dim p4 As Point3d = If(isQuad, p3, c)
                     ' 属性随面存进 XData：wf3dfaceinfo 选面即读，不必再按几何回查；
-                    ' 编号与图上形心号、诊断表、明细表同一个号（1 起）
+                    ' 编号与图上形心号、逐面数据表同一个号（1 起）
                     TagFace(db, tr, face, made + 1, t,
                             PlanArea(a, b, c) + If(isQuad, PlanArea(a, c, p3), 0.0),
                             TriArea(a, b, c) + If(isQuad, TriArea(a, c, p3), 0.0))
@@ -107,14 +106,14 @@ Partial Public Class Command_SweepSlope
                     If t.IsFill Then nFill += 1 Else nCut += 1
                     ' 面积/分级统计仍逐片三角记账：拼成四边形只是少一个实体，
                     ' 两侧属性（马道/级别/边坡段）各自有效，收口、尖灭处不会被算错级
-                    AddFaceArea(acc, t, made, New Point3d() {a, b, c, p4}, isQuad)
+                    AddFaceArea(acc, t)
                     holeTris.Add(New Point3d() {a, b, c})
                     If isQuad Then
                         holeTris.Add(New Point3d() {a, c, p3})
                     End If
                     If isQuad Then
                         Dim t2 As Preview3DTri = tris(i + 1)
-                        AddFaceArea(acc, t2, made, New Point3d() {a, c, p3, p3}, isQuad)
+                        AddFaceArea(acc, t2)
                     End If
                     ' 编号 + 诊断：形心写编号，逐面记四点坐标、边长、对角线、翘曲，供按号追查异常面
                     Dim cen As Point3d
@@ -194,11 +193,8 @@ Partial Public Class Command_SweepSlope
                 ed.WriteMessage(vbLf & prefix_name & "面编号 1~" & made & " 已写在 " & FACE_LABEL_LAYER & " 层（字高 " &
                                 FACE_LABEL_H & "，形心居中）。")
             End If
-            ed.WriteMessage(vbLf & prefix_name & "逐面诊断表：" & ExportFaceDiag(db))
             ed.WriteMessage(vbLf & "✅ 面积按面片几何求和（坡面=空间法向斜面积，马道=" &
-                            If(BermArea3D, "空间面积", "XY 投影面积") & "），要成表用 wfqty；" &
-                            "面片明细 " & _faceDetailDt.Rows.Count & " 行（「编号」同图上形心号，四边两行同号；「类型」区分三角/四边）：" &
-                            ExportDt(_faceDetailDt, db, "dt_3dface.csv"))
+                            If(BermArea3D, "空间面积", "XY 投影面积") & "），要成表用 wfqty。")
         Catch ex As System.Exception
             ed.WriteMessage(vbLf & prefix_name & "生成3D面出错：" & ex.Message)
         End Try

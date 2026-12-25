@@ -80,7 +80,6 @@ Partial Public Class Command_SweepSlope
             faces = ReadFaceTris(db, tr, btr)
             tr.Commit()
         End Using
-        LogCutFace("命令启动；图上 3D 面 " & faces.Count & " 片")
         If faces.Count = 0 Then
             ed.WriteMessage(vbLf & prefix_name & "图上没有 3D 面（图层 " & CF_FACE_LAYER &
                             "），请先运行 ⑦ 生成边坡3d曲面（wf3dface），或改用 hwsec（剖设计线）。")
@@ -363,16 +362,6 @@ Partial Public Class Command_SweepSlope
         Return sp.Z0 + (sp.Z1 - sp.Z0) * (s - sp.S0) / w
     End Function
 
-    ''' <summary>自测日志：仅在环境变量 HW_PROFILE_LOG 指向文件时写，正式使用不落盘。</summary>
-    Private Shared Sub LogCutFace(msg As String)
-        Dim p As String = Environment.GetEnvironmentVariable("HW_PROFILE_LOG")
-        If String.IsNullOrEmpty(p) Then Return
-        Try
-            IO.File.AppendAllText(p, msg & vbCrLf)
-        Catch
-        End Try
-    End Sub
-
     ' ===== 出图 =====
 
     ''' <summary>
@@ -386,38 +375,16 @@ Partial Public Class Command_SweepSlope
         Dim design As New List(Of SectionPlotter.ProfilePoint)()
         Dim gaps As New List(Of Double())()
         BuildFaceProfile(spans, design, gaps)
-        LogCutFace("读面 " & faces.Count & " 片；交段 " & spans.Count & " 条；设计点 " & design.Count & " 个；空档 " & gaps.Count & " 处")
-        If design.Count >= 2 Then
-            Dim slopeLen As Double = 0.0, bermLen As Double = 0.0
-            Dim zLo As Double = Double.MaxValue, zHi As Double = Double.MinValue
-            For i As Integer = 0 To design.Count - 2
-                Dim w As Double = CDbl(design(i + 1).Station) - CDbl(design(i).Station)
-                If w <= 0.0 Then Continue For            ' 竖直段零宽，不计入坡面/马道覆盖长度
-                If design(i).Kind = "马道" Then bermLen += w Else slopeLen += w
-            Next
-            For Each q As SectionPlotter.ProfilePoint In design
-                zLo = Math.Min(zLo, CDbl(q.Elev)) : zHi = Math.Max(zHi, CDbl(q.Elev))
-            Next
-            LogCutFace("设计面覆盖：坡面 " & slopeLen.ToString("0.00") & " m、马道 " & bermLen.ToString("0.00") &
-                       " m；桩号 " & CDbl(design(0).Station).ToString("0.00") & "~" &
-                       CDbl(design(design.Count - 1).Station).ToString("0.00") &
-                       "；高程 " & zLo.ToString("0.000") & "~" & zHi.ToString("0.000"))
-        End If
-
         Dim curves As New List(Of SectionPlotter.ProfileCurve)()
         Dim areaCut As Double = 0.0, areaFill As Double = 0.0, totalLen As Double = 0.0
         Dim minElev As Double = Double.MaxValue
         If Not BuildProfile(verts, terrain, design, curves, areaCut, areaFill, totalLen, minElev, gaps) Then
-            LogCutFace("BuildProfile 失败：没有地点")
             ed.WriteMessage(vbLf & prefix_name & "剖切线与数模没有交集，未出图。")
             Return False
         End If
-        LogCutFace("剖面曲线 " & curves.Count & " 条；长 " & totalLen.ToString("0.00") & " m；挖 " &
-                   areaCut.ToString("0.00") & "、填 " & areaFill.ToString("0.00"))
 
         Dim ox As Double, oy As Double
         If Not PromptHelper.GetLowerLeft(ed, "请点取剖面图左下角位置（回车默认原坐标）: ", 0, minElev, ox, oy) Then Return False
-        LogCutFace("图位 " & ox.ToString("0.00") & "," & oy.ToString("0.00"))
         Dim marks As List(Of SectionPlotter.SectionMarker) = Module_SectionMarker.PlanObjMarks(db, verts)
         Using tr As Transaction = db.TransactionManager.StartTransaction()
             Dim bt As BlockTable = DirectCast(tr.GetObject(db.BlockTableId, OpenMode.ForRead), BlockTable)
