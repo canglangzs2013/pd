@@ -13,7 +13,7 @@ Imports DataColumn = System.Data.DataColumn
 
 ''' <summary>
 ''' 挡墙立面图绘制命令：rwdraw。
-''' 读 rwjs 计算保存的成果 xlsx（挡墙最终成果 / 挡墙纵断面桩号表 / 挡墙纵设线 / 挡墙纵地线 / 起讫位置），
+''' 读 rwjs 计算保存的成果 xlsx（挡墙最终成果 / 挡墙纵断面桩号表 / 顶纵线 / 底纵线 / 起讫位置），
 ''' 按原坐标或指定左下点绘制纵线、挡墙轮廓、基础埋深线与挡墙编号；桩号按纵断面桩号表绘制；本命令不回写文件。
 ''' </summary>
 Public Class Class_RetainDraw
@@ -60,8 +60,8 @@ Public Class Class_RetainDraw
             Dim dtFinal As DataTable = GetSheet(ds, SHEET_FINAL)
             Dim dtStation As DataTable = GetSheet(ds, SHEET_PROFILE_MARK)
             Dim dtRange As DataTable = GetSheet(ds, "起讫位置")
-            Dim dtTop As DataTable = GetSheet(ds, "挡墙纵设线")
-            Dim dtBot As DataTable = GetSheet(ds, "挡墙纵地线")
+            Dim dtTop As DataTable = GetSheet(ds, "顶纵线")
+            Dim dtBot As DataTable = GetSheet(ds, "底纵线")
             If dtFinal Is Nothing OrElse dtFinal.Rows.Count = 0 Then
                 ed.WriteMessage(vbLf & "成果文件缺少「" & SHEET_FINAL & "」表，命令退出。") : Return
             End If

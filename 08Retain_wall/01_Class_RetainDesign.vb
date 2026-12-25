@@ -10,7 +10,7 @@ Imports ZwSoft.ZwCAD.ApplicationServices
 
 ''' <summary>
 ''' 重力式挡墙纵断面设计计算命令：rwjs。
-''' 读入「挡墙纵设线 / 挡墙纵地线 / 起讫位置」三表，依次生成：
+''' 读入「顶纵线 / 底纵线 / 起讫位置」三表，依次生成：
 ''' dt_section 分段 → dt_fgx 分割线 → dt_dq_ini 挡墙初始成果 → dt_dq_final 挡墙最终成果 → 纵断面桩号表 → dt_sum 工程量汇总，
 ''' 连同档高库与原始线位另存结果 xlsx。倾斜墙顶段本期不设挡墙，仅在分段表记录类型。
 ''' </summary>
@@ -30,13 +30,15 @@ Public Class Class_RetainDesign
         Dim srcPath As String = openDlg.FileName
 
         Dim dsIn As DataSet = Read_Xlsx_To_DataSet(srcPath)
-        Dim dtTop As DataTable = GetTable(dsIn, "挡墙纵设线")
-        Dim dtBot As DataTable = GetTable(dsIn, "挡墙纵地线")
+        Dim dtTop As DataTable = GetTable(dsIn, "顶纵线")
+        Dim dtBot As DataTable = GetTable(dsIn, "底纵线")
         Dim dtRange As DataTable = GetTable(dsIn, "起讫位置")
         If dtTop Is Nothing OrElse dtBot Is Nothing OrElse dtRange Is Nothing OrElse
            dtTop.Rows.Count < 2 OrElse dtBot.Rows.Count < 2 OrElse dtRange.Rows.Count = 0 Then
-            ed.WriteMessage(vbLf & "数据缺少「挡墙纵设线 / 挡墙纵地线 / 起讫位置」表或点数不足，命令退出。") : Return
+            ed.WriteMessage(vbLf & "数据缺少「顶纵线 / 底纵线 / 起讫位置」表或点数不足，命令退出。") : Return
         End If
+        dtTop.TableName = "顶纵线"
+        dtBot.TableName = "底纵线"
 
         Dim xStart As Decimal = Parse(Cell(dtRange.Rows(0), "x_start"))
         Dim xEnd As Decimal = Parse(Cell(dtRange.Rows(0), "x_end"))

@@ -52,14 +52,14 @@ Public Class Class_walldraw
             Dim ds As System.Data.DataSet = Read_Xlsx_To_DataSet(filePath)
             Dim dtMgdq As System.Data.DataTable = GetSheet(ds, "肋柱设计数据")
             If dtMgdq Is Nothing Then dtMgdq = GetSheet(ds, "肋柱数据")
-            Dim dtYt As System.Data.DataTable = GetSheet(ds, "设计顶纵线")
-            Dim dtYb As System.Data.DataTable = GetSheet(ds, "设计底纵线")
+            Dim dtYt As System.Data.DataTable = GetSheet(ds, "顶纵线")
+            Dim dtYb As System.Data.DataTable = GetSheet(ds, "底纵线")
             Dim dtGLtop As System.Data.DataTable = GetSheet(ds, "冠梁顶")
             Dim dtGLbot As System.Data.DataTable = GetSheet(ds, "冠梁底")
 
             If dtMgdq Is Nothing OrElse dtYt Is Nothing OrElse dtYb Is Nothing OrElse
                dtGLtop Is Nothing OrElse dtGLbot Is Nothing Then
-                ed.WriteMessage(vbLf & "数据文件缺少 肋柱设计数据 / 冠梁顶 / 冠梁底 / 设计顶纵线 / 设计底纵线 工作表，命令退出。")
+                ed.WriteMessage(vbLf & "数据文件缺少 肋柱设计数据 / 冠梁顶 / 冠梁底 / 顶纵线 / 底纵线 工作表，命令退出。")
                 Return
             End If
 

@@ -10,7 +10,7 @@ Imports ZwSoft.ZwCAD.EditorInput
 
 ''' <summary>
 ''' 锚杆挡墙命令：mgjs  纵断面设计计算（对应桩 expjs）
-''' 读取 mgexp 导出的 xlsx（设计顶纵线 / 设计底纵线 / 起讫位置），录入肋柱宽度 PW、
+''' 读取 mgexp 导出的 xlsx（顶纵线 / 底纵线 / 起讫位置），录入肋柱宽度 PW、
 ''' 肋柱间距 PD、冠梁高度 GH、锚杆间距 MD、顶/底锚杆净距 T_min_dis / B_min_dis；
 ''' 按间距布肋柱并插值计算顶/底高程与锚杆数量、间距串，覆盖保存肋柱数据。
 ''' 除 top_anchor_y 为首锚标高（Decimal，已向下 0.5m 取整）外，各 DataTable 列类型均为 Decimal。
@@ -37,12 +37,12 @@ Public Class Class_walldesign
             Dim filePath As String = ofd.FileName
 
             Dim ds As System.Data.DataSet = Read_Xlsx_To_DataSet(filePath)
-            Dim dtYt As System.Data.DataTable = GetSheet(ds, "设计顶纵线")
-            Dim dtYb As System.Data.DataTable = GetSheet(ds, "设计底纵线")
+            Dim dtYt As System.Data.DataTable = GetSheet(ds, "顶纵线")
+            Dim dtYb As System.Data.DataTable = GetSheet(ds, "底纵线")
             Dim dtSE As System.Data.DataTable = GetSheet(ds, "起讫位置")
 
             If dtYt Is Nothing OrElse dtYb Is Nothing OrElse dtSE Is Nothing Then
-                ed.WriteMessage(vbLf & "数据文件缺少 设计顶纵线 / 设计底纵线 / 起讫位置 工作表，命令退出。")
+                ed.WriteMessage(vbLf & "数据文件缺少 顶纵线 / 底纵线 / 起讫位置 工作表，命令退出。")
                 Return
             End If
 
@@ -212,8 +212,8 @@ Public Class Class_walldesign
             dsOut.Tables.Add(dtSum) : names.Add("工程量汇总")
             dsOut.Tables.Add(dtGLtop) : names.Add("冠梁顶")
             dsOut.Tables.Add(dtGLbot) : names.Add("冠梁底")
-            dsOut.Tables.Add(dtYt) : names.Add("设计顶纵线")
-            dsOut.Tables.Add(dtYb) : names.Add("设计底纵线")
+            dsOut.Tables.Add(dtYt) : names.Add("顶纵线")
+            dsOut.Tables.Add(dtYb) : names.Add("底纵线")
             dsOut.Tables.Add(dtSE) : names.Add("起讫位置")
 
             If Export_dataset_to_excel(dsOut, filePath, names) Then

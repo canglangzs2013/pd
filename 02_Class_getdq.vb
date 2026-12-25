@@ -52,7 +52,7 @@ Public Class Class_getdq
     '    ed.WriteMessage(vbLf & "🎉『SITUO 传递系数法』 Getslidedata.dll 已成功加载！")
     '    ed.WriteMessage(vbLf & "📋 可用命令: Getslidedata")
     'End Sub
-    <CommandMethod("RWEXP", CommandFlags.UsePickSet)> Public Sub Test()
+    <CommandMethod("RWEXP")> Public Sub Test()
 
         Dim docs As DocumentCollection = Application.DocumentManager
         Dim doc As Document = docs.MdiActiveDocument
@@ -63,6 +63,7 @@ Public Class Class_getdq
         ' 统一提示：纵横向比例须均为 1:1000（图形 1 单位 = 1 m），否则高程计算会出错
         ed.WriteMessage(vbLf & prefix_name & "提示：挡墙纵断面所用剖面图的横向、竖向比例必须均为 1:1000（图形 1 单位 = 1 m），否则高程计算会出错。")
 
+        Try
         'Dim pile_x As New List(Of Double)() '记录桩的X坐标
         'Public doc As AcadDocument
 
@@ -86,17 +87,22 @@ Public Class Class_getdq
         'dt_landslide_AB_point
         Dim dataset_DQ As DataSet = New DataSet
 
-        ' 第1步：挡墙顶部纵设计线 → 挡墙纵设线
-        Dim datatable_T As System.Data.DataTable = ReadProfileTable(ed, db, "第1步:请选择挡墙顶部纵设计线")
+        ' 第1步：挡墙顶部纵设计线 → 顶纵线
+        Dim datatable_T As System.Data.DataTable = ReadProfileTable(ed, db, "第1步:请选择挡墙顶纵线")
         If datatable_T Is Nothing Then Return
         dataset_DQ.Tables.Add(datatable_T)
-        arr.Add("挡墙纵设线")
+        arr.Add("顶纵线")
 
-        ' 第2步：挡墙底部纵地形线 → 挡墙纵地线
-        Dim datatable_B As System.Data.DataTable = ReadProfileTable(ed, db, "第2步:请选择挡墙底部纵地形线")
+        ' 第2步：挡墙底部纵地形线 → 底纵线
+        Dim datatable_B As System.Data.DataTable = ReadProfileTable(ed, db, "第2步:请选择挡墙底纵线")
         If datatable_B Is Nothing Then Return
         dataset_DQ.Tables.Add(datatable_B)
-        arr.Add("挡墙纵地线")
+        arr.Add("底纵线")
+
+        If datatable_T.Rows.Count = 0 OrElse datatable_B.Rows.Count = 0 Then
+            ed.WriteMessage(vbLf & "纵线无顶点，命令退出。")
+            Return
+        End If
 
         ' 高程基准：带本程序剖面 XData 的纵线直接取 XData 节点高程；不带的需点选已知高程点并输入真实高程（最多一次）
         Dim topHasElev As Boolean = HasProfileXData(datatable_T)
@@ -187,13 +193,12 @@ Public Class Class_getdq
             ed.WriteMessage(vbLf & prefix_name & "文件被占用或无法写入，未保存，程序退出：" & str_file & Environment.NewLine)
             Return
         End If
-        ed.WriteMessage(prefix_name & "###挡墙地形线数据导出完毕！### 起讫 X=[" &
+        ed.WriteMessage(prefix_name & "###挡墙纵断面数据导出完毕！### 起讫 X=[" &
                         rowSE("x_start").ToString() & ", " & rowSE("x_end").ToString() & "]" & Environment.NewLine)
         ed.WriteMessage(prefix_name & "文件保存位置：" & str_file & Environment.NewLine)
-        'Catch ex As system.Exception
-        '    LogError(ex) ' 记录错误
-        '    Application.ShowAlertDialog($"崩溃: {ex.Message}")
-        'End Try
+        Catch ex As System.Exception
+            ed.WriteMessage(vbLf & "导出出错：" & ex.Message)
+        End Try
     End Sub
 
     'Private Sub LogError(ex As system.Exception)
