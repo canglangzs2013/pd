@@ -41,6 +41,26 @@ Public Class Class_pileimport
                 Return
             End If
 
+            ' 统计本次导入内容范围，供绘制完成后居中显示
+            Dim minX As Double = Double.MaxValue, minY As Double = Double.MaxValue
+            Dim maxX As Double = Double.MinValue, maxY As Double = Double.MinValue
+            For Each r As DataRow In dtPm.Rows
+                Dim x As Decimal? = ToDec(Cell(r, "X")), y As Decimal? = ToDec(Cell(r, "Y"))
+                If x.HasValue AndAlso y.HasValue Then
+                    minX = Math.Min(minX, CDbl(x.Value)) : maxX = Math.Max(maxX, CDbl(x.Value))
+                    minY = Math.Min(minY, CDbl(y.Value)) : maxY = Math.Max(maxY, CDbl(y.Value))
+                End If
+            Next
+            If dtCenter IsNot Nothing Then
+                For Each r As DataRow In dtCenter.Rows
+                    Dim x As Decimal? = ToDec(Cell(r, "x")), y As Decimal? = ToDec(Cell(r, "y"))
+                    If x.HasValue AndAlso y.HasValue Then
+                        minX = Math.Min(minX, CDbl(x.Value)) : maxX = Math.Max(maxX, CDbl(x.Value))
+                        minY = Math.Min(minY, CDbl(y.Value)) : maxY = Math.Max(maxY, CDbl(y.Value))
+                    End If
+                Next
+            End If
+
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 Dim btr As BlockTableRecord = tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite)
                 XDataHelper.EnsureRegApp(db, tr, PileData.RegApp)
@@ -81,6 +101,12 @@ Public Class Class_pileimport
                 tr.Commit()
                 ed.WriteMessage(vbLf & "导入完成，共插入 " & cnt & " 根桩，中心线 1 条。")
             End Using
+            If minX < Double.MaxValue Then
+                Dim pad As Double = 3.0
+                ViewHelper.ZoomToExtents(ed, New Extents3d(
+                    New Point3d(minX - pad, minY - pad, 0),
+                    New Point3d(maxX + pad, maxY + pad, 0)), False)
+            End If
         Catch ex As System.Exception
             ed.WriteMessage(vbLf & "导入出错：" & ex.Message)
         End Try

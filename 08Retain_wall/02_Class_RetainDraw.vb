@@ -13,8 +13,8 @@ Imports DataColumn = System.Data.DataColumn
 
 ''' <summary>
 ''' 挡墙立面图绘制命令：rwdraw。
-''' 读 rwjs 计算保存的成果 xlsx（挡墙成果 / 挡墙纵设线 / 挡墙纵地线），
-''' 按原坐标或指定左下点绘制纵线、挡墙轮廓、基础埋深线与挡墙编号；本命令不回写文件。
+''' 读 rwjs 计算保存的成果 xlsx（挡墙最终成果 / 挡墙纵断面桩号表 / 挡墙纵设线 / 挡墙纵地线 / 起讫位置），
+''' 按原坐标或指定左下点绘制纵线、挡墙轮廓、基础埋深线与挡墙编号；桩号按纵断面桩号表绘制；本命令不回写文件。
 ''' </summary>
 Public Class Class_RetainDraw
 
@@ -38,7 +38,6 @@ Public Class Class_RetainDraw
     Private Const DIM_TEXT_H As Double = 0.25
     Private Const STATION_SHIFT As Double = 2.2
     Private Const STATION_LINE_LEN As Double = 2.0
-    Private Const STATION_TEXT_OFF As Double = 0.05
 
     Private m_ox As Double = 0.0
     Private m_oy As Double = 0.0
@@ -58,11 +57,21 @@ Public Class Class_RetainDraw
             If ofd.ShowDialog() <> System.Windows.Forms.DialogResult.OK Then Return
             Dim ds As DataSet = Read_Xlsx_To_DataSet(ofd.FileName)
 
-            Dim dtFinal As DataTable = GetSheet(ds, "挡墙成果")
+            Dim dtFinal As DataTable = GetSheet(ds, SHEET_FINAL)
+            Dim dtStation As DataTable = GetSheet(ds, SHEET_PROFILE_MARK)
+            Dim dtRange As DataTable = GetSheet(ds, "起讫位置")
             Dim dtTop As DataTable = GetSheet(ds, "挡墙纵设线")
             Dim dtBot As DataTable = GetSheet(ds, "挡墙纵地线")
             If dtFinal Is Nothing OrElse dtFinal.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "成果文件缺少「挡墙成果」表，命令退出。") : Return
+                ed.WriteMessage(vbLf & "成果文件缺少「" & SHEET_FINAL & "」表，命令退出。") : Return
+            End If
+            If dtStation Is Nothing OrElse dtStation.Rows.Count = 0 Then
+                ed.WriteMessage(vbLf & "成果文件缺少「" & SHEET_PROFILE_MARK & "」表，请重新运行 rwjs 计算，命令退出。") : Return
+            End If
+            Dim xRef As Decimal? = Nothing
+            If dtRange IsNot Nothing AndAlso dtRange.Rows.Count > 0 Then xRef = ToDec(Cell(dtRange.Rows(0), "x_start"))
+            If Not xRef.HasValue Then
+                ed.WriteMessage(vbLf & "成果文件缺少「起讫位置」表或 x_start 无效，请重新运行 rwjs 计算，命令退出。") : Return
             End If
 
             Dim walls As New List(Of WallRow)()
@@ -72,14 +81,9 @@ Public Class Class_RetainDraw
                 Dim dh As Decimal? = ToDec(Cell(r, "挡墙高度dh_dq"))
                 Dim df As Decimal? = ToDec(Cell(r, "挡墙基础高度dh_fgx_f"))
                 Dim yb As Decimal? = ToDec(Cell(r, "挡墙底标高y_dq_bot"))
-                Dim no As String = Cell(r, "挡墙编号")
-                Dim secNo As String = Cell(r, "分段号")
-                Dim segName As String = Cell(r, "挡墙分段名称")
                 Dim wallName As String = Cell(r, "挡墙名称")
-                Dim st0 As String = Cell(r, "起始桩号")
-                Dim st1 As String = Cell(r, "终止桩号")
                 If x0.HasValue AndAlso x1.HasValue AndAlso dh.HasValue AndAlso yb.HasValue Then
-                    walls.Add(New WallRow(x0.Value, x1.Value, dh.Value, df.GetValueOrDefault(0D), yb.Value, no, secNo, st0, st1, segName, wallName))
+                    walls.Add(New WallRow(x0.Value, x1.Value, dh.Value, df.GetValueOrDefault(0D), yb.Value, wallName))
                 End If
             Next
             If walls.Count = 0 Then
@@ -111,8 +115,8 @@ Public Class Class_RetainDraw
                 Dim idElev As ObjectId = EnsureLayer(db, tr, LAYER_ELEV, 6)
                 Dim idDimH As ObjectId = EnsureLayer(db, tr, LAYER_DIM_H, 3)
                 Dim idDimV As ObjectId = EnsureLayer(db, tr, LAYER_DIM_V, 3)
-                Dim idStationLine As ObjectId = EnsureLayer(db, tr, LAYER_STATION_LINE, 6)
-                Dim idStationTxt As ObjectId = EnsureLayer(db, tr, LAYER_STATION_TXT, 7)
+                EnsureLayer(db, tr, LAYER_STATION_LINE, 6)
+                EnsureLayer(db, tr, LAYER_STATION_TXT, 7)
                 EnsureLayer(db, tr, LAYER_NOTE, 7)
 
                 DrawProfile(btr, tr, idTop, dtTop)
@@ -125,7 +129,7 @@ Public Class Class_RetainDraw
                     DrawDims(btr, tr, db, idDimH, idDimV, w)
                     DrawLabel(btr, tr, db, w)
                 Next
-                DrawStations(btr, tr, db, idStationLine, idStationTxt, walls)
+                DrawStations(btr, tr, db, dtStation, xRef.Value, walls)
 
                 tr.Commit()
                 ed.WriteMessage(vbLf & prefix_name & "挡墙立面图绘制完成，共 " & walls.Count & " 道挡墙。")
@@ -170,24 +174,17 @@ Public Class Class_RetainDraw
             TextHorizontalMode.TextCenter, TextVerticalMode.TextBottom, LAYER_TXT)
     End Sub
 
-    ''' <summary>桩号线：取各墙起止边界去重位置，墙顶以上画竖线并标注桩号；桩号文字取自成果表起止桩号列。</summary>
+    ''' <summary>桩号线：按挡墙纵断面桩号表定位（x = 起讫位置.x_start + 桩号），墙顶以上画竖线并标注桩号；
+    ''' 带标记文字的行在竖线右侧绘制起止说明，竖线与文字均由通用竖向桩号函数绘制。</summary>
     Private Sub DrawStations(btr As BlockTableRecord, tr As Transaction, db As Database,
-                             lineLayerId As ObjectId, txtLayerId As ObjectId, walls As List(Of WallRow))
+                             dtStation As DataTable, xRef As Decimal, walls As List(Of WallRow))
         If walls.Count = 0 Then Return
 
-        Dim marks As New List(Of StationMark)()
-        For Each w As WallRow In walls
-            marks.Add(New StationMark(w.X0, w.St0))
-            marks.Add(New StationMark(w.X1, w.St1))
+        Dim rows As New List(Of DataRow)()
+        For Each r As DataRow In dtStation.Rows
+            If ToDec(Cell(r, "桩号")).HasValue Then rows.Add(r)
         Next
-        marks.Sort(Function(a, b) a.X.CompareTo(b.X))
-
-        Dim uniq As New List(Of StationMark)()
-        For Each m As StationMark In marks
-            If uniq.Count = 0 OrElse Math.Abs(m.X - uniq(uniq.Count - 1).X) > WallGradeHelper.Eps Then
-                uniq.Add(m)
-            End If
-        Next
+        rows.Sort(Function(a, b) ToDec(Cell(a, "桩号")).Value.CompareTo(ToDec(Cell(b, "桩号")).Value))
 
         Dim maxTop As Decimal = walls(0).Top
         For Each w As WallRow In walls
@@ -195,56 +192,26 @@ Public Class Class_RetainDraw
         Next
         Dim yBase As Double = CDbl(maxTop) + m_oy + STATION_SHIFT
 
-        For Each m As StationMark In uniq
-            Dim px As Double = CDbl(m.X) + m_ox
-            Dim line As New Polyline()
-            line.AddVertexAt(0, New Point2d(px, yBase), 0, 0, 0)
-            line.AddVertexAt(1, New Point2d(px, yBase + STATION_LINE_LEN), 0, 0, 0)
-            line.ConstantWidth = 0.01
-            line.LayerId = lineLayerId
-            btr.AppendEntity(line)
-            tr.AddNewlyCreatedDBObject(line, True)
-
-            Dim pt As New Point3d(px - STATION_TEXT_OFF, yBase + STATION_LINE_LEN, 0)
-            TextHelper.AddText(btr, tr, db, ResolveStation(m.Raw, m.X), TEXT_H, pt, Math.PI / 2.0,
-                TextHorizontalMode.TextRight, TextVerticalMode.TextBottom, LAYER_STATION_TXT, 7)
-        Next
-
-        ' 按分段（大挡墙）分组：在每段首行起点、末行终点标注设计起点 / 终点说明，编号取分段号
-        Dim startBySec As New Dictionary(Of String, WallRow)()
-        Dim endBySec As New Dictionary(Of String, WallRow)()
-        For Each w As WallRow In walls
-            If Not startBySec.ContainsKey(w.SecNo) Then startBySec(w.SecNo) = w
-            endBySec(w.SecNo) = w
-        Next
-        For Each kv As KeyValuePair(Of String, WallRow) In startBySec
-            DrawStationNote(btr, tr, db, kv.Value.X0, kv.Value.SegName, True, yBase)
-        Next
-        For Each kv As KeyValuePair(Of String, WallRow) In endBySec
-            DrawStationNote(btr, tr, db, kv.Value.X1, kv.Value.SegName, False, yBase)
-        Next
+        Dim i As Integer = 0
+        While i < rows.Count
+            Dim st As Decimal = ToDec(Cell(rows(i), "桩号")).Value
+            Dim px As Double = CDbl(xRef + st) + m_ox
+            ' 同一桩号只画一根竖线；该桩号上的标记文字合并绘制
+            Dim noteText As String = ""
+            While i < rows.Count AndAlso Math.Abs(ToDec(Cell(rows(i), "桩号")).Value - st) <= WallGradeHelper.Eps
+                Dim mk As String = Cell(rows(i), "标记文字").Trim()
+                If mk <> "" AndAlso Not noteText.Contains(mk) Then
+                    noteText = If(noteText = "", mk, noteText & "、" & mk)
+                End If
+                i += 1
+            End While
+            StationHelper.DrawVerticalStationMark(btr, tr, db,
+                New Point3d(px, yBase + STATION_LINE_LEN, 0), yBase, st, TEXT_H,
+                LAYER_STATION_LINE, LAYER_STATION_TXT,
+                lineWidth:=0.01, lineAci:=6, textAci:=7,
+                noteText:=noteText, noteLayer:=LAYER_NOTE, noteAci:=7)
+        End While
     End Sub
-
-    ''' <summary>分段起止桩号线旁的设计起点 / 终点说明（竖排，右上对齐桩号线末端，横向偏移 0.05）。</summary>
-    Private Sub DrawStationNote(btr As BlockTableRecord, tr As Transaction, db As Database,
-                                x As Decimal, secNo As String, isStart As Boolean, yBase As Double)
-        If String.IsNullOrWhiteSpace(secNo) Then Return
-        Dim text As String = secNo & "挡墙设计" & If(isStart, "起点", "终点")
-        Dim px As Double = CDbl(x) + m_ox
-        Dim pt As New Point3d(px + STATION_TEXT_OFF, yBase + STATION_LINE_LEN, 0)
-        TextHelper.AddText(btr, tr, db, text, TEXT_H, pt, Math.PI / 2.0,
-            TextHorizontalMode.TextRight, TextVerticalMode.TextTop, LAYER_NOTE, 7)
-    End Sub
-
-    ''' <summary>桩号文字：优先用成果表桩号列；可解析为里程时转 K1+234 形式，缺列时回退按 x 里程格式化。</summary>
-    Private Shared Function ResolveStation(raw As String, x As Decimal) As String
-        Dim v As Decimal
-        If Decimal.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, v) Then
-            Return StationHelper.FormatStation(v)
-        End If
-        If raw IsNot Nothing AndAlso raw.Trim() <> "" Then Return raw.Trim()
-        Return StationHelper.FormatStation(x)
-    End Function
 
     ''' <summary>墙顶、墙底高程符号：均取小挡墙中点位置；墙底用倒三角（尖点向下）。</summary>
     Private Sub DrawElevations(btr As BlockTableRecord, tr As Transaction, db As Database,
@@ -360,30 +327,15 @@ Public Class Class_RetainDraw
         Public Grade As Decimal
         Public Foundation As Decimal
         Public YBot As Decimal
-        Public No As String
-        Public SecNo As String
-        Public SegName As String
         Public WallName As String
-        Public St0 As String
-        Public St1 As String
         Public ReadOnly Property Top As Decimal
             Get
                 Return YBot + Grade
             End Get
         End Property
-        Public Sub New(x0 As Decimal, x1 As Decimal, grade As Decimal, foundation As Decimal, yBot As Decimal, no As String, secNo As String, st0 As String, st1 As String, segName As String, wallName As String)
+        Public Sub New(x0 As Decimal, x1 As Decimal, grade As Decimal, foundation As Decimal, yBot As Decimal, wallName As String)
             Me.X0 = x0 : Me.X1 = x1 : Me.Grade = grade
-            Me.Foundation = foundation : Me.YBot = yBot : Me.No = no
-            Me.SecNo = secNo : Me.St0 = st0 : Me.St1 = st1
-            Me.SegName = segName : Me.WallName = wallName
-        End Sub
-    End Class
-
-    Private Class StationMark
-        Public X As Decimal
-        Public Raw As String
-        Public Sub New(x As Decimal, raw As String)
-            Me.X = x : Me.Raw = raw
+            Me.Foundation = foundation : Me.YBot = yBot : Me.WallName = wallName
         End Sub
     End Class
 

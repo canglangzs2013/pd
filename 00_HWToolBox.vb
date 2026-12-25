@@ -265,21 +265,21 @@ Public Class SlopeToolPanel
 
         Dim gDq As New ToolGroup("挡墙绘图")
         gDq.Commands.Add(New ToolCommand("------挡墙立面------", "", ""))
-        gDq.Commands.Add(New ToolCommand("① 导出挡墙纵断面数据到文件", "RWEXP", "RWEXP"))
-        gDq.Commands.Add(New ToolCommand("② 挡墙纵断面设计计算", "RWCAL", "RWCAL"))
-        gDq.Commands.Add(New ToolCommand("③ 绘制挡墙立面布置图", "RWDRW", "RWDRW"))
+        gDq.Commands.Add(New ToolCommand("·　导出挡墙纵断面数据到文件", "RWEXP", "RWEXP"))
         gDq.Commands.Add(New ToolCommand("·　修改挡墙高度列表", "RWEDT", "RWEDT"))
+        gDq.Commands.Add(New ToolCommand("·　挡墙纵断面设计计算", "RWCAL", "RWCAL"))
+        gDq.Commands.Add(New ToolCommand("·　绘制挡墙立面布置图", "RWDRW", "RWDRW"))
         'groups.Add(gDq)
 
         'Dim gDq2 As New ToolGroup("挡墙绘制2-平面")
         gDq.Commands.Add(New ToolCommand("------挡墙平面------", "", ""))
-        gDq.Commands.Add(New ToolCommand("④ 导出挡墙平面中心线到数据文件", "RWPLN", "RWPLN"))
-        gDq.Commands.Add(New ToolCommand("⑤ 挡墙平面坐标计算", "RWXY", "RWXY"))
-        gDq.Commands.Add(New ToolCommand("⑥ 从挡墙平面文件绘制平面布置图", "RWLAY", "RWLAY"))
-        gDq.Commands.Add(New ToolCommand("⑦ 从挡墙平面文件绘制挡墙坐标表", "RWTAB", "RWTAB"))
+        gDq.Commands.Add(New ToolCommand("·　导出挡墙平面中心线到数据文件", "RWPLN", "RWPLN"))
+        gDq.Commands.Add(New ToolCommand("·　挡墙平面坐标计算", "RWXY", "RWXY"))
+        gDq.Commands.Add(New ToolCommand("·　从挡墙平面文件绘制平面布置图", "RWLAY", "RWLAY"))
+        gDq.Commands.Add(New ToolCommand("·　从挡墙平面文件绘制挡墙坐标表", "RWTAB", "RWTAB"))
         groups.Add(gDq)
 
-        Dim gTkth As New ToolGroup("图框图号")
+        Dim gTkth As New ToolGroup("图名图号")
 
 
         gTkth.Commands.Add(New ToolCommand("① 标记图框", "HW_TK", "HW_TK"))

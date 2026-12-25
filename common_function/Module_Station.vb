@@ -15,7 +15,7 @@ Imports DataColumn = System.Data.DataColumn
 Public Module StationHelper
 
     ''' <summary>桩号文字默认字高（m）。</summary>
-    Public Const DefaultTextHeight As Double = 3.5
+    Public Const DefaultTextHeight As Double = 3.0
     ''' <summary>桩号文字沿切线方向距桩号线端头的默认偏移（m）。</summary>
     Public Const DefaultTextOffset As Double = 0.05
     ''' <summary>桩号文字与桩号线的法向偏移比例：0.15 × 字高（与坐标标注命令一致）。</summary>
@@ -133,6 +133,40 @@ Public Module StationHelper
         If stationTxt IsNot Nothing Then stationTxt.Rotation = textAngle
         Return New Point3d(ex, ey, 0)
     End Function
+
+    ''' <summary>
+    ''' 绘制竖向桩号标记（立面图 / 剖面图共用）：竖线 + 桩号文字 + 可选标记文字。
+    ''' topPt 为竖线上端锚点（文字起点），bottomY 为竖线下端 Y；文字旋转 270°（字头朝右、自上往下读）：
+    ''' 桩号在竖线左侧、顶边对齐(TextTop)，标记文字在右侧、底边对齐(TextBottom)，均以文字外边缘为锚点，
+    ''' 到竖线的可见净距均为 0.15×字高（TextOffsetRatio）；noteText 为空时只画竖线和桩号。
+    ''' lineWidth 为竖线全局宽度；各图层实体颜色随层，aci 仅在图层不存在时用来建层。
+    ''' </summary>
+    Public Sub DrawVerticalStationMark(btr As BlockTableRecord, tr As Transaction, db As Database,
+                                       topPt As Point3d, bottomY As Double, station As Decimal,
+                                       textHeight As Double, lineLayer As String, textLayer As String,
+                                       Optional lineWidth As Double = 0.0,
+                                       Optional lineAci As Integer = 7, Optional textAci As Integer = 7,
+                                       Optional noteText As String = "", Optional noteLayer As String = "",
+                                       Optional noteAci As Integer = 7)
+        Dim pl As New Polyline()
+        pl.AddVertexAt(0, New Point2d(topPt.X, topPt.Y), 0, 0, 0)
+        pl.AddVertexAt(1, New Point2d(topPt.X, bottomY), 0, 0, 0)
+        pl.ConstantWidth = lineWidth
+        pl.LayerId = TextHelper.EnsureLayer(db, tr, lineLayer, lineAci)
+        btr.AppendEntity(pl)
+        tr.AddNewlyCreatedDBObject(pl, True)
+
+        Dim textOff As Double = textHeight * TextOffsetRatio
+        Dim markAngle As Double = 3.0 * Math.PI / 2.0
+        TextHelper.AddText(btr, tr, db, FormatStation(station), textHeight,
+                           New Point3d(topPt.X - textOff, topPt.Y, 0), markAngle,
+                           TextHorizontalMode.TextLeft, TextVerticalMode.TextTop, textLayer, textAci)
+        If Not String.IsNullOrWhiteSpace(noteText) AndAlso Not String.IsNullOrWhiteSpace(noteLayer) Then
+            TextHelper.AddText(btr, tr, db, noteText.Trim(), textHeight,
+                               New Point3d(topPt.X + textOff, topPt.Y, 0), markAngle,
+                               TextHorizontalMode.TextLeft, TextVerticalMode.TextBottom, noteLayer, noteAci)
+        End If
+    End Sub
 
     ''' <summary>在文字旋转前量取未旋转状态的局部 Y 范围，按两行到桩号线的实际可见间隙微调名称行位置；
     ''' 避免对旋转文字用世界轴对齐包围盒量取造成误判。</summary>

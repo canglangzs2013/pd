@@ -273,11 +273,9 @@ Public Class SectionPlotter
                                    plotMin As Double, plotMax As Double, maxStation As Double)
         If markers Is Nothing OrElse markers.Count = 0 Then Return
         ' 竖线 / 名称 / 桩号各一层，层色统一洋红（每次出图都刷新回 MARK_ACI），实体随层
-        Dim idLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_MARK_LINE, MARK_ACI)
+        TextHelper.EnsureLayer(db, tr, LAYER_MARK_LINE, MARK_ACI)
         TextHelper.EnsureLayer(db, tr, LAYER_MARK_NAME, MARK_ACI)
         TextHelper.EnsureLayer(db, tr, LAYER_MARK_STA, MARK_ACI)
-        Dim textOff As Double = MARK_TEXT_H * StationHelper.TextOffsetRatio
-        Dim markAngle As Double = 3.0 * Math.PI / 2.0
         Dim yTop As Double = oy + plotMax * sy
         For Each m As SectionMarker In markers
             Dim px As Double = ox + CDbl(m.Station) * sx
@@ -294,14 +292,11 @@ Public Class SectionPlotter
                 Dim tmp As Double = y0 : y0 = y1 : y1 = tmp
             End If
             If y1 - y0 < MARK_MIN_LEN Then y0 = y1 - MARK_MIN_LEN
-            ' 竖线自上而下画：起点=上端（名称/桩号文字的对齐起点），终点=地面线
-            DrawLine(btr, tr, idLine, New Point3d(px, y1, 0), New Point3d(px, y0, 0))
-            ' 名称右侧底边对齐、桩号左侧顶边对齐，均以文字外边缘为锚点，保证两侧到竖线净距同为 textOff
-            TextHelper.AddText(btr, tr, db, m.Name, MARK_TEXT_H, New Point3d(px + textOff, y1, 0), markAngle,
-                               TextHorizontalMode.TextLeft, TextVerticalMode.TextBottom, LAYER_MARK_NAME, 7)
-            TextHelper.AddText(btr, tr, db, StationHelper.FormatStation(m.Station), MARK_TEXT_H,
-                               New Point3d(px - textOff, y1, 0), markAngle,
-                               TextHorizontalMode.TextLeft, TextVerticalMode.TextTop, LAYER_MARK_STA, 7)
+            ' 竖线自上而下画，桩号在左、名称在右，净距与对齐由通用竖向桩号函数统一处理
+            StationHelper.DrawVerticalStationMark(btr, tr, db, New Point3d(px, y1, 0), y0, m.Station,
+                MARK_TEXT_H, LAYER_MARK_LINE, LAYER_MARK_STA,
+                lineWidth:=0.0, lineAci:=MARK_ACI, textAci:=MARK_ACI,
+                noteText:=m.Name, noteLayer:=LAYER_MARK_NAME, noteAci:=MARK_ACI)
         Next
     End Sub
 

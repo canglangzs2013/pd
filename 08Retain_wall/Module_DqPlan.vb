@@ -15,8 +15,9 @@ Public Module Module_DqPlan
 
     Public Const SHEET_PM As String = "挡墙中心线坐标"
     Public Const SHEET_ST As String = "挡墙设计坐标表"
-    Public Const SHEET_MARK As String = "挡墙分段桩号表"
-    Public Const SHEET_FINAL As String = "挡墙成果"
+    Public Const SHEET_MARK As String = "挡墙平面桩号表"
+    Public Const SHEET_FINAL As String = "挡墙最终成果"
+    Public Const SHEET_PROFILE_MARK As String = "挡墙纵断面桩号表"
     Public Const DT_PM As String = "dt_dq_pm"
     Public Const DT_ST As String = "dt_st"
     Public Const DT_MARK As String = "dt_mark"

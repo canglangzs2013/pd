@@ -9,9 +9,10 @@ Imports DataTable = System.Data.DataTable
 
 ''' <summary>
 ''' 挡墙设计坐标匹配命令：rwst。
-''' 先选挡墙平面数据文件（挡墙中心线坐标 / dt_dq_pm），再选挡墙纵断面成果文件（挡墙成果）；
+''' 先选挡墙平面数据文件（挡墙中心线坐标 / dt_dq_pm），再选挡墙纵断面成果文件（挡墙最终成果）；
 ''' 校验纵断面终止桩号末值不超过平面线终点里程，按桩号在平面线上线性插值起止坐标，
-''' 生成「挡墙设计坐标表」（含挡墙长度、起止顶高程）并覆盖保存回平面数据文件。
+''' 生成「挡墙设计坐标表」「挡墙平面桩号表」覆盖保存回平面数据文件，并把平面转折点桩号同步插入
+''' 纵断面数据文件的「挡墙纵断面桩号表」。
 ''' </summary>
 Public Class Class_RetainMatch
 
@@ -36,12 +37,19 @@ Public Class Class_RetainMatch
             End If
 
             ' 2. 选择挡墙纵断面成果文件
-            Dim finalPath As String = PickXlsx(prefix_name & "选择挡墙纵断面数据文件（含「挡墙成果」表）")
+            Dim finalPath As String = PickXlsx(prefix_name & "选择挡墙纵断面数据文件（含「" & SHEET_FINAL & "」表）")
             If String.IsNullOrEmpty(finalPath) Then Return
+            If Not IsFileWritable(finalPath) Then
+                ed.WriteMessage(vbLf & "纵断面数据文件被占用，请先关闭后重试：" & finalPath) : Return
+            End If
             Dim dsFinal As DataSet = Read_Xlsx_To_DataSet(finalPath)
             Dim dtFinal As DataTable = GetSheet(dsFinal, SHEET_FINAL)
             If dtFinal Is Nothing OrElse dtFinal.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "纵断面数据文件缺少「挡墙成果」表，命令退出。") : Return
+                ed.WriteMessage(vbLf & "纵断面数据文件缺少「" & SHEET_FINAL & "」表，命令退出。") : Return
+            End If
+            Dim dtLongMark As DataTable = GetSheet(dsFinal, SHEET_PROFILE_MARK)
+            If dtLongMark Is Nothing OrElse dtLongMark.Rows.Count = 0 Then
+                ed.WriteMessage(vbLf & "纵断面数据文件缺少「" & SHEET_PROFILE_MARK & "」表，请先重新运行 rwjs 计算，命令退出。") : Return
             End If
 
             ' 3. 校验：纵断面终止桩号末值 ≤ 平面线终点里程
@@ -114,7 +122,7 @@ Public Class Class_RetainMatch
                 ed.WriteMessage(vbLf & "没有可匹配的挡墙分段，命令退出。") : Return
             End If
 
-            ' 5. 构建「挡墙分段桩号表」：桩号 / x / y / 类型 / 标记文字
+            ' 5. 构建「挡墙平面桩号表」：桩号 / x / y / 类型 / 标记文字
             Dim dtMark As New DataTable(DT_MARK)
             dtMark.Columns.Add("桩号", GetType(Decimal))
             dtMark.Columns.Add("x", GetType(Decimal))
@@ -161,7 +169,16 @@ Public Class Class_RetainMatch
             view.Sort = "桩号"
             dtMark = view.ToTable()
 
-            ' 6. 覆盖保存回平面数据文件：保留原有表，替换「挡墙设计坐标表」「挡墙分段桩号表」
+            ' 6. 纵断面桩号表：保留原有分段起止/分割点，替换为本次平面桩号表中的平面转折点桩号
+            Dim dtLongNew As DataTable = MergeProfileStations(dtLongMark, dtMark)
+            dsFinal.Tables.Remove(dtLongMark)
+            dsFinal.Tables.Add(dtLongNew)
+            Dim finalNames As New ArrayList()
+            For Each t As DataTable In dsFinal.Tables
+                finalNames.Add(t.TableName)
+            Next
+
+            ' 7. 覆盖保存回平面数据文件：保留原有表，替换「挡墙设计坐标表」「挡墙平面桩号表」
             Dim oldSt As DataTable = GetSheet(dsPlane, SHEET_ST)
             If oldSt IsNot Nothing Then dsPlane.Tables.Remove(oldSt)
             Dim oldMark As DataTable = GetSheet(dsPlane, SHEET_MARK)
@@ -184,7 +201,12 @@ Public Class Class_RetainMatch
                 ed.WriteMessage(vbLf & "平面数据文件被占用，请先关闭后重试：" & planePath) : Return
             End If
             If Export_dataset_to_excel(dsPlane, planePath, sheetNames) Then
-                ed.WriteMessage(vbLf & prefix_name & "设计坐标匹配完成，共 " & dtSt.Rows.Count & " 道挡墙，已保存：" & planePath)
+                If Export_dataset_to_excel(dsFinal, finalPath, finalNames) Then
+                    ed.WriteMessage(vbLf & prefix_name & "设计坐标匹配完成，共 " & dtSt.Rows.Count & " 道挡墙，已保存：" & planePath)
+                    ed.WriteMessage(vbLf & prefix_name & "平面转折点桩号已同步到纵断面桩号表：" & finalPath)
+                Else
+                    ed.WriteMessage(vbLf & "平面数据已保存，纵断面数据文件保存失败：" & ExportLastError)
+                End If
             Else
                 ed.WriteMessage(vbLf & "保存失败：" & ExportLastError)
             End If
@@ -227,6 +249,39 @@ Public Class Class_RetainMatch
         r("桩号") = Math.Round(st, 4)
         If x.HasValue Then r("x") = Math.Round(x.Value, 4) Else r("x") = System.DBNull.Value
         If y.HasValue Then r("y") = Math.Round(y.Value, 4) Else r("y") = System.DBNull.Value
+        r("类型") = type
+        r("标记文字") = mark
+        dt.Rows.Add(r)
+    End Sub
+
+    ''' <summary>重建纵断面桩号表：保留原有分段起止/挡墙分割点行，剔除旧平面转折点后插入本次平面桩号表的平面转折点桩号（标记文字「平面转折」），按桩号升序。</summary>
+    Private Shared Function MergeProfileStations(dtLong As DataTable, dtPlaneMark As DataTable) As DataTable
+        Dim dt As New DataTable(SHEET_PROFILE_MARK)
+        dt.Columns.Add("桩号", GetType(Decimal))
+        dt.Columns.Add("类型", GetType(String))
+        dt.Columns.Add("标记文字", GetType(String))
+
+        For Each r As DataRow In dtLong.Rows
+            Dim st As Decimal? = ToDec(Cell(r, "桩号"))
+            If Not st.HasValue OrElse Cell(r, "类型").Trim() = MT_PLAN Then Continue For
+            AddLongStationRow(dt, st.Value, Cell(r, "类型"), Cell(r, "标记文字"))
+        Next
+
+        For Each r As DataRow In dtPlaneMark.Rows
+            If Cell(r, "类型").Trim() <> MT_PLAN Then Continue For
+            Dim st As Decimal? = ToDec(Cell(r, "桩号"))
+            If Not st.HasValue OrElse MarkHasStation(dt, st.Value) Then Continue For
+            AddLongStationRow(dt, st.Value, MT_PLAN, "平面转折")
+        Next
+
+        dt.DefaultView.Sort = "桩号 ASC"
+        Return dt.DefaultView.ToTable()
+    End Function
+
+    ''' <summary>向纵断面桩号表追加一行（桩号 4 位小数）。</summary>
+    Private Shared Sub AddLongStationRow(dt As DataTable, st As Decimal, type As String, mark As String)
+        Dim r As DataRow = dt.NewRow()
+        r("桩号") = Math.Round(st, 4)
         r("类型") = type
         r("标记文字") = mark
         dt.Rows.Add(r)

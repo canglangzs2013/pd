@@ -11,26 +11,20 @@ Imports DataTable = System.Data.DataTable
 
 ''' <summary>
 ''' 挡墙平面布置图绘制命令：rwlay。
-''' 数据源为「挡墙分段桩号表」（桩号 / x / y / 类型 / 标记文字）：
-''' 中心线细线贯穿全部点；分段起终、平面转折点、挡墙分割点按类型分层画桩号线与桩号文字；
+''' 数据源为「挡墙平面桩号表」（桩号 / x / y / 类型 / 标记文字）：
+''' 中心线细线贯穿全部点；分段起终、平面转折点画桩号线与桩号文字（桩号线同层、文字同层）；
 ''' 分段起终之间叠加加粗墙身折线；标记文字非空时一并绘制。
 ''' </summary>
 Public Class Class_RetainLayout
 
     Private Const CENTER_WIDTH As Double = 0.01
-    Private Const WALL_WIDTH As Double = 0.1
-    Private Const TEXT_H As Double = 0.3
-    Private Const TICK_LEN As Double = 3.0
-    Private Const TEXT_OFF As Double = 0.05
+    Private Const WALL_WIDTH As Double = 0.2
     Private Const COLOR_GREEN As Integer = 3
     Private Const COLOR_PURPLE As Integer = 210
 
     Private ReadOnly LAYER_CENTER As String = app_name_simple & "_挡墙平面图_挡墙中心线"
-    Private ReadOnly LAYER_SEG_LINE As String = app_name_simple & "_挡墙平面图_挡墙分段桩号线"
-    Private ReadOnly LAYER_SEG_TXT As String = app_name_simple & "_挡墙平面图_挡墙分段桩号"
-    Private ReadOnly LAYER_SEG_NOTE As String = app_name_simple & "_挡墙平面图_挡墙分段桩号标记文字"
-    Private ReadOnly LAYER_TURN_LINE As String = app_name_simple & "_挡墙平面图_地形转折点桩号线"
-    Private ReadOnly LAYER_TURN_TXT As String = app_name_simple & "_挡墙平面图_地形转折点桩号"
+    Private ReadOnly LAYER_STATION_LINE As String = app_name_simple & "_挡墙平面_桩号线"
+    Private ReadOnly LAYER_STATION_TXT As String = app_name_simple & "_挡墙平面_桩号文字"
     Private ReadOnly LAYER_WALL_LINE As String = app_name_simple & "_挡墙平面图_加粗挡墙纵线"
 
     <CommandMethod("RWLAY")>
@@ -42,6 +36,24 @@ Public Class Class_RetainLayout
         ed.WriteMessage(vbLf & app_name & "绘制挡墙布置图 rwlay")
 
         Try
+            ' 绘制参数：字高默认 3.0，桩号线长度默认 25.0，布置方向默认右侧
+            Dim textH As Double = StationHelper.DefaultTextHeight
+            Dim tickLen As Double = StationHelper.DefaultTickLength
+            Dim leftSide As Boolean = False
+            Do
+                Dim optSet As New PromptStringOptions(vbLf & prefix_name & "选择挡墙平面数据文件或 [选项(S)] <回车打开文件>: ")
+                optSet.AllowSpaces = False
+                Dim resSet As PromptResult = ed.GetString(optSet)
+                If resSet.Status = PromptStatus.Cancel Then Return
+                Dim inputText As String = If(resSet.StringResult, "").Trim()
+                If String.Equals(inputText, "S", StringComparison.OrdinalIgnoreCase) Then
+                    SetLayoutParams(ed, textH, tickLen, leftSide)
+                    Continue Do
+                End If
+                If inputText = "" Then Exit Do
+                ed.WriteMessage(vbLf & prefix_name & "无此选项，请输入 S 设置或直接回车打开文件。")
+            Loop
+
             Dim ofd As New System.Windows.Forms.OpenFileDialog()
             ofd.Filter = "Excel 文件 (*.xlsx)|*.xlsx"
             ofd.Title = prefix_name & "选择挡墙平面数据文件"
@@ -50,12 +62,12 @@ Public Class Class_RetainLayout
             Dim ds As DataSet = Read_Xlsx_To_DataSet(ofd.FileName)
             Dim dtMark As DataTable = GetSheet(ds, SHEET_MARK)
             If dtMark Is Nothing OrElse dtMark.Rows.Count = 0 Then
-                ed.WriteMessage(vbLf & "文件缺少「挡墙分段桩号表」，请先执行 rwst 匹配，命令退出。") : Return
+                ed.WriteMessage(vbLf & "文件缺少「" & SHEET_MARK & "」，请先执行 rwst 匹配，命令退出。") : Return
             End If
 
             Dim pts As List(Of MarkPt) = ReadMarks(dtMark)
             If pts.Count = 0 Then
-                ed.WriteMessage(vbLf & "挡墙分段桩号表无有效数据，命令退出。") : Return
+                ed.WriteMessage(vbLf & SHEET_MARK & "无有效数据，命令退出。") : Return
             End If
             pts.Sort(Function(a, b) a.Station.CompareTo(b.Station))
             ComputeAngles(pts)
@@ -63,11 +75,8 @@ Public Class Class_RetainLayout
             Using tr As Transaction = db.TransactionManager.StartTransaction()
                 Dim btr As BlockTableRecord = tr.GetObject(db.CurrentSpaceId, OpenMode.ForWrite)
                 Dim idCenter As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_CENTER, COLOR_GREEN)
-                Dim idSegLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_SEG_LINE, 3)
-                TextHelper.EnsureLayer(db, tr, LAYER_SEG_TXT, 7)
-                TextHelper.EnsureLayer(db, tr, LAYER_SEG_NOTE, 7)
-                Dim idTurnLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_TURN_LINE, 5)
-                TextHelper.EnsureLayer(db, tr, LAYER_TURN_TXT, 7)
+                TextHelper.EnsureLayer(db, tr, LAYER_STATION_LINE, COLOR_GREEN)
+                TextHelper.EnsureLayer(db, tr, LAYER_STATION_TXT, COLOR_GREEN)
                 Dim idWallLine As ObjectId = TextHelper.EnsureLayer(db, tr, LAYER_WALL_LINE, COLOR_PURPLE)
 
                 ' 5.1 中心线细线：全部点贯穿连线
@@ -77,15 +86,47 @@ Public Class Class_RetainLayout
                 DrawWallSegments(btr, tr, idWallLine, pts)
 
                 ' 5.2 / 5.3 / 5.4 各类型点桩号线、桩号文字与标记文字
-                DrawMarks(btr, tr, db, pts)
+                DrawMarks(btr, tr, db, pts, tickLen, textH, leftSide)
 
                 tr.Commit()
-                ed.WriteMessage(vbLf & prefix_name & "挡墙布置图绘制完成。")
             End Using
+            ' 绘图完成后把刚绘制的布置图居中显示
+            ViewHelper.ZoomToExtents(ed, BoundsOfMarks(pts, tickLen, textH), False)
+            ed.WriteMessage(vbLf & prefix_name & "挡墙布置图绘制完成。")
         Catch ex As System.Exception
             ed.WriteMessage(vbLf & "绘图出错：" & ex.Message)
         End Try
     End Sub
+
+    ''' <summary>输入 S 后设置绘制参数：字高（默认 3.0）、桩号线长度（默认 25.0）、布置方向（默认右侧）；
+    ''' 任一步 ESC 放弃本次修改，数值须大于 0。</summary>
+    Private Sub SetLayoutParams(ed As Editor, ByRef textH As Double, ByRef tickLen As Double, ByRef leftSide As Boolean)
+        Dim h As Double = PromptHelper.GetDouble(ed, "字高", textH)
+        If Double.IsNaN(h) Then Return
+        Dim len As Double = PromptHelper.GetDouble(ed, "桩号线长度", tickLen)
+        If Double.IsNaN(len) Then Return
+        If h <= 0.0 OrElse len <= 0.0 Then
+            ed.WriteMessage(vbLf & prefix_name & "字高和桩号线长度必须大于 0，本次设置未生效。")
+            Return
+        End If
+        Dim rightSide As Boolean = PromptHelper.GetBinaryChoice(ed, "桩号线布置方向（相对线路前进方向）", "右侧", "左侧")
+        textH = h : tickLen = len : leftSide = Not rightSide
+        ed.WriteMessage(vbLf & prefix_name & "绘制设置：字高 " & h.ToString("0.###", CultureInfo.InvariantCulture) &
+                        "，桩号线长度 " & len.ToString("0.###", CultureInfo.InvariantCulture) &
+                        "，布置方向 " & If(leftSide, "左侧", "右侧") & "。")
+    End Sub
+
+    ''' <summary>刚绘制的布置图 WCS 范围：桩点包围盒外扩桩号线长度（含桩号文字与标记文字）。</summary>
+    Private Shared Function BoundsOfMarks(pts As List(Of MarkPt), tickLen As Double, textH As Double) As Extents3d
+        Dim minX As Double = Double.MaxValue, minY As Double = Double.MaxValue
+        Dim maxX As Double = Double.MinValue, maxY As Double = Double.MinValue
+        For Each m As MarkPt In pts
+            minX = Math.Min(minX, CDbl(m.X)) : maxX = Math.Max(maxX, CDbl(m.X))
+            minY = Math.Min(minY, CDbl(m.Y)) : maxY = Math.Max(maxY, CDbl(m.Y))
+        Next
+        Dim pad As Double = tickLen + textH * StationHelper.TextOffsetRatio + textH
+        Return New Extents3d(New Point3d(minX - pad, minY - pad, 0.0), New Point3d(maxX + pad, maxY + pad, 0.0))
+    End Function
 
     ''' <summary>读取分段桩号表：桩号 / x / y / 类型 / 标记文字。</summary>
     Private Shared Function ReadMarks(dt As DataTable) As List(Of MarkPt)
@@ -162,23 +203,16 @@ Public Class Class_RetainLayout
         Next
     End Sub
 
-    ''' <summary>各类型点桩号线 / 桩号文字；分段起终额外绘制标记文字。</summary>
-    Private Sub DrawMarks(btr As BlockTableRecord, tr As Transaction, db As Database, pts As List(Of MarkPt))
+    ''' <summary>各类型点桩号线 / 桩号文字 / 标记文字：全部桩号线同层、全部文字同层；挡墙分割点不画。</summary>
+    Private Sub DrawMarks(btr As BlockTableRecord, tr As Transaction, db As Database, pts As List(Of MarkPt),
+                          tickLen As Double, textH As Double, leftSide As Boolean)
+        Dim textOff As Double = textH * StationHelper.TextOffsetRatio
         For Each m As MarkPt In pts
-            Dim lineLayer As String, txtLayer As String, noteLayer As String
-            Select Case m.Type
-                Case MT_SEG_START, MT_SEG_END
-                    lineLayer = LAYER_SEG_LINE : txtLayer = LAYER_SEG_TXT : noteLayer = LAYER_SEG_NOTE
-                Case MT_PLAN
-                    lineLayer = LAYER_TURN_LINE : txtLayer = LAYER_TURN_TXT : noteLayer = ""
-                Case Else
-                    Continue For
-            End Select
-
+            If m.Type = MT_SPLIT Then Continue For
             ' 桩号线、桩号文字与标记文字统一由通用桩号函数绘制
             StationHelper.DrawStationMark(btr, tr, db, m.Station, CDbl(m.X), CDbl(m.Y), m.Angle,
-                                          TICK_LEN, lineLayer, txtLayer, False, TEXT_H, TEXT_OFF, COLOR_GREEN, True,
-                                          m.Mark, noteLayer)
+                                          tickLen, LAYER_STATION_LINE, LAYER_STATION_TXT, leftSide, textH, textOff,
+                                          COLOR_GREEN, True, m.Mark, LAYER_STATION_TXT)
         Next
     End Sub
 

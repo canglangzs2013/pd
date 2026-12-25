@@ -190,6 +190,7 @@
     <Compile Include="common_function\Module_DrawOrder.vb" />
     <Compile Include="common_function\Module_SlopeAnchor.vb" />
     <Compile Include="common_function\Module_WallGrade.vb" />
+    <Compile Include="common_function\Module_View.vb" />
     <Compile Include="common_function\Module_Station.vb" />
     <Compile Include="common_function\Module_GridStyle.vb" />
     <Compile Include="common_function\Module_Text.vb" />

@@ -60,6 +60,9 @@ Public Class Class_getdq
         Dim ed As Editor = doc.Editor
         Dim db As Database = doc.Database
 
+        ' 统一提示：纵横向比例须均为 1:1000（图形 1 单位 = 1 m），否则高程计算会出错
+        ed.WriteMessage(vbLf & prefix_name & "提示：挡墙纵断面所用剖面图的横向、竖向比例必须均为 1:1000（图形 1 单位 = 1 m），否则高程计算会出错。")
+
         'Dim pile_x As New List(Of Double)() '记录桩的X坐标
         'Public doc As AcadDocument
 
@@ -83,97 +86,34 @@ Public Class Class_getdq
         'dt_landslide_AB_point
         Dim dataset_DQ As DataSet = New DataSet
 
-        Dim datatable_T As System.Data.DataTable = New System.Data.DataTable '注意这是一个仅仅存储滑坡前后缘点的datable。但是其结构和存储整个滑坡坐标的datatable相同，也可以使用其结构
-        datatable_T.Columns.Add("ID", System.Type.GetType("System.String"))
-        datatable_T.Columns.Add("x", System.Type.GetType("System.Double"))
-        datatable_T.Columns.Add("y", System.Type.GetType("System.Double")) '顶
-
-        Dim datatable_B As System.Data.DataTable = New System.Data.DataTable '注意这是一个仅仅存储滑坡前后缘点的datable。但是其结构和存储整个滑坡坐标的datatable相同，也可以使用其结构
-        datatable_B.Columns.Add("ID", System.Type.GetType("System.String"))
-        datatable_B.Columns.Add("x", System.Type.GetType("System.Double"))
-        datatable_B.Columns.Add("y", System.Type.GetType("System.Double")) '顶
-
-
-
-        ' 1. 设置选择选项
-        Dim options As New PromptEntityOptions(vbLf & prefix_name & "第1步:请选择挡墙顶部纵设计线")
-        ' 2. 关键代码：限制只能选择 Polyline 类型的对象
-        options.SetRejectMessage(vbLf & prefix_name & "无效的对象，请选择多段线。")
-        options.AddAllowedClass(GetType(Polyline), False)
-
-        ' 3. 执行单选操作
-
-        Dim result As PromptEntityResult = ed.GetEntity(options) 'GetEntity 则专门用于让用户在屏幕上点选单个实体。
-        'Editor.GetEntity()(推荐) 强制单选 返回PromptEntityResult
-        'Editor.SelectAll()/Select() 可选择多个对象  返回值PromptSelectionResult
-        If result.Status <> PromptStatus.OK Then Return
-
-        Dim polyId As ObjectId = result.ObjectId
-
-        'Dim id As ObjectId = objectIds_split_line(j)
-        Dim ent_dim As Entity = Get_entity_by_objectid(db, polyId)
-        Dim lint_temp As Polyline = ent_dim
-
-        For n = 0 To lint_temp.NumberOfVertices - 1
-            Dim p3d As Point3d = lint_temp.GetPoint3dAt(n)
-            Dim dr As DataRow = datatable_T.NewRow
-            dr("ID") = n
-            dr("x") = p3d.X
-            dr("y") = p3d.Y
-            datatable_T.Rows.Add(dr)
-        Next
-
-
-        ' 1. 设置排序规则
-        datatable_T.DefaultView.Sort = "x ASC"
-        ' 2. 将排序后的视图转换为一个新的 DataTable
-        datatable_T = datatable_T.DefaultView.ToTable()
-        ' 现在 sortedTable 就是按 x 列升序排列的全新表
-
-
-
+        ' 第1步：挡墙顶部纵设计线 → 挡墙纵设线
+        Dim datatable_T As System.Data.DataTable = ReadProfileTable(ed, db, "第1步:请选择挡墙顶部纵设计线")
+        If datatable_T Is Nothing Then Return
         dataset_DQ.Tables.Add(datatable_T)
         arr.Add("挡墙纵设线")
 
-
-
-        '#####底部’
-        ' 1. 设置选择选项
-        Dim options2 As New PromptEntityOptions(vbLf & prefix_name & "第2步:请选择挡墙底部纵地形线")
-        ' 2. 关键代码：限制只能选择 Polyline 类型的对象
-        options2.SetRejectMessage(vbLf & prefix_name & "无效的对象，请选择多段线。")
-        options2.AddAllowedClass(GetType(Polyline), False)
-
-        ' 3. 执行单选操作
-
-        Dim result2 As PromptEntityResult = ed.GetEntity(options2) 'GetEntity 则专门用于让用户在屏幕上点选单个实体。
-        'Editor.GetEntity()(推荐) 强制单选 返回PromptEntityResult
-        'Editor.SelectAll()/Select() 可选择多个对象  返回值PromptSelectionResult
-        If result2.Status <> PromptStatus.OK Then Return
-
-        Dim polyId2 As ObjectId = result2.ObjectId
-
-        'Dim id As ObjectId = objectIds_split_line(j)
-        Dim ent_dim2 As Entity = Get_entity_by_objectid(db, polyId2)
-        Dim lint_temp2 As Polyline = ent_dim2
-
-        For n = 0 To lint_temp2.NumberOfVertices - 1
-            Dim p3d As Point3d = lint_temp2.GetPoint3dAt(n)
-            Dim dr As DataRow = datatable_B.NewRow
-            dr("ID") = n
-            dr("x") = p3d.X
-            dr("y") = p3d.Y
-            datatable_B.Rows.Add(dr)
-        Next
-
-        ' 1. 设置排序规则
-        datatable_B.DefaultView.Sort = "x ASC"
-        ' 2. 将排序后的视图转换为一个新的 DataTable
-        datatable_B = datatable_B.DefaultView.ToTable()
-        ' 现在 sortedTable 就是按 x 列升序排列的全新表
-
+        ' 第2步：挡墙底部纵地形线 → 挡墙纵地线
+        Dim datatable_B As System.Data.DataTable = ReadProfileTable(ed, db, "第2步:请选择挡墙底部纵地形线")
+        If datatable_B Is Nothing Then Return
         dataset_DQ.Tables.Add(datatable_B)
         arr.Add("挡墙纵地线")
+
+        ' 高程基准：带本程序剖面 XData 的纵线直接取 XData 节点高程；不带的需点选已知高程点并输入真实高程（最多一次）
+        Dim topHasElev As Boolean = HasProfileXData(datatable_T)
+        Dim botHasElev As Boolean = HasProfileXData(datatable_B)
+        If topHasElev Then ed.WriteMessage(vbLf & prefix_name & "顶部纵设计线带剖面高程扩展数据，直接采用其高程。")
+        If botHasElev Then ed.WriteMessage(vbLf & prefix_name & "底部纵地形线带剖面高程扩展数据，直接采用其高程。")
+        Dim dy As Double = 0.0
+        If Not (topHasElev AndAlso botHasElev) Then
+            Dim knownPt As Point3d
+            If Not PromptHelper.GetPointRequired(ed, "请点选已知高程点: ", knownPt) Then Return
+            Dim knownElev As Double? = PromptHelper.GetDoubleRequired(ed, "请输入该点真实高程(m)")
+            If Not knownElev.HasValue Then Return
+            dy = knownElev.Value - knownPt.Y
+            ed.WriteMessage(vbLf & prefix_name & "已知高程换算差值：" & dy.ToString("0.000") & " m（仅作用于无剖面高程扩展数据的纵线）。")
+        End If
+        ApplyProfileElev(datatable_T, dy)
+        ApplyProfileElev(datatable_B, dy)
 
         ' 3. 点选起始位置，校验 X ≥ 两条纵线起始 X
         Dim pStart As PromptPointResult = ed.GetPoint(vbLf & prefix_name & "请选择挡墙起始位置: ")
@@ -256,10 +196,96 @@ Public Class Class_getdq
         'End Try
     End Sub
 
-    'Private Sub LogError(ex As System.Exception)
+    'Private Sub LogError(ex As system.Exception)
     '    File.AppendAllText("C:\CAD_Errors.log",
     '    $"[{DateTime.Now}] {ex.ToString()}{vbCrLf}{vbCrLf}")
     'End Sub
+
+
+    ''' <summary>选择纵线多段线（兼容轻量多段线和二维多段线），读取顶点生成 ID/x/y/elev_xdata 表并按 x 升序；取消返回 Nothing。
+    ''' elev_xdata 为该线携带的本程序剖面 XData 节点高程（无则 DBNull），由 ApplyProfileElev 换算后移除。</summary>
+    Private Shared Function ReadProfileTable(ed As Editor, db As Database, prompt As String) As System.Data.DataTable
+        Dim opt As New PromptEntityOptions(vbLf & prefix_name & prompt)
+        opt.SetRejectMessage(vbLf & prefix_name & "无效的对象，请选择多段线（支持多段线和二维多段线）。")
+        opt.AddAllowedClass(GetType(Polyline), False)
+        opt.AddAllowedClass(GetType(Polyline2d), False)
+        Dim res As PromptEntityResult = ed.GetEntity(opt)
+        If res.Status <> PromptStatus.OK Then Return Nothing
+
+        Dim pts As New Point3dCollection()
+        Dim elevs As List(Of Double) = Nothing
+        Using tr As Transaction = db.TransactionManager.StartTransaction()
+            Dim ent As Entity = CType(tr.GetObject(res.ObjectId, OpenMode.ForRead), Entity)
+            If TypeOf ent Is Polyline Then
+                Dim pl As Polyline = CType(ent, Polyline)
+                For n As Integer = 0 To pl.NumberOfVertices - 1
+                    pts.Add(pl.GetPoint3dAt(n))
+                Next
+            Else
+                ent.GetStretchPoints(pts)   ' 二维多段线取顶点
+            End If
+            elevs = ReadSectionElevs(ent, pts.Count)
+            tr.Commit()
+        End Using
+
+        Dim dt As New System.Data.DataTable()
+        dt.Columns.Add("ID", GetType(String))
+        dt.Columns.Add("x", GetType(Double))
+        dt.Columns.Add("y", GetType(Double))
+        dt.Columns.Add("elev_xdata", GetType(Double))
+        For n As Integer = 0 To pts.Count - 1
+            Dim dr As System.Data.DataRow = dt.NewRow()
+            dr("ID") = n
+            dr("x") = pts(n).X
+            dr("y") = pts(n).Y
+            If elevs IsNot Nothing AndAlso n < elevs.Count Then
+                dr("elev_xdata") = elevs(n)
+            Else
+                dr("elev_xdata") = System.DBNull.Value
+            End If
+            dt.Rows.Add(dr)
+        Next
+        dt.DefaultView.Sort = "x ASC"
+        Return dt.DefaultView.ToTable()
+    End Function
+
+    ''' <summary>纵线表是否带有效的本程序剖面高程扩展数据（按 TNELE 同一口径读取）。</summary>
+    Private Shared Function HasProfileXData(dt As System.Data.DataTable) As Boolean
+        If dt Is Nothing OrElse dt.Rows.Count = 0 OrElse Not dt.Columns.Contains("elev_xdata") Then Return False
+        For Each r As System.Data.DataRow In dt.Rows
+            If r.IsNull("elev_xdata") Then Return False
+        Next
+        Return True
+    End Function
+
+    ''' <summary>确定纵线 y 列的真实高程：带剖面 XData 的行直接取 XData 高程，其余行按已知高程差值 dy 平移；随后移除临时高程列。</summary>
+    Private Shared Sub ApplyProfileElev(dt As System.Data.DataTable, dy As Double)
+        For Each r As System.Data.DataRow In dt.Rows
+            If Not r.IsNull("elev_xdata") Then
+                r("y") = CDbl(r("elev_xdata"))
+            Else
+                r("y") = CDbl(r("y")) + dy
+            End If
+        Next
+        dt.Columns.Remove("elev_xdata")
+    End Sub
+
+    ''' <summary>严格按「标注剖面高程」口径读剖面线 XData 节点高程：程序名 CUT_XDATA_APP，首字段对象类型须为剖面地形线/剖面设计纵线，
+    ''' 其余字段全为实数且个数与节点数一致（至少 2 个）；不符合返回 Nothing。</summary>
+    Private Shared Function ReadSectionElevs(ent As Entity, vertexCount As Integer) As List(Of Double)
+        Dim vals As List(Of TypedValue) = XDataHelper.Values(ent, Command_SweepSlope.CUT_XDATA_APP)
+        If vals Is Nothing OrElse vals.Count = 0 Then Return Nothing
+        If vals(0).TypeCode <> DxfCode.ExtendedDataAsciiString Then Return Nothing
+        Dim name As String = CStr(vals(0).Value)
+        If name <> SectionPlotter.SectionGroundKind AndAlso name <> SectionPlotter.SectionDesignKind Then Return Nothing
+        Dim elevs As New List(Of Double)()
+        For i As Integer = 1 To vals.Count - 1
+            If vals(i).TypeCode <> DxfCode.ExtendedDataReal Then Return Nothing
+            elevs.Add(CDbl(vals(i).Value))
+        Next
+        If elevs.Count < 2 OrElse elevs.Count <> vertexCount Then Return Nothing
+        Return elevs
+    End Function
 
 
     Public Function Get_entity_by_objectid(ByVal db As Database, ByVal id As ObjectId) As Entity

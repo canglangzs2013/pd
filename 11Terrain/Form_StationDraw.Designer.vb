@@ -296,7 +296,7 @@ Partial Class Form_StationDraw
         Me.lblTickLen.Name = "lblTickLen"
         Me.lblTickLen.Size = New System.Drawing.Size(113, 17)
         Me.lblTickLen.TabIndex = 3
-        Me.lblTickLen.Text = "桩号线长度（m）："
+        Me.lblTickLen.Text = "桩号线长度："
         '
         '_nudTickLen
         '
@@ -318,7 +318,7 @@ Partial Class Form_StationDraw
         Me.lblTextHeight.Name = "lblTextHeight"
         Me.lblTextHeight.Size = New System.Drawing.Size(80, 17)
         Me.lblTextHeight.TabIndex = 5
-        Me.lblTextHeight.Text = "字高（m）："
+        Me.lblTextHeight.Text = "字高："
         '
         '_nudTextHeight
         '
@@ -331,7 +331,7 @@ Partial Class Form_StationDraw
         Me._nudTextHeight.Size = New System.Drawing.Size(150, 26)
         Me._nudTextHeight.TabIndex = 6
         Me._nudTextHeight.ThousandsSeparator = False
-        Me._nudTextHeight.Value = New Decimal(New Integer() {35, 0, 0, 65536})
+        Me._nudTextHeight.Value = New Decimal(New Integer() {30, 0, 0, 65536})
         '
         'lblPrefix
         '

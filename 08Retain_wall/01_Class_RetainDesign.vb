@@ -11,7 +11,7 @@ Imports ZwSoft.ZwCAD.ApplicationServices
 ''' <summary>
 ''' 重力式挡墙纵断面设计计算命令：rwjs。
 ''' 读入「挡墙纵设线 / 挡墙纵地线 / 起讫位置」三表，依次生成：
-''' dt_section 分段 → dt_fgx 分割线 → dt_dq_ini 挡墙初始 → dt_dq_final 合并成果 → dt_sum 工程量汇总，
+''' dt_section 分段 → dt_fgx 分割线 → dt_dq_ini 挡墙初始成果 → dt_dq_final 挡墙最终成果 → 纵断面桩号表 → dt_sum 工程量汇总，
 ''' 连同档高库与原始线位另存结果 xlsx。倾斜墙顶段本期不设挡墙，仅在分段表记录类型。
 ''' </summary>
 Public Class Class_RetainDesign
@@ -51,6 +51,7 @@ Public Class Class_RetainDesign
         Dim dtIni As DataTable = BuildIni(dtFgx)
         Dim dtFinal As DataTable = BuildFinal(dtIni, xStart, dtTop)
         AssignWallNames(dtFinal)
+        Dim dtStation As DataTable = BuildStationTable(dtFinal, xStart)
         Dim dtSum As DataTable = BuildSum(dtFinal)
 
         Dim dsOut As New DataSet()
@@ -58,6 +59,7 @@ Public Class Class_RetainDesign
         dsOut.Tables.Add(dtFgx)
         dsOut.Tables.Add(dtIni)
         dsOut.Tables.Add(dtFinal)
+        dsOut.Tables.Add(dtStation)
         dsOut.Tables.Add(dtSum)
         dsOut.Tables.Add(dtTop.Copy())
         dsOut.Tables.Add(dtBot.Copy())
@@ -245,7 +247,7 @@ Public Class Class_RetainDesign
     ' ---------------- 三、挡墙初始化 ----------------
 
     Private Function BuildIni(dtFgx As DataTable) As DataTable
-        Dim dt As New DataTable("挡墙初始")
+        Dim dt As New DataTable("挡墙初始成果")
         dt.Columns.Add("id", GetType(Integer))
         dt.Columns.Add("分段号", GetType(Integer))
         dt.Columns.Add("x_start", GetType(Decimal))
@@ -287,7 +289,7 @@ Public Class Class_RetainDesign
     ' ---------------- 四、挡墙合并 ----------------
 
     Private Function BuildFinal(dtIni As DataTable, refStart As Decimal, dtTop As DataTable) As DataTable
-        Dim dt As New DataTable("挡墙成果")
+        Dim dt As New DataTable("挡墙最终成果")
         dt.Columns.Add("id", GetType(Integer))
         dt.Columns.Add("分段号", GetType(Integer))
         dt.Columns.Add("挡墙编号", GetType(Integer))
@@ -430,6 +432,51 @@ Public Class Class_RetainDesign
         dr("起始挡墙顶高程") = Y(dtTop, gStart)
         dr("终止挡墙顶高程") = Y(dtTop, gEnd)
         dt.Rows.Add(dr)
+    End Sub
+
+    ' ---------------- 四之二、挡墙纵断面桩号表 ----------------
+
+    ''' <summary>挡墙纵断面桩号表：分段起止（带标记文字）+ 各道挡墙起止桩号补挡墙分割点，桩号 4 位小数、按桩号升序。</summary>
+    Private Function BuildStationTable(dtFinal As DataTable, refStart As Decimal) As DataTable
+        Dim dt As New DataTable(SHEET_PROFILE_MARK)
+        dt.Columns.Add("桩号", GetType(Decimal))
+        dt.Columns.Add("类型", GetType(String))
+        dt.Columns.Add("标记文字", GetType(String))
+
+        ' 1. 每个挡墙分段首道墙起点为分段起始、末道墙终点为分段终止
+        For Each g In dtFinal.AsEnumerable().GroupBy(Function(r) Cell(r, "挡墙分段名称"))
+            Dim rows As List(Of DataRow) = g.OrderBy(Function(r) CDec(r("x_start"))).ToList()
+            If rows.Count = 0 Then Continue For
+            AddStationRow(dt, CDec(rows(0)("x_start")) - refStart, MT_SEG_START, g.Key & "挡墙设计起点")
+            AddStationRow(dt, CDec(rows(rows.Count - 1)("x_end")) - refStart, MT_SEG_END, g.Key & "挡墙设计终点")
+        Next
+
+        ' 2. 各道挡墙起止桩号，桩号表里还没有的记为挡墙分割点
+        For Each r As DataRow In dtFinal.Rows
+            AddSplitStation(dt, CDec(r("x_start")) - refStart)
+            AddSplitStation(dt, CDec(r("x_end")) - refStart)
+        Next
+
+        dt.DefaultView.Sort = "桩号 ASC"
+        Return dt.DefaultView.ToTable()
+    End Function
+
+    ''' <summary>追加一行纵断面桩号（桩号按 4 位小数四舍五入）。</summary>
+    Private Sub AddStationRow(dt As DataTable, station As Decimal, type As String, mark As String)
+        Dim r As DataRow = dt.NewRow()
+        r("桩号") = Math.Round(station, 4, MidpointRounding.AwayFromZero)
+        r("类型") = type
+        r("标记文字") = mark
+        dt.Rows.Add(r)
+    End Sub
+
+    ''' <summary>桩号表尚无该桩号时追加挡墙分割点。</summary>
+    Private Sub AddSplitStation(dt As DataTable, station As Decimal)
+        Dim st As Decimal = Math.Round(station, 4, MidpointRounding.AwayFromZero)
+        For Each r As DataRow In dt.Rows
+            If Math.Abs(CDec(r("桩号")) - st) <= WallGradeHelper.Eps Then Return
+        Next
+        AddStationRow(dt, st, MT_SPLIT, "")
     End Sub
 
     ' ---------------- 五、工程汇总 ----------------

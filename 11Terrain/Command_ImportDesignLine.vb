@@ -61,8 +61,8 @@ Public Class Command_ImportDesignLine
                             " 个节点（XData 程序名 " & Command_SweepSlope.CUT_XDATA_APP & "、对象类型 " &
                             Command_SweepSlope.OT_AXIS & "），图层 " & Command_HwSlope.LAYER_DESIGN &
                             "（颜色随层＝黄色、线宽随层＝0.25）。")
-            ' 纵线不在当前视野内时自动缩放到纵线范围，免去手动 Z→E（Zoom Extents）
-            ZoomIfOutside(ed, BoundsOf(nodes))
+            ' 绘制完成后把刚导入的设计纵线居中显示
+            ViewHelper.ZoomToExtents(ed, BoundsOf(nodes))
 
             ' 2) 放坡参数独立校验：有效才读入内存缓存（Cut/Fill 两个 dt）；无效不导入参数。
             If p IsNot Nothing Then
@@ -144,36 +144,5 @@ Public Class Command_ImportDesignLine
         Next
         Return New Extents3d(New Point3d(minX, minY, 0.0), New Point3d(maxX, maxY, 0.0))
     End Function
-
-    ''' <summary>
-    ''' 纵线完全在当前视野内（含 5% 余量）则不动视野；否则把视野缩放到纵线范围
-    ''' （20% 边距 + 视口宽高比修正）。用标准 WCS→DCS 变换（含视图旋转/视点），
-    ''' 平面视图与带扭转视图下都正确。
-    ''' </summary>
-    Private Shared Sub ZoomIfOutside(ed As Editor, ext As Extents3d)
-        Dim vtr As ViewTableRecord = ed.GetCurrentView()
-        If vtr Is Nothing OrElse vtr.Height <= 1.0E-9 OrElse vtr.Width <= 1.0E-9 Then Return
-        ' WCS → DCS：先按视图方向立平面，再叠加视点位移与视图旋转
-        Dim extDc As Extents3d = ext
-        extDc.TransformBy(Matrix3d.PlaneToWorld(New Plane(Point3d.Origin, vtr.ViewDirection)))
-        extDc.TransformBy(Matrix3d.Displacement(vtr.Target - Point3d.Origin) *
-                          Matrix3d.Rotation(vtr.ViewTwist, vtr.ViewDirection, Point3d.Origin))
-
-        Dim hw As Double = vtr.Width / 2.0, hh As Double = vtr.Height / 2.0
-        Dim cx As Double = vtr.CenterPoint.X, cy As Double = vtr.CenterPoint.Y
-        If extDc.MinPoint.X >= cx - hw * 0.95 AndAlso extDc.MaxPoint.X <= cx + hw * 0.95 AndAlso
-           extDc.MinPoint.Y >= cy - hh * 0.95 AndAlso extDc.MaxPoint.Y <= cy + hh * 0.95 Then Return
-
-        Dim w As Double = extDc.MaxPoint.X - extDc.MinPoint.X
-        Dim h As Double = extDc.MaxPoint.Y - extDc.MinPoint.Y
-        If w < 1.0E-9 Then w = 1.0
-        If h < 1.0E-9 Then h = 1.0
-        vtr.CenterPoint = New Point2d((extDc.MinPoint.X + extDc.MaxPoint.X) / 2.0,
-                                      (extDc.MinPoint.Y + extDc.MaxPoint.Y) / 2.0)
-        Dim ar As Double = vtr.Width / vtr.Height
-        vtr.Width = Math.Max(w, h * ar) * 1.2
-        vtr.Height = Math.Max(h, w / ar) * 1.2
-        ed.SetCurrentView(vtr)
-    End Sub
 
 End Class

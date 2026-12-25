@@ -27,16 +27,6 @@ Public Class Command_FramePdf
 
     Private Const DefaultMarginMm As Double = 2.0
     Private Const NoStyleText As String = "（不套样式表）"
-    Private Const DebugLogName As String = "tkpdf_debug.log"
-
-    ''' <summary>临时诊断日志（定位幅面落空环节），写桌面，失败静默。</summary>
-    Private Shared Sub DebugLog(msg As String)
-        Try
-            File.AppendAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), DebugLogName),
-                               DateTime.Now.ToString("HH:mm:ss.fff") & "  " & msg & vbCrLf)
-        Catch
-        End Try
-    End Sub
 
     <CommandMethod("TKPDF")>
     Public Sub PlotFramePdf()
@@ -52,10 +42,6 @@ Public Class Command_FramePdf
 
     Private Shared Sub MainFlow(ed As Editor)
         ed.WriteMessage(vbLf & "===== 一键打印 PDF（tkpdf）=====")
-        Try
-            File.WriteAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), DebugLogName), "")
-        Catch
-        End Try
 
         ' 1. 选择图纸文件夹
         Dim folder As String = PickFolder(ed, "选择 DWG 图纸所在文件夹")
@@ -233,7 +219,6 @@ Public Class Command_FramePdf
             File.Delete(pdfPath)
             File.Move(tmp, pdfPath)
         Catch ex As System.Exception
-            DebugLog("清理 PDF 页面旋转标记失败：" & ex.Message)
             Try
                 If File.Exists(tmp) Then File.Delete(tmp)
             Catch
@@ -388,7 +373,6 @@ Public Class Command_FramePdf
             Next
         End If
         If found Is Nothing Then found = "DWG to PDF.pc5"
-        DebugLog("选中内置 PDF 绘图仪: " & found)
         Return found
     End Function
 
@@ -409,7 +393,6 @@ Public Class Command_FramePdf
                 Next
             End If
         Catch ex As System.Exception
-            DebugLog("枚举出图设备失败：" & Detail(ex))
         End Try
         If devices.Count = 0 Then devices.Add(ResolvePdfDevice())
 
@@ -449,7 +432,6 @@ Public Class Command_FramePdf
                 Next
             End If
         Catch ex As System.Exception
-            DebugLog("枚举打印样式表失败：" & Detail(ex))
         End Try
         Return names
     End Function
@@ -483,7 +465,6 @@ Public Class Command_FramePdf
             Dim exeDir As String = Path.GetDirectoryName(System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName)
             Dim tplPath As String = Path.Combine(exeDir, "UserDataCache", lang, "Plotters", "PMP Files", "ZWPLOT_PDF.pmp")
             If Not File.Exists(tplPath) Then
-                DebugLog("未找到 PMP 模板：" & tplPath)
                 Exit Sub
             End If
 
@@ -520,9 +501,7 @@ Public Class Command_FramePdf
             Dim bak As String = pmpPath & ".tkpdf_bak"
             If File.Exists(pmpPath) AndAlso Not File.Exists(bak) Then File.Copy(pmpPath, bak, True)
             File.WriteAllText(pmpPath, text, gbk)
-            DebugLog($"写入自定义幅面 {added} 项（共 {userdef + added}）：{pmpPath}")
         Catch ex As System.Exception
-            DebugLog("写入自定义幅面失败：" & ex.Message)
         End Try
     End Sub
 
@@ -565,13 +544,9 @@ Public Class Command_FramePdf
         End Try
 
         Try
-            DebugLog("开始发布：输出=" & pdfPath & "，设备=" & opts.Device)
             engine.BeginPlot(Nothing, Nothing)
-            DebugLog("BeginPlot 完成")
             engine.BeginDocument(headInfo, app_name_simple & " 图框汇总", Nothing, 1, True, pdfPath)
-            DebugLog("BeginDocument 完成")
         Catch ex As System.Exception
-            DebugLog("启动发布引擎失败：" & Detail(ex) & "，输出=" & pdfPath)
             engine.Destroy()
             Throw New System.Exception("启动发布引擎失败（输出：" & pdfPath & "）：" & Detail(ex), ex)
         End Try
@@ -618,7 +593,6 @@ Public Class Command_FramePdf
         Catch ex As System.Exception
             Throw New System.Exception("[校验出图信息] " & Detail(ex), ex)
         End Try
-        DebugLog($"{f.Source}/{f.LayoutName} 校验后 幅面=[{settings.CanonicalMediaName}] 纸张={settings.PlotPaperSize.X:0.0}x{settings.PlotPaperSize.Y:0.0}")
         Return info
     End Function
 
@@ -671,7 +645,6 @@ Public Class Command_FramePdf
             Else
                 v.SetClosestMediaName(s, pageW, pageH, Db.PlotPaperUnit.Millimeters, False)
             End If
-            DebugLog($"{f.Source}/{f.LayoutName} 型号={f.Model} 方向={f.Orientation} 旋转={rotation} 几何={geoW:0.0}x{geoH:0.0} 比例={scaleMmPerUnit:0.000} 目标={pageW:0.00}x{pageH:0.00}mm 选中=[{mediaName}] 设置后 幅面=[{s.CanonicalMediaName}] 纸张={s.PlotPaperSize.X:0.0}x{s.PlotPaperSize.Y:0.0}")
         Catch ex As System.Exception
             Throw New System.Exception("[" & stepName & "] " & Detail(ex), ex)
         End Try
@@ -688,7 +661,6 @@ Public Class Command_FramePdf
             Return ""
         End Try
         If list Is Nothing OrElse list.Count = 0 Then
-            DebugLog("媒体列表为空")
             Return ""
         End If
 
@@ -718,7 +690,6 @@ Public Class Command_FramePdf
             End If
         Next
         If best = "" Then best = fallback
-        If best = "" Then DebugLog($"未匹配 {pageW:0.00}x{pageH:0.00} 幅面（媒体 {list.Count} 项）")
         Return best
     End Function
 

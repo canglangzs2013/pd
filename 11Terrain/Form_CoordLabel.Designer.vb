@@ -39,7 +39,7 @@ Partial Class Form_CoordLabel
         Me.lblHeight.Name = "lblHeight"
         Me.lblHeight.Size = New System.Drawing.Size(160, 26)
         Me.lblHeight.TabIndex = 0
-        Me.lblHeight.Text = "文字高度（m）："
+        Me.lblHeight.Text = "文字高度："
         Me.lblHeight.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         '_nudHeight
